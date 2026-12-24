@@ -143,7 +143,7 @@ def main() -> None:
     (args.out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
     test.select("game_id", "ply").with_columns(
         *[pl.Series(name, p.astype(np.float32)) for name, p in predictions.items()]
-    ).write_parquet(args.test.with_suffix(".predictions.parquet"))
+    ).write_parquet(args.out / "predictions.parquet")
 
 
 def blend(first: np.ndarray, second: np.ndarray, y: np.ndarray):

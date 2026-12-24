@@ -1,0 +1,167 @@
+"""Draws the charts used in the reports.
+
+    python -m blundersense.figures --results reports/first-results \
+        --test data/rows/2026-11.parquet --persistence reports/persistence
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+
+from blundersense.data import load
+from blundersense.metrics import calibration_bins
+
+INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+
+plt.rcParams.update(
+    {
+        "font.family": "DejaVu Sans",
+        "font.size": 10,
+        "text.color": INK,
+        "axes.edgecolor": GRID,
+        "axes.labelcolor": MUTED,
+        "axes.titlesize": 12,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "axes.grid": True,
+        "grid.color": GRID,
+        "grid.linewidth": 0.8,
+        "axes.axisbelow": True,
+        "figure.facecolor": "white",
+    }
+)
+
+
+def save(figure: plt.Figure, path: Path) -> None:
+    figure.savefig(path, dpi=200, bbox_inches="tight")
+    plt.close(figure)
+
+
+def calibration(y: np.ndarray, p: np.ndarray, path: Path) -> None:
+    predicted, observed, _ = calibration_bins(y, p, bins=20)
+    figure, axes = plt.subplots(figsize=(5.2, 4.6))
+    top = 100 * max(predicted.max(), observed.max()) * 1.06
+    axes.plot([0, top], [0, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    axes.text(top * 0.70, top * 0.76, "perfect honesty", color=MUTED, rotation=41, ha="center")
+    axes.plot(
+        100 * predicted,
+        100 * observed,
+        color=BLUE,
+        linewidth=2,
+        marker="o",
+        markersize=7,
+        markeredgecolor="white",
+        markeredgewidth=1.5,
+    )
+    axes.set(
+        xlim=(0, top),
+        ylim=(0, top),
+        xlabel="Predicted chance of a blunder (%)",
+        ylabel="How often it happened (%)",
+        title="When it says 20%, is it 20%?",
+    )
+    save(figure, path)
+
+
+def clock_and_rating(test: pl.DataFrame, path: Path) -> None:
+    """Blunder rate as the clock runs down, for three levels of player."""
+    edges = [0, 5, 10, 20, 40, 80, 160, 10_000]
+    names = ["<5", "5-9", "10-19", "20-39", "40-79", "80-159", "160+"]
+    levels = [("under 1300", 0, 1300, ORANGE), ("1600 to 1899", 1600, 1900, BLUE)]
+    levels.append(("2200 and up", 2200, 9999, AQUA))
+    figure, axes = plt.subplots(figsize=(6.4, 4.2))
+    blitz = test.filter(pl.col("speed") == "blitz")
+    for label, low, high, colour in levels:
+        group = blitz.filter(pl.col("mover_rating").is_between(low, high, closed="left"))
+        rates, errors = [], []
+        for a, b in zip(edges, edges[1:], strict=False):
+            y = group.filter(pl.col("clock_s").is_between(a, b, closed="left"))["blunder"]
+            rate = y.mean() if len(y) >= 200 else np.nan
+            rates.append(100 * rate)
+            errors.append(196 * np.sqrt(rate * (1 - rate) / max(len(y), 1)))
+        x = np.arange(len(names))
+        rates, errors = np.array(rates), np.array(errors)
+        axes.fill_between(x, rates - errors, rates + errors, color=colour, alpha=0.15, linewidth=0)
+        axes.plot(x, rates, color=colour, linewidth=2, marker="o", markersize=6)
+        axes.annotate(
+            label, (x[-1], rates[-1]), xytext=(8, 0), textcoords="offset points", va="center"
+        )
+    axes.set_xticks(range(len(names)), names)
+    axes.set_ylim(0, None)
+    axes.set_xlim(-0.2, len(names) + 0.35)
+    axes.set(
+        xlabel="Seconds left on the clock",
+        ylabel="Blunders per 100 decisions",
+        title="Blunders by clock and rating, blitz",
+    )
+    save(figure, path)
+
+
+def persistence(results: dict, path: Path) -> None:
+    """How well each measurement repeats between two halves of a player's games."""
+    rows = [
+        (theme, found["relative"])
+        for theme, found in results["themes"].items()
+        if "relative" in found
+    ]
+    rows.sort(key=lambda item: item[1]["r"])
+    rows.append(("general level", results["themes"]["everything"]["excess"]))
+    figure, axes = plt.subplots(figsize=(6.4, 0.42 * len(rows) + 1.3))
+    places = [*range(len(rows) - 1), len(rows) - 0.5]
+    for i, (name, c) in zip(places, rows, strict=True):
+        colour = ORANGE if name == "general level" else BLUE
+        axes.plot([c["low"], c["high"]], [i, i], color=colour, linewidth=2, solid_capstyle="round")
+        axes.plot(c["r"], i, "o", markersize=8, color=colour)
+        axes.annotate(
+            f"{c['r']:.2f}",
+            (c["r"], i),
+            xytext=(0, 7),
+            textcoords="offset points",
+            ha="center",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5},
+        )
+    axes.axvline(0, color=INK, linewidth=1)
+    axes.set_yticks(places, [name for name, _ in rows], color=INK)
+    axes.set_xlim(-0.5, 1)
+    axes.set_ylim(-0.6, places[-1] + 0.8)
+    axes.grid(axis="y", visible=False)
+    axes.set(
+        xlabel="Agreement between two halves of a player's games (0 = pure luck, 1 = perfect)",
+        title="Your general level repeats. Single themes barely do.",
+    )
+    save(figure, path)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--results", type=Path, required=True)
+    parser.add_argument("--test", type=Path, required=True)
+    parser.add_argument("--persistence", type=Path)
+    args = parser.parse_args()
+
+    report = json.loads((args.results / "results.json").read_text())
+    test = load(args.test, threshold=report["threshold"])
+    p = pl.read_parquet(args.results / "predictions.parquet")[report["best"]].to_numpy()
+    calibration(test["blunder"].to_numpy(), p, args.results / "calibration.png")
+    clock_and_rating(test, args.results / "clock-and-rating.png")
+    if args.persistence:
+        found = json.loads((args.persistence / "results.json").read_text())
+        persistence(found, args.persistence / "themes.png")
+
+
+if __name__ == "__main__":
+    main()
