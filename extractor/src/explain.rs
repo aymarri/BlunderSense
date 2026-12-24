@@ -15,6 +15,11 @@ use crate::tactics::{self, WINS_MATERIAL};
 
 /// How many of the winner's own moves may pass before the point of a line shows.
 const PATIENCE: usize = 3;
+/// The engine at hand has to agree that the move cost at least this much winning chances. Without
+/// that, a slower engine called it a blunder for reasons this one cannot see, so it stays silent.
+const MUST_COST: f64 = 0.15;
+/// A gain has to hold up over this many moves at the end of a line.
+const LOOK_BACK: usize = 6;
 
 #[derive(Debug, Deserialize)]
 pub struct Question {
@@ -27,6 +32,9 @@ pub struct Question {
     /// Best play after the move, the opponent's reply first.
     #[serde(default)]
     pub reply: Vec<String>,
+    /// Winning chances of the player, from 0 to 1, with the best move and after the move played.
+    pub before: Option<f64>,
+    pub after: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -116,13 +124,25 @@ impl Line {
         self.stops.last().is_some_and(|p| p.is_checkmate())
     }
 
-    /// Material for `side` once the dust has settled: the last point where nothing hangs and
-    /// nobody is in check. `None` when the line never gets there.
-    fn settled(&self, side: Color) -> Option<i32> {
-        let quiet = self.stops.iter().skip(1).rev().find(|pos| {
+    /// Material for `side` at the quiet points of the line, where nothing hangs and nobody is in
+    /// check, from the given move on. Only the end of the line counts.
+    fn quiet(&self, side: Color, from: usize) -> Vec<i32> {
+        let from = from.max(self.stops.len().saturating_sub(LOOK_BACK));
+        let calm = |pos: &&Chess| {
             !pos.is_check() && tactics::winnable(pos).iter().all(|&(_, gain)| gain <= 0)
-        })?;
-        Some(balance(quiet, side))
+        };
+        let late = self.stops.iter().skip(from).filter(calm);
+        late.map(|pos| balance(pos, side)).collect()
+    }
+
+    /// Material for `side` once the dust has settled. `None` when the line never gets there.
+    fn settled(&self, side: Color) -> Option<i32> {
+        self.quiet(side, 1).pop()
+    }
+
+    /// The least that `side` has at any quiet point once a pattern has played out.
+    fn secured(&self, side: Color, found: &Found) -> Option<i32> {
+        self.quiet(side, found.until).into_iter().min()
     }
 }
 
@@ -152,10 +172,8 @@ pub fn name(role: Role) -> &'static str {
 }
 
 /// Looks for one simple reason why the side to move at the start of the line comes out ahead.
-///
-/// `gained` is the material it wins by the time things settle, `landed` what the other side took on
-/// the move before.
-fn reason(line: &Line, gained: i32, landed: i32) -> Option<Found> {
+/// `landed` is what the other side took on the move before.
+fn reason(line: &Line, landed: i32) -> Option<Found> {
     let start = &line.stops[0];
     let first = *line.moves.first()?;
     if line.mates() {
@@ -173,9 +191,6 @@ fn reason(line: &Line, gained: i32, landed: i32) -> Option<Found> {
             others: Vec::new(),
         });
     }
-    if gained < WINS_MATERIAL {
-        return None;
-    }
     hanging(start, first, landed)
         .or_else(|| fork(line))
         .or_else(|| skewer(line))
@@ -184,6 +199,16 @@ fn reason(line: &Line, gained: i32, landed: i32) -> Option<Found> {
         .or_else(|| trapped(line))
         .or_else(|| removed_defender(line))
         .or_else(|| promotion(line))
+}
+
+/// Whether a gain is big enough to talk about. A knight or bishop that only comes out as a point or
+/// two is too close to call.
+fn worth_saying(found: &Found, gained: i32) -> bool {
+    match found.target {
+        None => true,
+        Some((_, Role::Knight | Role::Bishop)) => gained >= 3,
+        Some(_) => gained >= WINS_MATERIAL,
+    }
 }
 
 /// The mated king stands behind its own pieces, which is what makes it a back rank mate.
@@ -406,16 +431,21 @@ fn removed_defender(line: &Line) -> Option<Found> {
 }
 
 fn promotion(line: &Line) -> Option<Found> {
-    let own = line.moves.iter().enumerate().step_by(2).take(PATIENCE);
-    let (at, m) = own.into_iter().find(|(_, m)| m.is_promotion())?;
-    let survives = line
-        .moves
-        .get(at + 1)
-        .is_some_and(|next| next.to() != m.to());
-    survives.then(|| Found {
+    let mut own = line.moves.iter().enumerate().step_by(2).take(PATIENCE);
+    let (at, m) = own.find(|(_, m)| m.is_promotion())?;
+    if line.moves.get(at + 1)?.to() == m.to() {
+        return None;
+    }
+    // Walk back to where the pawn stood when the line began.
+    let earlier = line.moves[..at].iter().rev().skip(1).step_by(2);
+    let home = earlier.fold(m.from()?, |sq, step| match step.from() {
+        Some(from) if step.to() == sq => from,
+        _ => sq,
+    });
+    Some(Found {
         kind: Kind::Promotion,
         until: at + 1,
-        target: Some((m.from().expect("pawns come from somewhere"), Role::Pawn)),
+        target: Some((home, Role::Pawn)),
         others: Vec::new(),
     })
 }
@@ -714,9 +744,6 @@ pub fn explain(question: &Question) -> Option<Answer> {
     let best = Line::follow(&pos, &question.best);
     let reply = Line::follow(&after, &question.reply);
     let now = balance(&pos, us);
-    // What each side is up by at the end of a line, compared with the position before the move.
-    let with_best = best.settled(us).map(|b| b - now);
-    let with_played = reply.settled(us).map(|b| b - now);
     let best_mates = best.mates() && !best.moves.len().is_multiple_of(2);
     let best_is_mated = best.mates() && best.moves.len().is_multiple_of(2);
     let still_mates = reply.mates() && reply.moves.len().is_multiple_of(2);
@@ -741,17 +768,22 @@ pub fn explain(question: &Question) -> Option<Answer> {
         });
     }
 
+    if let (Some(before), Some(after)) = (question.before, question.after)
+        && before - after < MUST_COST
+    {
+        return Some(answer);
+    }
+
     // A loss only counts against the move if the best line would have avoided it.
-    let lost = with_played.map_or(0, |b| -b);
-    let avoidable = match with_best {
-        Some(b) => b + lost,
-        None if best.moves.is_empty() || best_mates => lost,
-        None => 0,
-    };
-    if !best_is_mated {
-        let gained = if avoidable >= WINS_MATERIAL { lost } else { 0 };
-        if let Some(found) = reason(&reply, gained, tactics::captured(played)) {
-            let text = say_wrong(&pos, played, &reply, &found, gained);
+    if !best_is_mated && let Some(found) = reason(&reply, tactics::captured(played)) {
+        let lost = reply.secured(!us, &found).map_or(0, |b| b + now);
+        let avoidable = match best.settled(us) {
+            Some(b) => b - now + lost,
+            None if best.moves.is_empty() || best_mates => lost,
+            None => 0,
+        };
+        if found.target.is_none() || worth_saying(&found, lost) && avoidable >= WINS_MATERIAL {
+            let text = say_wrong(&pos, played, &reply, &found, lost);
             if let (Some(target), Some(&m), Some(san)) =
                 (found.target, best.moves.first(), &answer.best)
                 && target.0 != played.to()
@@ -764,15 +796,11 @@ pub fn explain(question: &Question) -> Option<Answer> {
     }
 
     // A win only counts as missed if the move played did not keep it.
-    if !still_mates {
-        let kept = with_played.unwrap_or(0).max(0);
-        let gained = with_best.unwrap_or(0);
-        let gained = if gained - kept >= WINS_MATERIAL {
-            gained
-        } else {
-            0
-        };
-        if let Some(found) = reason(&best, gained, 0) {
+    if !still_mates && let Some(found) = reason(&best, 0) {
+        let gained = best.secured(us, &found).map_or(0, |b| b - now);
+        let kept = reply.settled(us).map_or(0, |b| (b - now).max(0));
+        let missed = worth_saying(&found, gained) && gained - kept >= WINS_MATERIAL;
+        if found.target.is_none() || missed {
             let text = say_missed(&pos, &best, &found, gained);
             answer.missed = Some(claim(&best, &found, text));
         }
@@ -799,6 +827,8 @@ mod tests {
             played: played.into(),
             best: words(best),
             reply: words(reply),
+            before: None,
+            after: None,
         })
         .unwrap()
     }
@@ -906,6 +936,28 @@ mod tests {
                 .cure
                 .is_none_or(|c| c == "Ra8+ moves the rook to safety.")
         );
+    }
+
+    #[test]
+    fn a_new_queen_is_traced_back_to_her_pawn() {
+        let fen = "4k3/8/8/8/8/p6P/8/4K3 w - - 0 1";
+        let (kind, text) = wrong(fen, "h3h4", "a3a2 h4h5 a2a1q e1e2").unwrap();
+        assert_eq!(kind, Kind::Promotion);
+        assert!(text.contains("the pawn on a3"), "{text}");
+    }
+
+    #[test]
+    fn stays_silent_when_its_own_engine_sees_no_blunder() {
+        let question = |after: f64| Question {
+            fen: "6N1/8/p1b3p1/Pp3kP1/2p2P2/P3K3/8/8 b - - 8 52".into(),
+            played: "c4c3".into(),
+            best: Vec::new(),
+            reply: ["g8e7", "f5e6", "e7c6"].map(String::from).to_vec(),
+            before: Some(0.5),
+            after: Some(after),
+        };
+        assert!(explain(&question(0.2)).unwrap().wrong.is_some());
+        assert!(explain(&question(0.4)).unwrap().wrong.is_none());
     }
 
     #[test]

@@ -7,12 +7,15 @@ the app does, and then checks every claim twice:
 - on the board: python-chess, an unrelated library, confirms each stated fact
 - in play: a much deeper search confirms that the line really wins what was said
 
-    python -m blundersense.explain measure --games data/raw/2017-06 --out reports/explanations
+    python -m blundersense.explain measure --games data/raw/2017-06 --out reports/explanations \
+        --details data/explained.json
+    python -m blundersense.explain page --details data/explained.json --out explained
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import random
@@ -26,6 +29,7 @@ from pathlib import Path
 import chess
 import chess.engine
 import chess.pgn
+import chess.svg
 import numpy as np
 import zstandard
 
@@ -121,12 +125,18 @@ def search(engine, board: chess.Board, depth: int, only: chess.Move | None = Non
 
 
 def quick_lines(engine, item: dict) -> dict:
+    """What the app's own engine sees. The archive's scores are replaced by its scores."""
     board = chess.Board(item["fen"])
-    best = search(engine, board, QUICK).get("pv", [])
+    us = board.turn
+    best = search(engine, board, QUICK)
+    out = {**item, "best": [m.uci() for m in best.get("pv", [])], "reply": []}
     board.push_uci(item["played"])
-    reply = [] if board.is_game_over() else search(engine, board, QUICK).get("pv", [])
-    words = {"best": [m.uci() for m in best], "reply": [m.uci() for m in reply]}
-    return {**item, **words}
+    if not board.is_game_over():
+        reply = search(engine, board, QUICK)
+        out["reply"] = [m.uci() for m in reply.get("pv", [])]
+        out["before"] = win_chance(best["score"], us)
+        out["after"] = win_chance(reply["score"], us)
+    return out
 
 
 def answers(questions: list[dict]) -> list[dict]:
@@ -304,10 +314,76 @@ def measure(args: argparse.Namespace) -> None:
         args.details.write_text(json.dumps({"failures": failures, "all": rows}, indent=1))
 
 
+def steps_of(board: chess.Board, line: list[str]) -> list[dict]:
+    """The position after every move of a line, for a page that lets you step through it."""
+    out, now = [], board.copy(stack=False)
+    for san in line:
+        move = now.push_san(san)
+        out.append({"san": san, "move": move.uci(), "fen": now.board_fen()})
+    return out
+
+
+def example(row: dict) -> dict:
+    """Everything the judging page shows about one blunder."""
+    board = chess.Board(row["fen"])
+    move = chess.Move.from_uci(row["played"])
+    after = board.copy(stack=False)
+    after.push(move)
+    claims = [
+        {"title": title, "text": claim["text"], "steps": steps_of(start, claim["line"])}
+        for title, claim, start in (
+            ("What went wrong", row["wrong"], after),
+            ("What was missed", row["missed"], board),
+        )
+        if claim
+    ]
+    return {
+        "fen": row["fen"],
+        "played": row["played"],
+        "san": board.san(move),
+        "best": row["best_san"],
+        "rating": row["rating"],
+        "before": round(100 * row["before"]),
+        "after": round(100 * row["after"]),
+        "claims": claims,
+    }
+
+
+def choose(rows: list[dict], count: int, seed: int) -> list[dict]:
+    """Random examples, dealt round the kinds of claim so that the rare ones are seen too."""
+    rng = random.Random(seed)
+    piles: dict[str, list[dict]] = defaultdict(list)
+    for row in rng.sample(rows, len(rows)):
+        if claim := row["wrong"] or row["missed"]:
+            piles[claim["kind"]].append(row)
+    chosen: list[dict] = []
+    while len(chosen) < count and any(piles.values()):
+        for pile in piles.values():
+            if pile and len(chosen) < count:
+                chosen.append(pile.pop())
+    return rng.sample(chosen, len(chosen))
+
+
+def page(args: argparse.Namespace) -> None:
+    rows = json.loads(args.details.read_text())["all"]
+    examples = [example(row) for row in choose(rows, args.examples, args.seed)]
+    text = json.dumps(examples, separators=(",", ":"))
+    content = {
+        "id": hashlib.sha256(text.encode()).hexdigest()[:8],
+        "examples": examples,
+        "pieces": {symbol: chess.svg.PIECES[symbol] for symbol in "PNBRQKpnbrqk"},
+    }
+    whole = json.dumps(content, separators=(",", ":")).replace("</", "<\\/")
+    template = (args.out / "template.html").read_text()
+    (args.out / "index.html").write_text(template.replace("/*EXAMPLES*/null", whole))
+    print(f"{len(examples)} examples written to {args.out / 'index.html'}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["measure"])
-    parser.add_argument("--games", type=Path, required=True)
+    parser.add_argument("step", choices=["measure", "page"])
+    parser.add_argument("--games", type=Path)
+    parser.add_argument("--examples", type=int, default=40)
     parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--skip", type=int, default=0, help="characters of the archive to skip")
@@ -316,7 +392,11 @@ def main() -> None:
     parser.add_argument("--name", default="results")
     parser.add_argument("--details", type=Path, help="also save every explanation and failure")
     parser.add_argument("--out", type=Path, required=True)
-    measure(parser.parse_args())
+    args = parser.parse_args()
+    if args.step == "measure":
+        measure(args)
+    else:
+        page(args)
 
 
 if __name__ == "__main__":
