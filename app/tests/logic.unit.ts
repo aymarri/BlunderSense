@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readInfo, winning } from "../src/engine.ts";
+import { address, batches, ratingIn, Splitter, validName } from "../src/games.ts";
+import { inHundred, level, usualRating, verdict } from "../src/level.ts";
+import type { Decision } from "../src/types.ts";
+
+const game = (id: number) => `[Event "Rated game"]\n[Site "https://lichess.org/g${id}"]\n\n1. e4 *\n\n`;
+
+test("games are cut apart wherever the download happens to break", () => {
+  const text = [1, 2, 3].map(game).join("");
+  for (const size of [1, 7, 50, 1000]) {
+    const splitter = new Splitter();
+    const found: string[] = [];
+    for (let i = 0; i < text.length; i += size) found.push(...splitter.add(text.slice(i, i + size)));
+    found.push(...splitter.end());
+    assert.equal(found.length, 3, `pieces of ${size}`);
+    assert.equal(found.join(""), text);
+  }
+});
+
+test("batches lose no game, even from an empty answer", async () => {
+  const read = async (text: string) => {
+    const sizes: number[] = [];
+    for await (const games of batches(new Response(text), 2)) sizes.push(games.length);
+    return sizes;
+  };
+  assert.deepEqual(await read([1, 2, 3, 4, 5].map(game).join("")), [2, 2, 1]);
+  assert.deepEqual(await read(""), []);
+});
+
+test("the request asks for rated, analysed games with scores and clocks", () => {
+  const url = new URL(address("Some_One"));
+  assert.equal(url.origin + url.pathname, "https://lichess.org/api/games/user/Some_One");
+  for (const name of ["rated", "analysed", "evals", "clocks"]) {
+    assert.equal(url.searchParams.get(name), "true", name);
+  }
+  assert.equal(url.searchParams.get("perfType"), "bullet,blitz,rapid");
+});
+
+test("only names that Lichess allows are sent to it", () => {
+  for (const good of ["ab", "Some-One_9"]) assert.ok(validName(good), good);
+  for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!validName(bad), bad);
+});
+
+test("the rating comes from the right side of the board", () => {
+  const text = '[White "Anna"]\n[Black "Ben"]\n[WhiteElo "1500"]\n[BlackElo "1800"]\n';
+  assert.equal(ratingIn(text, "ben"), 1800);
+  assert.equal(ratingIn(text, "ANNA"), 1500);
+  assert.equal(ratingIn(text, "carl"), null);
+});
+
+test("engine lines are read, and bounds are ignored", () => {
+  const line = "info depth 14 seldepth 27 multipv 1 score cp 100 nodes 4 nps 4 time 1 pv f3e5 f8e8";
+  assert.deepEqual(readInfo(line)!.line, ["f3e5", "f8e8"]);
+  assert.ok(Math.abs(readInfo(line)!.chance - 0.591) < 0.001);
+  assert.equal(readInfo(line.replace("cp 100", "cp 100 lowerbound")), null);
+  assert.equal(readInfo("info depth 5 currmove e2e4 currmovenumber 1"), null);
+  assert.deepEqual(readInfo("info depth 0 score mate 0"), { chance: winning("cp", -1000), line: [] });
+  assert.ok(winning("mate", 3) > 0.97 && winning("mate", -3) < 0.03);
+});
+
+/** Games of 25 decisions where a typical player blunders 6 times in 100. */
+function decisions(games: number, blundersPerGame: number): Decision[] {
+  let owed = 0;
+  return Array.from({ length: games * 25 }, (_, i) => {
+    if (i % 25 === 0) owed += blundersPerGame;
+    const blunder = owed >= 1;
+    if (blunder) owed--;
+    return { game: `g${Math.floor(i / 25)}`, chance: 0.06, blunder, rating: 1500 + i } as Decision;
+  });
+}
+
+test("a typical player is called typical", () => {
+  const found = level(decisions(100, 1.5), 100);
+  assert.ok(Math.abs(found.ratio - 1) < 0.02);
+  assert.ok(found.low < 1 && found.high > 1 && found.enough);
+  assert.match(verdict(found), /about as often as/);
+});
+
+test("a clear difference is reported, but pulled towards typical", () => {
+  const often = level(decisions(150, 2.25), 150);
+  assert.ok(often.ratio > 1.2 && often.ratio < 1.5, String(often.ratio));
+  assert.match(verdict(often), /more often/);
+  const seldom = level(decisions(150, 0.75), 150);
+  assert.ok(seldom.ratio > 0.5 && seldom.ratio < 0.8, String(seldom.ratio));
+  assert.match(verdict(seldom), /less often/);
+});
+
+test("a few games never give a verdict, however wild they are", () => {
+  const found = level(decisions(5, 6), 5);
+  assert.equal(found.enough, false);
+  assert.ok(found.missing >= 5 && found.missing <= 20, String(found.missing));
+  assert.equal(verdict(found), "Too early to say");
+});
+
+test("more games make the range narrower", () => {
+  const width = (n: number) => {
+    const found = level(decisions(n, 1.5), n);
+    return found.high - found.low;
+  };
+  assert.ok(width(20) > width(80) && width(80) > width(300));
+});
+
+test("nothing at all does not break the numbers", () => {
+  const found = level([], 0);
+  assert.equal(found.ratio, 1);
+  assert.equal(found.enough, false);
+  assert.ok(Number.isFinite(found.missing));
+  assert.equal(usualRating([]), null);
+});
+
+test("rare chances are never shown as zero", () => {
+  assert.equal(inHundred(0.004), "fewer than 1 in 100");
+  assert.equal(inHundred(0.304), "30 in 100");
+});

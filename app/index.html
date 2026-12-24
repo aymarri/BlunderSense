@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BlunderSense: which of your chess blunders are really yours?</title>
+    <meta
+      name="description"
+      content="Type your Lichess name. BlunderSense tells apart the positions everybody gets wrong and the ones hardly anyone does, and gives you a set to practise on."
+    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131c2b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="pieces" hidden></div>
+    <header>
+      <a class="name" href="./">BlunderSense</a>
+      <a href="#how" id="how-link">How it works</a>
+    </header>
+    <main>
+      <section id="home">
+        <h1 tabindex="-1">Which of your blunders are really yours?</h1>
+        <p class="lead">
+          Some positions trip up everyone at your level. Others almost nobody gets wrong.
+          BlunderSense goes through your Lichess games and tells the two apart.
+        </p>
+        <form id="ask">
+          <label for="player">Your Lichess name</label>
+          <div class="field">
+            <input
+              id="player"
+              name="player"
+              autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              maxlength="30"
+              required
+            />
+            <button class="main">Read my games</button>
+          </div>
+          <p id="problem" class="problem" role="alert"></p>
+        </form>
+        <p>
+          <button type="button" id="example" class="plain">Try it with example games</button>
+        </p>
+        <div id="contrast"></div>
+      </section>
+
+      <section id="progress" hidden>
+        <h1 tabindex="-1" id="reading"></h1>
+        <p id="so-far" role="status"></p>
+        <div id="live"></div>
+        <p><button type="button" id="enough" class="plain">Stop here and show the report</button></p>
+      </section>
+
+      <section id="nothing" hidden></section>
+      <section id="report" hidden></section>
+      <section id="train" hidden></section>
+    </main>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <p>
+        A model learned from millions of moves how often players of each rating blunder in a
+        position, given the time on their clock. It then looks at every move you made in games that
+        Lichess has analysed. A blunder is a move that throws away at least 20 points of winning
+        chances.
+      </p>
+      <p>
+        A dot on the left of the picture is a blunder that few players at your level would make. A
+        dot on the right is one that many make. One rare blunder proves little, because everybody
+        has them. What counts is how many you have compared with other players.
+      </p>
+      <h2>What it does not say</h2>
+      <p id="themes-note"></p>
+      <p>
+        It also never promises that a stronger player would have found the right move. In the hardest
+        positions, 200 rating points only save 3 or 4 blunders in 100.
+      </p>
+      <h2>Your data</h2>
+      <p>
+        Your games go straight from Lichess to this browser and are judged here. There is no server
+        and no account, and nobody else sees your name or your games.
+      </p>
+      <footer>
+        <a href="https://github.com/aymarri/BlunderSense">Source code and studies</a>
+        <a href="engine/COPYING.txt">Stockfish 19 is included under the GPL</a>
+      </footer>
+    </section>
+    <noscript>BlunderSense needs JavaScript, because all the work happens in your browser.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

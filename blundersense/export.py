@@ -2,6 +2,11 @@
 
     python -m blundersense.export --judge models/judge --out app/public/model.bin
 
+To make the numbers that the app's tests compare themselves with:
+
+    extractor/target/release/blundersense-extractor app/public/example.pgn --out data/example.parquet
+    python -m blundersense.export --rows data/example.parquet --expected app/tests/judged.json
+
 The reader is extractor/src/judge.rs. Both sides store the same numbers in the same order:
 trees first, then the network with each batch normalisation folded into its convolution.
 """
@@ -9,6 +14,7 @@ trees first, then the network with each batch normalisation folded into its conv
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import struct
 from pathlib import Path
@@ -17,6 +23,7 @@ import numpy as np
 import torch
 
 from blundersense import columns
+from blundersense.data import load
 from blundersense.judge import Judge
 from blundersense.net import Block, BlunderNet
 
@@ -89,12 +96,29 @@ def model_bytes(judge: Judge) -> bytes:
     return head + b"".join(trees) + net_bytes(judge.net.eval())
 
 
+def expected(judge: Judge, path: Path) -> str:
+    """Every decision's chance and whether it was a blunder, for the app to reproduce."""
+    rows = load(path)
+    keys = rows.select("game_id", "ply", "white_to_move", "blunder").iter_rows()
+    found = {
+        f"{game}/{ply}": [round(float(chance), 6), white, blunder]
+        for (game, ply, white, blunder), chance in zip(keys, judge.predict(rows), strict=True)
+    }
+    return json.dumps(found, separators=(",", ":")) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--judge", type=Path, default=Path("models/judge"))
     parser.add_argument("--out", type=Path, default=Path("app/public/model.bin"))
+    parser.add_argument("--rows", type=Path, help="extracted games to judge for the app's tests")
+    parser.add_argument("--expected", type=Path, help="where to write what this side says of them")
     args = parser.parse_args()
-    data = model_bytes(Judge.load(args.judge))
+    judge = Judge.load(args.judge)
+    if args.rows:
+        args.expected.write_text(expected(judge, args.rows))
+        return
+    data = model_bytes(judge)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(data)
     print(f"{len(data) / 1e6:.1f} MB written to {args.out}")
