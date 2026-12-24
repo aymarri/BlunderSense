@@ -57,6 +57,15 @@ def test_a_protected_piece_is_not_called_unprotected():
     assert facts(held, "e1e2", line, "missed") == ["it is protected"]
 
 
+def test_a_rook_is_not_worth_less_than_the_knight_it_takes():
+    fen = "3rk3/3r4/8/8/8/5N2/3Q4/6K1 w - - 0 1"
+    text = "This puts your knight on a square where it can be taken: Rxd4 wins the knight. "
+    cheap = claim(text + "It is protected, but the rook is worth less.", "Rxd4")
+    assert facts(fen, "f3d4", cheap) == ["wrong about the worth"]
+    often = claim(text + "It is attacked more often than it is protected.", "Rxd4")
+    assert facts(fen, "f3d4", often) == []
+
+
 def test_checkmate_has_to_be_checkmate_in_that_many_moves():
     # Kg1 walls the king in behind its own pawns, and the rook comes to a1.
     fen = "6k1/8/8/8/8/8/r4PPP/5K2 w - - 0 1"

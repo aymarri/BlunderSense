@@ -177,7 +177,7 @@ def facts(board: chess.Board, played: chess.Move, claim: dict, side: str) -> lis
     for kind, square in re.findall(r"(?:your|the) (\w+) on ([a-h][1-8])", text):
         if kind in NAMES:
             piece = start.piece_at(chess.parse_square(square))
-            pawn = "become a queen" in text
+            pawn = "become a " in text
             owner = (not victim) if pawn else victim
             check(f"no {kind} on {square}", piece == chess.Piece(NAMES[kind], owner))
     if "a fork" in text:
@@ -188,6 +188,11 @@ def facts(board: chess.Board, played: chess.Move, claim: dict, side: str) -> lis
         check("the fork misses", len(named) >= 2 and all(s in hit for s in named))
     if "Nothing protects it" in text or "Nothing was protecting it" in text:
         check("it is protected", not after.attackers(victim, first.to_square))
+    if "is worth less" in text or "attacked more often" in text:
+        piece, taker = start.piece_at(first.to_square), start.piece_at(first.from_square)
+        check("not protected", bool(after.attackers(victim, first.to_square)))
+        cheaper = VALUE[taker.piece_type] < VALUE[piece.piece_type]
+        check("wrong about the worth", cheaper == ("is worth less" in text))
     if "already under attack" in text:
         check("not attacked before", bool(board.attackers(not us, first.to_square)))
     if re.search(r"^The \w+ was protecting your", text):
