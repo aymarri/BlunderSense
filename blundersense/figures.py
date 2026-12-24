@@ -2,7 +2,7 @@
 
     python -m blundersense.figures --results reports/first-results \
         --test data/rows/2026-11.parquet --persistence reports/persistence \
-        --gaps reports/trainable-positions
+        --gaps reports/trainable-positions --narrow reports/narrow-themes
 """
 
 from __future__ import annotations
@@ -147,6 +147,35 @@ def persistence(results: dict, path: Path) -> None:
     save(figure, path)
 
 
+def narrow(themes: dict, path: Path) -> None:
+    """Own agreement of every narrow theme, in whichever way of halving looks worse for it."""
+    rows = []
+    for name, found in themes.items():
+        splits = [f for f in found.values() if isinstance(f, dict) and "own_agreement" in f]
+        if splits and found["verdict"] != "too rare":
+            rows.append((name, min(splits, key=lambda f: f["own_agreement"])))
+    rows.sort(key=lambda item: (item[0] == "general level", item[1]["own_agreement"]))
+    figure, axes = plt.subplots(figsize=(6.4, 0.3 * len(rows) + 1.4))
+    places = [*range(len(rows) - 1), len(rows) - 0.4]
+    for i, (name, c) in zip(places, rows, strict=True):
+        colour = ORANGE if name == "general level" else BLUE
+        axes.plot([c["low"], c["high"]], [i, i], color=colour, linewidth=2, solid_capstyle="round")
+        axes.plot(c["own_agreement"], i, "o", markersize=7, color=colour)
+        axes.text(1.02, i, f"{c['own_agreement']:.2f}", va="center", clip_on=False)
+    axes.axvline(0, color=INK, linewidth=1)
+    axes.axvline(1 / 3, color=INK, linewidth=1, linestyle=(0, (4, 3)))
+    axes.text(1 / 3, places[-1] + 0.75, " pass mark", color=INK, va="center")
+    axes.set_yticks(places, [name for name, _ in rows], color=INK)
+    axes.set_xlim(-0.5, 1)
+    axes.set_ylim(-0.6, places[-1] + 1.1)
+    axes.grid(axis="y", visible=False)
+    axes.set(
+        xlabel="Agreement between two halves of a player's games (0 = pure luck, 1 = perfect)",
+        title="Do narrow themes last?",
+    )
+    save(figure, path)
+
+
 def gaps(results: dict, path: Path) -> None:
     """Predicted against real gap between players 200 points apart, on equally hard decisions."""
     figure, axes = plt.subplots(figsize=(5.6, 4.8))
@@ -189,6 +218,7 @@ def main() -> None:
     parser.add_argument("--test", type=Path)
     parser.add_argument("--persistence", type=Path)
     parser.add_argument("--gaps", type=Path)
+    parser.add_argument("--narrow", type=Path)
     args = parser.parse_args()
 
     if args.results and args.test:
@@ -202,6 +232,9 @@ def main() -> None:
         persistence(found, args.persistence / "themes.png")
     if args.gaps:
         gaps(json.loads((args.gaps / "results.json").read_text()), args.gaps / "gaps.png")
+    if args.narrow:
+        found = json.loads((args.narrow / "results.json").read_text())
+        narrow(found["themes"], args.narrow / "themes.png")
 
 
 if __name__ == "__main__":

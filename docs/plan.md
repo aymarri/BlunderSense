@@ -30,7 +30,7 @@ Each goal has a test that can fail. If it fails, the result still gets published
 | 1 | **An honest probability.** Predict blunders from position, rating and clock across bullet, blitz and rapid. | On a later month: beats every simple baseline on log loss, and predicted rates match real ones within 1 point in every rating and clock band. | **Met.** Within 0.4 points. [Results](../reports/first-results/README.md) |
 | 2 | **Prove weaknesses exist.** Measure blunders over expected in half of a player's games and see if it predicts the other half. | Split-half correlation clearly above zero, and better than plain mistake counting. If a theme does not last, the app must not report it. | **Half met.** The general level lasts. Single themes do not, at 27 games per half. [Results](../reports/persistence/README.md) |
 | 3 | **Find what is worth training.** Pick positions you are likely to get wrong but someone 200 points higher gets right. | The predicted gap matches the real gap between rating groups on held out games. | **Met, on the second try.** Within 0.2 points in every group of positions. The gaps are real but small. [Results](../reports/trainable-positions/README.md) |
-| 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | **Ready to play.** The model's answers are fixed, Ammar's are missing. [The test](../duel/README.md) |
+| 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | **Open.** The test is built and the model's answers are fixed, but no human answers have been scored. [The test](../duel/README.md) |
 | 5 | **Explain it.** Say what went wrong in plain English, building on Explain My Move. | Every claim is checked against an engine line, so a "fork" that wins nothing is never called a fork. | **Met.** 98% of claims are true, and two blunders in three get no claim. [Results](../reports/explanations/README.md) |
 | 6 | **Make it usable.** Type a Lichess name, get a report and a training set. Runs in the browser, so hosting costs nothing. | A stranger gets a useful report in under two minutes. | |
 
@@ -73,7 +73,7 @@ few. Three changes follow:
 | 1 | Data extractor, blunder model, honest evaluation | [done](../reports/first-results/README.md) |
 | 2 | Do weaknesses last? | [first answer](../reports/persistence/README.md) |
 | 3 | Trainable positions, using rating as a dial | [done](../reports/trainable-positions/README.md) |
-| 4 | The "beat a 2250" test page | [built](../duel/README.md), waiting for Ammar's answers |
+| 4 | The "beat a 2250" test page | [built](../duel/README.md), no human answers scored |
 | 5 | Narrower themes, tested on players with hundreds of analysed games | next |
 | 6 | Explanations checked by the engine | [done](../reports/explanations/README.md), checked by machines only |
 | 7 | Browser app with your own report | |
