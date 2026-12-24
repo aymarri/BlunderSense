@@ -11,6 +11,19 @@ export interface Reason {
   words: Explained | null;
 }
 
+/** Moves within this much of the best one are right too. Same as in stage 3. */
+export const AS_GOOD = 0.05;
+
+/** What a wrong move costs, when there is nothing simpler to say about it. */
+export function costOf({ before, after }: Pick<Reason, "before" | "after">): string {
+  // The set was checked by a slower search, which can see more than the engine in the browser.
+  if (before - after <= AS_GOOD) {
+    return "The small engine in this app sees little wrong with it, but a deeper search found something clearly better.";
+  }
+  const [from, to] = [before, after].map((c) => Math.round(100 * c));
+  return `Your winning chances would go from ${from}% to ${to}%.`;
+}
+
 export async function reasonFor(
   engine: Engine,
   rust: Rust,

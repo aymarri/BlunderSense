@@ -2,7 +2,7 @@ import positions from "../../reports/trainable-positions/positions.json";
 import { Board } from "./board.ts";
 import { day, make } from "./dom.ts";
 import { NO_ENGINE } from "./engine.ts";
-import { claims, reasonFor } from "./explain.ts";
+import { AS_GOOD, claims, costOf, reasonFor } from "./explain.ts";
 import { inHundred } from "./level.ts";
 import type { Tools } from "./report.ts";
 import type { Decision, Legal, Position } from "./types.ts";
@@ -13,9 +13,6 @@ export interface Task {
   /** Moves known to be right. Empty when the engine has to judge. */
   right: string[];
 }
-
-/** Moves within this much of the best one are right too. Same as in stage 3. */
-const AS_GOOD = 0.05;
 
 export const LEVELS = [...new Set((positions.positions as Position[]).map((p) => p.level))].sort(
   (a, b) => a - b,
@@ -117,9 +114,9 @@ export function training(
         const reason = await reasonFor(engine(), rust, task.fen, move.uci);
         good = !task.right.length && reason.before - reason.after <= AS_GOOD;
         const [claim] = claims(reason.words, task.fen, move.fen);
-        const [from, to] = [reason.before, reason.after].map((c) => Math.round(100 * c));
-        const cost = `Your winning chances would go from ${from}% to ${to}%.`;
-        words = [make("p", {}, claim && claim.from === move.fen ? claim.claim.text : cost)];
+        words = [
+          make("p", {}, claim && claim.from === move.fen ? claim.claim.text : costOf(reason)),
+        ];
       } catch {
         if (!task.right.length) {
           answer.replaceChildren(make("p", {}, NO_ENGINE));

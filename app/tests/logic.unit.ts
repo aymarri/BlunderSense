@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readInfo, winning } from "../src/engine.ts";
+import { costOf } from "../src/explain.ts";
 import { address, batches, nameIn, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
 import { inHundred, level, usualRating, verdict } from "../src/level.ts";
 import { rangeWords } from "../src/report.ts";
@@ -140,4 +141,9 @@ test("the range reads well, also when one end is exactly typical", () => {
   assert.equal(words(0.95, 1.12), "Between 5% less often and 12% more often than typical");
   assert.equal(words(1, 1.12), "Between just as often and 12% more often than typical");
   assert.equal(words(0.8, 1), "Between 20% less often and just as often as typical");
+});
+
+test("a wrong move is never said to raise the winning chances", () => {
+  assert.equal(costOf({ before: 0.6, after: 0.41 }), "Your winning chances would go from 60% to 41%.");
+  for (const after of [0.56, 0.6, 0.7]) assert.match(costOf({ before: 0.6, after }), /a deeper search/);
 });

@@ -23,6 +23,9 @@ export function readInfo(text: string): Look | null {
 export const NO_ENGINE =
   "The engine could not start here. Check your connection, then try again.";
 
+/** The longest one search may take, in milliseconds. Only slow phones ever get there. */
+const PATIENCE = 10_000;
+
 /** An engine that says nothing for this long has crashed. Even slow phones speak up more often. */
 const SILENCE = 60_000;
 
@@ -93,7 +96,7 @@ export class Engine {
     if (known) return Promise.resolve(known);
     const search = this.#queue.then(() => {
       let last: Look | null = null;
-      const orders = ["ucinewgame", `position fen ${fen}`, `go depth ${depth}`];
+      const orders = ["ucinewgame", `position fen ${fen}`, `go depth ${depth} movetime ${PATIENCE}`];
       return this.#talk(orders, (line) => {
         last = readInfo(line) ?? last;
         return line.startsWith("bestmove") ? (last ?? { chance: 0.5, line: [] }) : undefined;
