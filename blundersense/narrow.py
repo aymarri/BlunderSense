@@ -66,6 +66,7 @@ MIN_PLAYERS = 300
 PASS_MARK = 1 / 3
 LEVEL = 1 - 0.05 / len(THEMES)
 SPLITS = ["alternating", "in time order"]
+LUCK_ROUNDS = 8
 
 PIECES = [f"{side}_{piece}" for side in ("own", "opp") for piece in "pnbrq"]
 FLAGS = [f"s{i}" for i in range(len(SITUATIONS))]
@@ -295,21 +296,33 @@ def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str,
     return results
 
 
-def verdict(by_split: dict[str, dict]) -> str:
+def verdict(by_split: dict[str, dict], by_luck: dict[str, float] | None = None) -> str:
     """The pass mark from the protocol, applied to one theme."""
-    found = list(by_split.values())
+    found, by_luck = list(by_split.values()), by_luck or {}
     if any(f["players"] < MIN_PLAYERS for f in found):
         return "too rare"
     if not all(f["low"] > 0 for f in found):
         return "not shown"
+    if not all(f["own_agreement"] > by_luck.get(split, 0) for split, f in by_split.items()):
+        return "not shown"
     return "passes" if all(f["own_agreement"] >= PASS_MARK for f in found) else "too faint"
 
 
-def summarise(measured: dict[str, dict]) -> dict:
+def highest_by_luck(runs: list[dict[str, dict]]) -> dict[str, float]:
+    """The highest agreement each theme reached in worlds where nobody has a special weakness."""
+    return {name: max(run[name].get("own_agreement", 0.0) for run in runs) for name in THEMES}
+
+
+def summarise(measured: dict[str, dict], by_luck: dict[str, dict] | None = None) -> dict:
     names = ["general level", *THEMES]
     themes = {name: {split: measured[split][name] for split in measured} for name in names}
+    by_luck = by_luck or {}
+    luck = {name: {split: by_luck[split][name] for split in by_luck} for name in THEMES}
     return {
-        name: {"verdict": verdict(splits) if name in THEMES else "not a theme", **splits}
+        name: {
+            "verdict": verdict(splits, luck[name]) if name in THEMES else "not a theme",
+            **splits,
+        }
         for name, splits in themes.items()
     }
 
@@ -387,18 +400,23 @@ def main() -> None:
         # Knight forks may turn out too rare to pass whatever happens, hence the other forks.
         planted = {"knight fork to find": 0.6, "other fork to find": 0.6, "ignored threat": 0.6}
         plans = {"no special weakness": {}, "planted": planted}
-        measured = {name: {} for name in plans}
+        measured, by_luck = {name: {} for name in plans}, {}
         for split in SPLITS:  # one at a time, because each takes several GB
             sides = Sides(rows, studied, split != SPLITS[0])
             for name, plan in plans.items():
                 measured[name][split] = measure(sides, pretend(plan, 1), 2000)
+            more = [measure(sides, pretend({}, 2 + i), 500) for i in range(LUCK_ROUNDS - 1)]
+            by_luck[split] = highest_by_luck([measured["no special weakness"][split], *more])
             del sides
         report = {name: summarise(found) for name, found in measured.items()}
         for name in plans:
             print(name)
             show(report[name])
+        report["highest by luck"] = by_luck
         (args.out / "simulated.json").write_text(json.dumps(report, indent=2) + "\n")
         return None
+    # Made by the step before. Without it there is nothing to compare small agreements with.
+    by_luck = json.loads((args.out / "simulated.json").read_text())["highest by luck"]
     results = {
         "players": len(studied),
         "games": rows["game_id"].n_unique(),
@@ -410,7 +428,7 @@ def main() -> None:
             .median()
         ),
         "themes": summarise(
-            {s: measure(Sides(rows, studied, s != SPLITS[0]), recorded) for s in SPLITS}
+            {s: measure(Sides(rows, studied, s != SPLITS[0]), recorded) for s in SPLITS}, by_luck
         ),
     }
     show(results["themes"])

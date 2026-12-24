@@ -112,3 +112,11 @@ The study itself counts only if it also passes these checks:
   trial on a quarter of the data, with simulated results only, showed that knight forks may be on the
   board too rarely for 300 players. Then no result could pass, and the check would say nothing.
   Every planted theme that enough players have must be found.
+- **24 December 2026, before any real result.** A theme now also has to beat luck to be called
+  "real but too faint". In simulations where nobody has a special weakness, "piece under attack" and
+  "weak back rank" still showed an agreement of about 0.06 on average, because a player's general
+  level cannot be removed completely. In 1 of 8 trial runs "weak back rank" stayed above zero in both
+  ways of halving, so it would have been called real. The trial used positions from June only.
+  So the simulation without special weaknesses now runs 8 times, and a theme whose agreement is not
+  above the highest of those runs, in both ways of halving, counts as not shown. The pass mark of
+  0.33 is far above these values and stays as it is. This rule can only make a verdict stricter.
