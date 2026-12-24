@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat a 2250</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151d);--ink:light-dark(#111820,#eef2f7);--soft:light-dark(#5a6675,#9aa7b8);--line:light-dark(#d5dbe3,#2b3644);--light:light-dark(#e6ecf4,#c3cfde);--dark:light-dark(#5d80ab,#4d6f9a);--last:light-dark(#f2c84b,#e0b43a);--pick:light-dark(#d8321f,#ff6a55);--pickink:light-dark(#fff,#10151d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+header,main{max-width:1080px;margin:auto;padding:0 max(16px,3vw)}
+header{padding-top:22px}
+h1{font-size:clamp(26px,4.4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.2;margin:32px 0 8px}
+p{margin:0 0 12px;max-width:66ch}
+.soft{color:var(--soft)}
+.bar{height:6px;background:var(--line);margin:14px 0 8px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--pick)}
+.bar b{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,44px)}
+.side{font:inherit;color:inherit;text-align:start;background:none;border:0;padding:0;cursor:pointer;display:block;width:100%}
+.side svg{display:block;width:100%;height:auto;outline:4px solid transparent;outline-offset:3px}
+button.side:hover svg{outline-color:var(--line)}
+.side:focus-visible{outline:none}.side:focus-visible svg,.side.picked svg{outline-color:var(--pick)}
+.who{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-variant-numeric:tabular-nums}
+.who strong{font-weight:650}
+.facts{list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:15px}
+.facts li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.facts li.big{font-weight:650}
+.verdict{min-height:24px;font-weight:650}
+.verdict.bad{color:var(--pick)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}
+.row button{font:inherit;font-weight:600;line-height:1;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);background:none;color:inherit;border-radius:4px;cursor:pointer}
+.row button.go{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row button:disabled{opacity:.4;cursor:default}
+.row button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+details{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}
+summary{cursor:pointer;font-weight:650;min-height:28px}
+textarea{width:100%;height:84px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;background:none;color:inherit;border:1.5px solid var(--line);border-radius:4px;padding:8px}
+.score{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px 14px;align-items:center;margin:18px 0}
+.score div{background:var(--line);height:52px;position:relative}
+.score i{position:absolute;inset:0 auto 0 0;background:var(--dark)}
+.score .you i{background:var(--pick)}
+.score b{position:absolute;inset:0 auto 0 14px;display:flex;align-items:center;font-size:24px;color:#fff;font-variant-numeric:tabular-nums}
+.score u{position:absolute;inset:0 auto 0 50%;width:2px;background:var(--ink);opacity:.5}
+[hidden]{display:none!important}
+@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr);gap:26px}.pair>*{max-width:400px;width:100%;margin:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<header>
+  <h1 id="title">In which position did the 1500 blunder?</h1>
+  <p id="lead" class="soft">Both games are real and both players were rated 1400 to 1599. In exactly one position, the player to move (always at the bottom) threw away at least 20 points of winning chances. Click that board, or press the left or right arrow key.</p>
+</header>
+<main>
+  <div id="bar"><div class="bar"><i id="fill"></i><b id="mark"></b></div><p id="count" class="soft" role="status"></p></div>
+  <section id="result" hidden></section>
+  <div class="pair" id="pair"></div>
+  <div class="row" id="controls">
+    <button id="undo" type="button">Undo last answer</button>
+    <button id="finish" type="button" class="go" hidden>Finish and see the result</button>
+  </div>
+  <div class="row" id="review" hidden>
+    <button id="prev" type="button">Previous</button><button id="next" type="button">Next</button>
+    <span id="where" class="soft" role="status"></span>
+  </div>
+  <details>
+    <summary>How the test is kept fair</summary>
+    <p>The model answered every round before this page was made, and its answers have not changed since. The code below is a fingerprint of the rounds, the truth and the model's answers together.</p>
+    <p class="soft" style="overflow-wrap:anywhere" id="print"></p>
+    <p>Rounds were drawn at random from games the model never learned from. Everything it was told is on the screen: the board, ratings, clocks, the engine's winning chances before the move, and how much the last two moves gave away. No score is shown until you finish. The model is right in some rounds and wrong in others.</p>
+  </details>
+  <details>
+    <summary>Save or move your answers</summary>
+    <p>Answers are kept in this browser as you go. To continue somewhere else, copy this text and paste it there.</p>
+    <textarea id="sheet" aria-label="Your answers as text" spellcheck="false"></textarea>
+    <div class="row"><button id="copy" type="button">Copy</button><button id="load" type="button">Use pasted answers</button><span id="note" class="soft" role="status"></span></div>
+  </details>
+</main>
+<script>
+{
+const D=/*DUEL*/null,$=id=>document.getElementById(id),N=D.pairs.length,store='duel-'+D.fingerprint.slice(0,16);
+let answers={},done=false,at=0,list=[],filter='all';
+const unseal=()=>JSON.parse([...atob(D.sealed)].reverse().join(''));
+
+$('defs').innerHTML=Object.entries(D.pieces).map(([k,v])=>`<symbol id="p${k}" viewBox="0 0 45 45">${v}</symbol>`).join('');
+$('print').textContent=D.fingerprint;
+
+const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const lost=n=>n>0?`lost ${n} points`:'fine';
+
+function board(p){
+  let out='';
+  const cell=(f,r)=>p.white?[f,7-r]:[7-f,r];
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const [x,y]=cell(f,r),name='abcdefgh'[f]+(r+1),dark=(f+r)%2===0;
+    out+=`<rect x="${x*45}" y="${y*45}" width="45" height="45" fill="var(--${dark?'dark':'light'})"/>`;
+    if(p.last.includes(name))out+=`<rect x="${x*45}" y="${y*45}" width="45" height="45" fill="var(--last)" opacity=".62"/>`;
+    const ink=`fill="var(--${dark?'light':'dark'})" font-size="9" font-weight="700"`;
+    if(x===0)out+=`<text x="2" y="${y*45+10}" ${ink}>${r+1}</text>`;
+    if(y===7)out+=`<text x="${x*45+38}" y="357" ${ink}>${'abcdefgh'[f]}</text>`;
+  }
+  p.fen.split('/').forEach((line,i)=>{let f=0;for(const c of line){if(c>'0'&&c<'9'){f+=+c;continue}const [x,y]=cell(f,7-i);out+=`<use href="#p${c}" x="${x*45}" y="${y*45}" width="45" height="45"/>`;f++}});
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="Position ${p.fen}, ${p.white?'White':'Black'} to move">${out}</svg>`;
+}
+
+function side(p,i,extra,verdict){
+  const me=p.white?'White':'Black',them=p.white?'Black':'White',tag=done?'div':'button';
+  const rights=p.castling==='-'?'none':p.castling;
+  return `<${tag} ${done?'':'type="button"'} class="side ${extra}" id="side${i}" data-i="${i}">
+  ${verdict}
+  <div class="who"><span>${them}, ${p.rating[1]}</span><span>${clock(p.clock[1])}</span></div>
+  ${board(p)}
+  <div class="who"><strong>${me} to move, ${p.rating[0]}</strong><strong>${clock(p.clock[0])}</strong></div>
+  <ul class="facts"><li class="big"><span>Winning chances now</span><span>${p.mate?'forced mate':p.chance+'%'}</span></li>
+  <li><span>Opponent's last move</span><span>${lost(p.slips[1])}</span></li>
+  <li><span>${me}'s own last move</span><span>${lost(p.slips[0])}</span></li>
+  <li class="soft"><span>Time control, castling rights</span><span>${p.control}, ${rights}</span></li></ul></${tag}>`;
+}
+
+const count=()=>Object.keys(answers).length;
+const sheet=()=>JSON.stringify({test:store,done,answers});
+function keep(){try{localStorage.setItem(store,sheet())}catch{}if(document.activeElement!==$('sheet'))$('sheet').value=JSON.stringify(answers)}
+
+function play(){
+  const n=count();
+  at=0;while(at<N&&String(at) in answers)at++;
+  $('fill').style.width=100*n/N+'%';$('mark').style.left=100*D.enough/N+'%';
+  $('count').textContent=n<D.enough?`${n} of ${N} answered. You can finish from ${D.enough}.`:`${n} of ${N} answered.`;
+  $('undo').disabled=!n;$('finish').hidden=n<D.enough;
+  $('pair').innerHTML=at<N?D.pairs[at].map((p,i)=>side(p,i,'','')).join(''):'<p>All rounds answered.</p>';
+}
+
+function answer(i){
+  if(done||at>=N)return;
+  answers[at]=i;keep();play();
+}
+
+/* Same rule as score() in blundersense/duel.py. */
+function score(key){
+  const ids=Object.keys(answers).map(Number);let you=0,model=0,onlyYou=0,onlyModel=0;
+  for(const i of ids){const a=answers[i]===key.truth[i],b=key.model[i]===key.truth[i];you+=a;model+=b;onlyYou+=a&&!b;onlyModel+=b&&!a}
+  const n=onlyYou+onlyModel,most=Math.max(onlyYou,onlyModel);let tail=0;
+  for(let k=most;k<=n;k++){let c=-n*Math.LN2;for(let j=1;j<=k;j++)c+=Math.log((n-k+j)/j);tail+=Math.exp(c)}
+  return{pairs:ids.length,you,model,onlyYou,onlyModel,luck:Math.min(1,2*tail)};
+}
+
+function finish(){
+  const key=unseal(),s=score(key),pc=v=>(100*v/s.pairs).toFixed(1),gap=s.you-s.model;
+  const head=gap>0?'You beat the model':gap<0?'The model wins this time':'A dead heat';
+  const sure=s.luck<.05?`A split this uneven would be luck less than ${s.luck<.01?1:5} time${s.luck<.01?'':'s'} in 100, so the difference is real.`:s.luck>.5?'Two equally good players would often split like this, so it does not settle who is better.':`A split this uneven happens by luck about ${Math.round(100*s.luck)} times in 100, so this does not settle who is better.`;
+  $('title').textContent=head;
+  $('lead').textContent=`${s.pairs} rounds, the same ones for both. Guessing would score 50%.`;
+  $('bar').hidden=$('controls').hidden=true;$('review').hidden=$('result').hidden=false;
+  $('result').innerHTML=`<div class="score"><span>You</span><div class="you"><i style="width:${pc(s.you)}%"></i><u></u><b>${pc(s.you)}%</b></div><span>Model</span><div><i style="width:${pc(s.model)}%"></i><u></u><b>${pc(s.model)}%</b></div></div>
+  <p>You found ${s.onlyYou} blunder${s.onlyYou===1?'':'s'} the model missed. It found ${s.onlyModel} that you missed. ${sure}</p>
+  <h2>Look back at the rounds</h2><div class="row" id="filters">${[['all','All'],['mine','You missed, model found'],['its','Model missed, you found'],['both','Both missed']].map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k===filter}">${t}</button>`).join('')}</div>`;
+  $('filters').onclick=e=>{const k=e.target.dataset.k;if(!k)return;filter=k;at=0;for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.k===k);look(key)};
+  at=0;look(key);
+}
+
+function look(key){
+  list=Object.keys(answers).map(Number).filter(i=>{const a=answers[i]===key.truth[i],b=key.model[i]===key.truth[i];return filter==='all'||(filter==='mine'&&!a&&b)||(filter==='its'&&a&&!b)||(filter==='both'&&!a&&!b)});
+  $('where').textContent=list.length?`${at+1} of ${list.length}`:'No rounds here';
+  $('prev').disabled=at<1;$('next').disabled=at>=list.length-1;
+  $('prev').onclick=()=>{at--;look(key)};$('next').onclick=()=>{at++;look(key)};
+  if(!list.length){$('pair').innerHTML='';return}
+  const i=list[at];
+  $('pair').innerHTML=D.pairs[i].map((p,j)=>{const by=[answers[i]===j&&'you',key.model[i]===j&&'the model'].filter(Boolean).join(' and ');
+    return side(p,j,key.truth[i]===j?'picked':'',`<div class="verdict ${key.truth[i]===j?'bad':''}">${key.truth[i]===j?'Blundered here':'No blunder'}${by?`. Picked by ${by}`:''}</div>`)}).join('');
+}
+
+function accept(value){
+  const found=value&&value.answers?value.answers:value,ok={};
+  if(!found||typeof found!=='object'||Array.isArray(found))return false;
+  for(const [k,v] of Object.entries(found)){if(!/^\d+$/.test(k)||+k>=N||(v!==0&&v!==1))return false;ok[+k]=v}
+  answers=ok;return true;
+}
+
+$('pair').onclick=e=>{const s=e.target.closest('button.side');if(s)answer(+s.dataset.i)};
+addEventListener('keydown',e=>{if(/TEXTAREA|SUMMARY/.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const d={ArrowLeft:0,ArrowRight:1}[e.key];if(d===undefined)return;e.preventDefault();
+  if(done)(d?$('next'):$('prev')).click();else answer(d)});
+$('undo').onclick=()=>{const last=Math.max(...Object.keys(answers).map(Number));if(last>=0){delete answers[last];keep();play()}};
+$('finish').onclick=()=>{done=true;keep();finish()};
+$('copy').onclick=()=>{$('sheet').value=JSON.stringify(answers);navigator.clipboard?.writeText($('sheet').value).then(()=>$('note').textContent='Copied',()=>{$('sheet').select();$('note').textContent='Press Ctrl+C to copy'})};
+$('load').onclick=()=>{let ok=false;if(!done)try{ok=accept(JSON.parse($('sheet').value))}catch{}$('note').textContent=ok?'Loaded':done?'This test is already finished':'That does not look like an answer sheet';if(ok){keep();play()}};
+
+try{const s=JSON.parse(localStorage.getItem(store)||'null');if(s&&accept(s))done=!!s.done&&count()>=D.enough}catch{}
+keep();done?finish():play();
+}
+</script>
+</body>
+</html>

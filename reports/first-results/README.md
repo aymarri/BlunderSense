@@ -61,6 +61,22 @@ opening, where people have lots of time and easy moves.
 
 ![Blunders by clock and rating in blitz](clock-and-rating.png)
 
+## With Maia's definition of a blunder
+
+The Maia papers count a loss of 10 points as a blunder instead of 20. At that threshold, on the same
+two months:
+
+| Model | AUC | Balanced accuracy |
+|---|---|---|
+| Rating and clock | 0.590 | 56.3% |
+| Position | 0.752 | 68.9% |
+| **Everything, decision trees** | **0.798** | **72.4%** |
+
+Maia's best network [reported 71.7%](https://arxiv.org/abs/2006.01855) from similar inputs. That puts
+the two in the same league, but it is not a race: the games are different, and positions where a
+blunder is impossible are left out here. The network was not trained at this threshold, so adding it
+would probably help. Numbers are in [`ten-points/results.json`](ten-points/results.json).
+
 ## Limits
 
 - Only about 1 in 10 Lichess games has engine scores, and somebody chose to analyse those. These

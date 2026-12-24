@@ -9,8 +9,8 @@ too?* Whatever is left over is yours, and that is what is worth training.
 
 It is the idea behind expected goals in football, applied to blunders.
 
-> **Status: early.** The data pipeline, the blunder model and the first study are done. There is no
-> app yet. See the [plan](docs/plan.md).
+> **Status: early.** The data pipeline, the blunder model and two studies are done. There is no app
+> yet. See the [plan](docs/plan.md).
 
 ## First results
 
@@ -32,8 +32,21 @@ such as "bad at endgames", were close to noise after about 27 games per half.
 
 So BlunderSense will not tell you that you have a weakness until it has enough games to back it up.
 
-Full write ups: [predicting blunders](reports/first-results/README.md) and
-[do weaknesses last?](reports/persistence/README.md)
+**3. The model knows where rating helps, but it helps less than you would think.** It can point to
+positions that players 200 points higher handle better, and on 3.1 million new decisions the gaps it
+predicted were real. Even in the best chosen positions, though, those 200 points only take away 3 or
+4 blunders in 100. You can [try 120 of these positions](reports/trainable-positions/positions.md).
+
+![Predicted against real gap between players 200 points apart](reports/trainable-positions/gaps.png)
+
+Full write ups: [predicting blunders](reports/first-results/README.md),
+[do weaknesses last?](reports/persistence/README.md) and
+[which positions are worth training?](reports/trainable-positions/README.md)
+
+## Beat a 2250
+
+Two real positions, both played by a 1500. In which one did they blunder? The model has already
+answered 240 of these. [Play the same rounds](duel/README.md) and see who knows human players better.
 
 ## How it works
 
@@ -98,6 +111,10 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/baselines.py`, `evaluate.py` | Simpler models, and a fair comparison on a later month |
 | `blundersense/weakness.py` | Blunders over expected |
 | `blundersense/persistence.py` | The test of whether weaknesses last |
+| `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
+| `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
+| `blundersense/picks.py` | Training positions, checked by Stockfish |
+| `blundersense/duel.py`, `duel/` | The "beat a 2250" test |
 | `docs/research.md` | What others have already done, with sources |
 | `docs/plan.md` | Goals, how each one could fail, and the roadmap |
 
