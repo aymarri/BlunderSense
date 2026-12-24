@@ -1,0 +1,20 @@
+{
+  "set": {
+    "moves": 465,
+    "claims": 284,
+    "claims right": 284,
+    "only a number": 181,
+    "number says nothing is lost": 8
+  },
+  "own": {
+    "moves": 1197,
+    "claims": 358,
+    "claims right": 356,
+    "refused, but fine": 12,
+    "only a number": 736,
+    "number says nothing is lost": 0,
+    "accepted": 103,
+    "accepted, but a blunder": 0,
+    "real blunder accepted": 2
+  }
+}

@@ -92,6 +92,28 @@ Three agree less: back rank mates (65%), pieces that can simply be taken (39%) a
 protected queen that a rook can take. These puzzles were looked at while the rules were being
 written, so this is a comparison of words and not a test.
 
+## In practice mode
+
+In the app you can also try a position yourself, so it has to answer any wrong move and not only the
+one from the game. `scripts/check_practice.py` tried 1,662 moves: random wrong ones in the 120
+training positions and in 250 more blunders, and those blunders themselves. The app's small engine
+judged each move, as on a phone. Then a depth 20 search checked the answers. There was no pass mark
+for this.
+
+| What the app said | Moves | Checked |
+|---|---|---|
+| A reason, such as "Now Rxc4 wins the knight" | 642 | 640 right |
+| Only a number: "Your winning chances would go from 60% to 20%" | 909 | 92% within 10 points of the deep search |
+| "Kd2 is right." | 103 | none loses 20 points |
+| "The small engine sees little wrong with it, but a deeper search did" | 8 | 7 lose 10 to 28 points. The other was fine, in a [doubtful position](../trainable-positions/deeper-check.md) that the app now leaves out |
+
+In 12 cases the app turned down a move that is within 5 points of the best one. It saw
+them lose 6 to 15 points. The two wrong reasons were about real mistakes, but the piece that falls is partly won back.
+
+So the answers can be trusted, but more than half of them are only a number. The first try showed one
+bug, fixed before this run: the app could call a move wrong and in the same breath say that it raises
+the winning chances. All the numbers are in [`practice.json`](practice.json).
+
 ## Limits
 
 - These are checks by machines. Whether an explanation is *useful* is a question for a strong player.
@@ -111,6 +133,10 @@ python -m blundersense.explain page --details data/explained.json --out explaine
 
 ```bash
 python scripts/check_puzzle_tags.py data/puzzles/part.csv.zst
+```
+
+```bash
+python scripts/check_practice.py --positions reports/trainable-positions/positions.json --games data/raw/2017-06 --count 250 --seed 7 --skip 200000000 --engine-app "node stockfish-19-lite-single.js" --out data/practice.json --summary reports/explanations/practice.json
 ```
 
 The second sample adds `--count 3000 --seed 2027 --skip 800000000 --name app-engine` and

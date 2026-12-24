@@ -71,7 +71,8 @@ def main() -> None:
     parser.add_argument("--engine-app", required=True)
     parser.add_argument("--engine", default="stockfish")
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="every move and answer")
+    parser.add_argument("--summary", type=Path, help="only the counts")
     args = parser.parse_args()
     rng = random.Random(args.seed)
     groups = []
@@ -109,6 +110,8 @@ def main() -> None:
         if not small and not view["set"]:
             here["refused, but fine"] += view["cost"] <= RIGHT
     print(json.dumps(table, indent=2))
+    if args.summary:
+        args.summary.write_text(json.dumps(table, indent=2) + "\n")
     args.out.write_text(json.dumps(views, indent=1) + "\n")
 
 
