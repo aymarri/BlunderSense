@@ -41,13 +41,16 @@ def load(
     *,
     threshold: float = BLUNDER,
     speeds: Sequence[str] = ("bullet", "blitz", "rapid"),
-    columns: Sequence[str] | None = None,
+    movers: pl.Series | None = None,
+    games: pl.Series | None = None,
 ) -> pl.DataFrame:
     """Reads extracted rows and adds the label.
 
     Positions where a blunder is impossible are dropped. Someone with a 5% chance of winning
     cannot lose 20 points of it, so keeping those rows would hand every model free credit for
     knowing that lost positions stay lost.
+
+    `movers` keeps only decisions made by those players, `games` only those games.
     """
     frame = (
         pl.scan_parquet(paths)
@@ -60,9 +63,11 @@ def load(
         )
         .filter(pl.col("speed").is_in(list(speeds)), pl.col("win_before") >= threshold)
     )
-    if columns is not None:
-        frame = frame.select(columns)
-    return frame.collect()
+    if movers is not None:
+        frame = frame.filter(pl.col("mover_id").is_in(movers.implode()))
+    if games is not None:
+        frame = frame.filter(pl.col("game_id").is_in(games.implode()))
+    return frame.collect(engine="streaming")
 
 
 def split_by_game(frame: pl.DataFrame, share: float, seed: int = 0) -> tuple[pl.DataFrame, ...]:
