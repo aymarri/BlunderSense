@@ -532,9 +532,11 @@ fn say_wrong(pos: &Chess, played: Move, line: &Line, found: &Found, gained: i32)
                 }
                 let why = if loose {
                     "Nothing protects it there".to_string()
-                } else {
+                } else if value(first.role()) < value(role) {
                     let taker = name(first.role());
                     format!("It is protected, but the {taker} is worth less")
+                } else {
+                    "It is attacked more often than it is protected".to_string()
                 };
                 return format!(
                     "This puts your {} on a square where it can be taken: {san} {wins}. {why}.",
@@ -573,7 +575,7 @@ fn say_wrong(pos: &Chess, played: Move, line: &Line, found: &Found, gained: i32)
             let all = [others, vec![fallen]].concat();
             format!(
                 "This allows {san}, a fork. One {} attacks {}, and it {wins}.",
-                name(first.role()),
+                name(first.promotion().unwrap_or(first.role())),
                 list(&all)
             )
         }
@@ -598,8 +600,9 @@ fn say_wrong(pos: &Chess, played: Move, line: &Line, found: &Found, gained: i32)
         ),
         Kind::Stalemate => unreachable!("said without a line"),
         Kind::Promotion => format!(
-            "This lets the pawn on {} go through and become a queen.",
-            found.target.expect("a pawn").0
+            "This lets the pawn on {} go through and become a {}.",
+            found.target.expect("a pawn").0,
+            becomes(line, found)
         ),
     }
 }
@@ -641,7 +644,7 @@ fn say_missed(pos: &Chess, line: &Line, found: &Found, gained: i32) -> String {
             let all = [others, vec![fallen]].concat();
             format!(
                 "You had {san}, a fork. One {} attacks {}, and it {wins}.",
-                name(first.role()),
+                name(first.promotion().unwrap_or(first.role())),
                 list(&all)
             )
         }
@@ -665,10 +668,17 @@ fn say_missed(pos: &Chess, line: &Line, found: &Found, gained: i32) -> String {
         ),
         Kind::Stalemate => unreachable!("said without a line"),
         Kind::Promotion => format!(
-            "You could have pushed the pawn on {} through to become a queen, starting with {san}.",
-            found.target.expect("a pawn").0
+            "You could have pushed the pawn on {} through to become a {}, starting with {san}.",
+            found.target.expect("a pawn").0,
+            becomes(line, found)
         ),
     }
+}
+
+/// What the pawn turns into at the end of a promotion line.
+fn becomes(line: &Line, found: &Found) -> &'static str {
+    let role = line.moves[found.until - 1].promotion();
+    name(role.unwrap_or(Role::Queen))
 }
 
 fn fork_target(whose: &str, (sq, role): (Square, Role)) -> String {
@@ -899,6 +909,34 @@ mod tests {
                 .1
                 .starts_with("The queen was protecting your knight on d4")
         );
+    }
+
+    #[test]
+    fn a_piece_attacked_twice_is_not_said_to_fall_to_a_cheaper_one() {
+        // Two rooks attack the knight. The queen protects it, but may not take back.
+        let fen = "3rk3/3r4/8/8/8/5N2/3Q4/6K1 w - - 0 1";
+        let (_, text) = wrong(fen, "f3d4", "d7d4 g1h1").unwrap();
+        assert!(!text.contains("worth less"), "{text}");
+        assert!(text.contains("It is attacked more often than it is protected."));
+        let cheap = "6k1/8/3p4/8/3P4/8/4R3/4K3 w - - 0 1";
+        let (_, text) = wrong(cheap, "e2e5", "d6e5 d4e5").unwrap();
+        assert!(
+            text.contains("It is protected, but the pawn is worth less"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_pawn_that_promotes_with_a_fork_attacks_as_its_new_piece() {
+        // The new knight on c8 attacks the king on e7 and the queen on b6.
+        let fen = "8/2P5/1q2k3/8/8/8/8/7K b - - 0 1";
+        let (kind, text) = wrong(fen, "e6e7", "c7c8n e7e6 c8b6").unwrap();
+        assert_eq!(kind, Kind::Fork);
+        assert!(text.contains("One knight attacks your king"), "{text}");
+        let fen = "r7/2P1k3/8/8/8/8/7p/7K b - - 0 1";
+        let (kind, text) = wrong(fen, "a8a2", "c7c8n e7e6").unwrap();
+        assert_eq!(kind, Kind::Promotion);
+        assert!(text.ends_with("become a knight."), "{text}");
     }
 
     #[test]
