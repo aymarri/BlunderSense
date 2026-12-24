@@ -4,12 +4,14 @@ pub mod annotation;
 pub mod explain;
 pub mod features;
 pub mod game;
+pub mod judge;
 pub mod score;
 #[cfg(feature = "table")]
 pub mod sink;
 pub mod split;
 pub mod tactics;
 pub mod themes;
+pub mod web;
 
 use game::{Options, Row, RowVisitor};
 use pgn_reader::Reader;

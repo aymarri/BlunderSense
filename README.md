@@ -9,8 +9,20 @@ too?* Whatever is left over is yours, and that is what is worth training.
 
 It is the idea behind expected goals in football, applied to blunders.
 
-> **Status: early.** The data pipeline, the blunder model and two studies are done. There is no app
-> yet. See the [plan](docs/plan.md).
+> **Status:** the model, the studies and the app are built. The app has not yet been tried on a live
+> download from Lichess. See the [plan](docs/plan.md).
+
+## The app
+
+Type a Lichess name and see which of your blunders are unusual for your level, why they were
+blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
+no server and no account.
+
+It lives at **https://aymarri.github.io/BlunderSense/** as soon as GitHub Pages is switched on for
+this repository. Until then, [run it yourself](app/README.md#run-it).
+
+It only says what the studies below support. How its numbers were checked is
+[written up here](reports/app/README.md).
 
 ## First results
 
@@ -122,6 +134,8 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/duel.py`, `duel/` | The "beat a 2250" test |
 | `extractor/src/explain.rs` | Says what went wrong, from two engine lines |
 | `blundersense/explain.py`, `explained/` | Measures how often that is true, and a page to judge examples |
+| `app/` | The browser app, see [its own page](app/README.md) |
+| `blundersense/export.py`, `level.py` | Hands the model to the app, and checks the app's range |
 | `docs/research.md` | What others have already done, with sources |
 | `docs/plan.md` | Goals, how each one could fail, and the roadmap |
 
@@ -131,6 +145,8 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 pytest
 cargo test --manifest-path extractor/Cargo.toml
 ```
+
+The app has [its own tests](app/README.md#test-it), including one in a real browser at phone size.
 
 `python scripts/check_extractor.py data/rows/2026-11.parquet` also recomputes every board feature
 with a second chess library and compares.

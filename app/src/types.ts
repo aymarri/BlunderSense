@@ -1,0 +1,62 @@
+/** What the Rust code answers. The Rust side of these is extractor/src/web.rs. */
+
+export interface Decision {
+  game: string;
+  /** 20261130 */
+  date: number;
+  /** Half moves played before this one. */
+  ply: number;
+  white: boolean;
+  rating: number;
+  speed: "bullet" | "blitz" | "rapid";
+  /** Seconds left on the clock. */
+  clock: number;
+  /** Winning chances before the move, and how much of them it threw away. Both 0 to 1. */
+  before: number;
+  lost: number;
+  /** Chance that a typical player of this rating blunders here. */
+  chance: number;
+  blunder: boolean;
+  fen: string;
+  played: string;
+  san: string;
+}
+
+export interface Judged {
+  games: number;
+  decisions: Decision[];
+}
+
+export interface Legal {
+  uci: string;
+  san: string;
+  fen: string;
+  check: boolean;
+  over: boolean;
+}
+
+export interface Claim {
+  kind: string;
+  text: string;
+  /** The moves that prove it, in SAN. */
+  line: string[];
+  squares: string[];
+}
+
+export interface Explained {
+  played: string;
+  best: string | null;
+  wrong?: Claim | null;
+  missed?: Claim | null;
+  cure?: string | null;
+}
+
+/** One of the stage 3 positions. */
+export interface Position {
+  level: number;
+  fen: string;
+  chance_here: number;
+  right: string[];
+  line: string;
+  winning_chance: number;
+}

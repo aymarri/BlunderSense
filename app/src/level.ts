@@ -1,0 +1,100 @@
+/**
+ * How often someone blunders compared with a typical player of the same rating, in the same
+ * positions, with the same time left.
+ *
+ * The answer is one number in log odds with a range around it. It starts from what is known about
+ * players in general (most are near typical) and moves away only as far as the games justify.
+ * blundersense/level.py holds the same calculation and checks it on real players.
+ */
+import type { Decision } from "./types.ts";
+
+/** How much players of one rating really differ, in log odds. Measured in reports/app. */
+export const SPREAD = 0.27;
+/** Blunders come in clusters, so games say less than independent moves would. */
+export const CLUSTER = 1.14;
+/** Half the width of a 90% range, in standard deviations. */
+const NINETY = 1.645;
+
+export interface Level {
+  games: number;
+  blunders: number;
+  /** Blunders a typical player would have made. */
+  expected: number;
+  /** Blunders compared with typical: 1 is the same, 0.8 is a fifth fewer. With a 90% range. */
+  ratio: number;
+  low: number;
+  high: number;
+  /** True once the games say more than luck does. */
+  enough: boolean;
+  /** Roughly how many more analysed games it takes to get there. */
+  missing: number;
+}
+
+const odds = (p: number) => Math.log(p / (1 - p));
+const chance = (z: number) => 1 / (1 + Math.exp(-z));
+
+export function level(decisions: Decision[], games: number): Level {
+  const base = decisions.map((d) => odds(Math.min(Math.max(d.chance, 1e-6), 1 - 1e-6)));
+  const blunders = decisions.filter((d) => d.blunder).length;
+  const expected = decisions.reduce((sum, d) => sum + d.chance, 0);
+  const prior = 1 / SPREAD ** 2;
+  const at = (shift: number) => {
+    let sum = 0;
+    let information = 0;
+    for (const z of base) {
+      const p = chance(z + shift);
+      sum += p;
+      information += p * (1 - p);
+    }
+    return { sum, information: information / CLUSTER };
+  };
+  let shift = 0;
+  for (let step = 0; step < 30; step++) {
+    const { sum, information } = at(shift);
+    const slope = (blunders - sum) / CLUSTER - shift * prior;
+    shift += Math.min(1, Math.max(-1, slope / (information + prior)));
+  }
+  const { information } = at(shift);
+  const width = NINETY / Math.sqrt(information + prior);
+  const ratio = (s: number) => (expected > 0 ? at(s).sum / expected : 1);
+  const typical = at(0).information;
+  return {
+    games,
+    blunders,
+    expected,
+    ratio: ratio(shift),
+    low: ratio(shift - width),
+    high: ratio(shift + width),
+    enough: typical >= prior,
+    missing: games ? Math.max(1, Math.ceil((prior - typical) / (typical / games))) : 14,
+  };
+}
+
+/** The verdict in words. It only takes a side when the whole range is on that side. */
+export function verdict(found: Level, you = true): string {
+  if (!found.enough) return "Too early to say";
+  const who = you ? "You blunder" : "This player blunders";
+  const others = `players at ${you ? "your" : "the same"} level`;
+  const percent = Math.round(Math.abs(found.ratio - 1) * 100);
+  if (found.high < 1) return `${who} about ${percent}% less often than ${others}`;
+  if (found.low > 1) return `${who} about ${percent}% more often than ${others}`;
+  return `${who} about as often as ${others}`;
+}
+
+/** Below this chance, a blunder is one that few players at the same level would make. */
+export const RARE = 0.1;
+
+export const rare = (d: Decision): boolean => d.chance < RARE;
+
+/** "3 in 100", never "0 in 100". */
+export function inHundred(chance: number): string {
+  const n = Math.round(chance * 100);
+  return n < 1 ? "fewer than 1 in 100" : `${n} in 100`;
+}
+
+/** The player's usual rating: the middle one, which a single odd game cannot move. */
+export function usualRating(decisions: Decision[]): number | null {
+  const byGame = new Map(decisions.map((d) => [d.game, d.rating]));
+  const ratings = [...byGame.values()].sort((a, b) => a - b);
+  return ratings.length ? ratings[ratings.length >> 1] : null;
+}

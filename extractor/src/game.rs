@@ -18,6 +18,17 @@ pub struct Options {
     pub themes: bool,
 }
 
+/// Lichess speed category, from the expected length of a 40 move game. Same as in data.py.
+pub fn speed(base_s: u16, inc_s: u16) -> &'static str {
+    match u32::from(base_s) + 40 * u32::from(inc_s) {
+        0..30 => "ultrabullet",
+        30..180 => "bullet",
+        180..480 => "blitz",
+        480..1500 => "rapid",
+        _ => "classical",
+    }
+}
+
 impl Default for Options {
     fn default() -> Self {
         Options {
@@ -62,6 +73,9 @@ pub struct Row {
     pub situations: u32,
     /// One bit per entry of `themes::WAYS`, and only for moves that lost something.
     pub after_ways: u32,
+    /// The board and the move themselves. The browser app shows them, the table leaves them out.
+    pub pos: Chess,
+    pub chosen: Move,
 }
 
 #[derive(Default)]
@@ -325,6 +339,8 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                         .clamp(0, i64::from(i16::MAX)) as i16,
                     situations,
                     after_ways,
+                    pos: ply.pos.clone(),
+                    chosen: ply.chosen,
                 });
             }
             drops[me] = drop;

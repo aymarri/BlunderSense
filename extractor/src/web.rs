@@ -1,0 +1,216 @@
+//! What the browser app asks for, as JSON in and JSON out.
+//!
+//! The app has no chess rules or model code of its own. Reading games, judging decisions, legal
+//! moves and explanations all happen here, in the same code the studies used.
+
+use serde::{Deserialize, Serialize};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
+
+use crate::explain::{self, Answer, Kind, Question};
+use crate::game::{Options, player_id, speed};
+use crate::judge::Judge;
+use crate::parse_game;
+use crate::split::annotated_games;
+
+/// A blunder throws away at least this much winning chances. Same as in data.py.
+pub const BLUNDER: f32 = 0.20;
+
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "lowercase")]
+enum Request {
+    /// Every decision `player` made in these games where a blunder was possible.
+    Games {
+        player: String,
+        pgn: String,
+    },
+    /// Every legal move, with the position it leads to.
+    Moves {
+        fen: String,
+    },
+    Explain(Question),
+}
+
+#[derive(Serialize)]
+struct Decision {
+    game: String,
+    date: u32,
+    ply: u16,
+    white: bool,
+    rating: u16,
+    speed: &'static str,
+    clock: u16,
+    /// Winning chances before the move, and how much of them the move threw away.
+    before: f32,
+    lost: f32,
+    /// Chance that a typical player of this rating blunders here.
+    chance: f64,
+    blunder: bool,
+    fen: String,
+    played: String,
+    san: String,
+}
+
+#[derive(Default, Serialize)]
+struct Games {
+    /// Games that had engine scores and clocks, and gave at least one decision.
+    games: usize,
+    decisions: Vec<Decision>,
+}
+
+#[derive(Serialize)]
+struct Legal {
+    uci: String,
+    san: String,
+    fen: String,
+    check: bool,
+    /// Checkmate, stalemate or not enough pieces left.
+    over: bool,
+}
+
+fn fen_of(pos: &Chess) -> String {
+    Fen::from_position(pos, EnPassantMode::Legal).to_string()
+}
+
+fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
+    let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
+    let options = Options::default();
+    let mut found = Games::default();
+    let read = annotated_games(pgn.as_bytes(), |game| {
+        let rows = parse_game(game, &options);
+        let before = found.decisions.len();
+        for row in rows {
+            let kind = speed(row.base_s, row.inc_s);
+            let usable = matches!(kind, "bullet" | "blitz" | "rapid");
+            if row.mover_id != me || !usable || row.win_before < BLUNDER {
+                continue;
+            }
+            found.decisions.push(Decision {
+                chance: judge.chance(&row),
+                game: row.game_id,
+                date: row.date,
+                ply: row.ply,
+                white: row.white_to_move,
+                rating: row.mover_rating,
+                speed: kind,
+                clock: row.clock_s,
+                before: row.win_before,
+                lost: row.after_drop,
+                blunder: row.after_drop >= BLUNDER,
+                fen: fen_of(&row.pos),
+                played: row.chosen.to_uci(CastlingMode::Standard).to_string(),
+                san: SanPlus::from_move(row.pos, row.chosen).to_string(),
+            });
+        }
+        found.games += usize::from(found.decisions.len() > before);
+        true
+    });
+    read.expect("reading from memory cannot fail");
+    found
+}
+
+fn moves(fen: &str) -> Option<Vec<Legal>> {
+    let pos: Chess = fen
+        .parse::<Fen>()
+        .ok()?
+        .into_position(CastlingMode::Standard)
+        .ok()?;
+    let all = pos.legal_moves();
+    let list = all.iter().map(|&m| {
+        let mut next = pos.clone();
+        next.play_unchecked(m);
+        Legal {
+            uci: m.to_uci(CastlingMode::Standard).to_string(),
+            san: SanPlus::from_move(pos.clone(), m).to_string(),
+            fen: fen_of(&next),
+            check: next.is_check(),
+            over: next.is_game_over(),
+        }
+    });
+    Some(list.collect())
+}
+
+/// Too often wrong in reports/explanations, so the app keeps quiet instead.
+const SWITCHED_OFF: [Kind; 1] = [Kind::Promotion];
+
+fn explain(question: &Question) -> Option<Answer> {
+    let mut answer = explain::explain(question)?;
+    for claim in [&mut answer.wrong, &mut answer.missed] {
+        claim.take_if(|c| SWITCHED_OFF.contains(&c.kind));
+    }
+    Some(answer)
+}
+
+/// Answers one request. Anything that makes no sense gives `null`.
+pub fn answer(judge: Option<&Judge>, request: &str) -> String {
+    let json = match (serde_json::from_str(request), judge) {
+        (Ok(Request::Games { player, pgn }), Some(judge)) => {
+            serde_json::to_string(&games(judge, &player, &pgn))
+        }
+        (Ok(Request::Moves { fen }), _) => serde_json::to_string(&moves(&fen)),
+        (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain(&question)),
+        _ => Ok("null".into()),
+    };
+    json.expect("plain data always serialises")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn ask(request: Value) -> Value {
+        serde_json::from_str(&answer(None, &request.to_string())).unwrap()
+    }
+
+    #[test]
+    fn lists_legal_moves_with_their_positions() {
+        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let found = ask(serde_json::json!({"do": "moves", "fen": start}));
+        let list = found.as_array().unwrap();
+        assert_eq!(list.len(), 20);
+        let e4 = list.iter().find(|m| m["uci"] == "e2e4").unwrap();
+        assert_eq!(e4["san"], "e4");
+        assert!(e4["fen"].as_str().unwrap().contains(" b KQkq "));
+    }
+
+    #[test]
+    fn castling_is_written_the_way_engines_write_it() {
+        let fen = "4k3/8/8/8/8/8/8/4K2R w K - 0 1";
+        let found = ask(serde_json::json!({"do": "moves", "fen": fen}));
+        let castle = found.as_array().unwrap().iter().find(|m| m["san"] == "O-O");
+        assert_eq!(castle.unwrap()["uci"], "e1g1");
+    }
+
+    #[test]
+    fn explains_through_the_same_door() {
+        let found = ask(serde_json::json!({
+            "do": "explain", "fen": "2k5/8/1Q6/1K6/8/8/8/8 w - - 6 92", "played": "b5c6",
+        }));
+        assert_eq!(found["wrong"]["kind"], "stalemate");
+    }
+
+    #[test]
+    fn keeps_quiet_about_promotions() {
+        let mut question = serde_json::json!({
+            "fen": "4k3/8/8/8/8/p6P/8/4K3 w - - 0 1", "played": "h3h4",
+            "reply": ["a3a2", "h4h5", "a2a1q", "e1e2"],
+        });
+        let studied: Value =
+            serde_json::from_str(&explain::explain_json(&question.to_string())).unwrap();
+        assert_eq!(studied["wrong"]["kind"], "promotion");
+        question["do"] = "explain".into();
+        let shown = ask(question);
+        assert_eq!(shown["played"], "h4");
+        assert_eq!(shown["wrong"], Value::Null);
+    }
+
+    #[test]
+    fn nonsense_is_answered_with_null() {
+        assert_eq!(ask(serde_json::json!({"do": "dance"})), Value::Null);
+        assert_eq!(
+            ask(serde_json::json!({"do": "moves", "fen": "x"})),
+            Value::Null
+        );
+        assert_eq!(answer(None, "{"), "null");
+    }
+}

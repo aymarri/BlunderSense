@@ -84,12 +84,17 @@ found a right move, and the archive calls 0 of those moves a blunder. Of the oth
 wrong, where the model expected 41. That is no surprise: it did not know that only one or two moves
 would be right.
 
+A later look with a much deeper search found [13 of them doubtful](deeper-check.md): a move that
+counts as right is clearly second best, or another one is just as good. The app leaves those 13 out.
+The list and the numbers above stay as they were.
+
 ## Limits
 
 - **"200 points higher" compares different people.** It shows what stronger players do better, not
   that practising these positions makes anyone stronger. That needs its own experiment.
 - The comparison is only as fair as the model's sense of difficulty. The same board test does not
   depend on it, but only covers openings.
+- The first Stockfish filter was too shallow for about one position in nine.
 - The Stockfish filter was applied after the gap was tested, so the 120 positions themselves are too
   few to check on their own.
 - Ratings from 900 to 2300, bullet to rapid, and only games that somebody chose to analyse.

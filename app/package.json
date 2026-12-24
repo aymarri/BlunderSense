@@ -1,0 +1,25 @@
+{
+  "name": "blundersense-app",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "wasm": "cd wasm && cargo build --release && cp target/wasm32-unknown-unknown/release/blundersense_web.wasm ../public/blundersense.wasm",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "unit": "node --test tests/*.unit.ts",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "axe-core": "^4.14.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1"
+  }
+}
