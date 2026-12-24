@@ -252,6 +252,10 @@ form label {
   color: var(--yours);
 }
 
+#contrast .shared strong {
+  color: var(--shared);
+}
+
 /* Boards */
 
 .board {
@@ -360,6 +364,10 @@ form label {
 .file {
   right: 3px;
   bottom: 3px;
+}
+
+#live input {
+  display: none;
 }
 
 #contrast .rank,
@@ -527,7 +535,7 @@ input[type="range"] {
 }
 
 .blunder h3,
-.task h3 {
+.task h2 {
   margin: 10px 0 2px;
   font-size: 20px;
   font-stretch: 88%;

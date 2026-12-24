@@ -34,7 +34,7 @@ export function report(
   if (blunders.length) queueMicrotask(() => strip.choose(0));
 
   return [
-    make("h1", { tabindex: "-1" }, `${verdict(found)}.`),
+    make("h1", { tabindex: "-1" }, `${verdict(found, real)}.`),
     make("p", { class: "lead" }, summary(found, player, real, rating)),
     ...(real
       ? []
@@ -88,7 +88,7 @@ const range = (found: Level): HTMLElement =>
   make(
     "p",
     { class: "soft" },
-    `The yellow bar is the range these games allow. ${rangeWords(found)}, with 9 chances in 10. ` +
+    `${rangeWords(found)}: that is the range these games allow, and it is right 9 times out of 10. ` +
       "More analysed games make it narrower.",
   );
 

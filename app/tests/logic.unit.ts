@@ -75,7 +75,8 @@ test("a typical player is called typical", () => {
   const found = level(decisions(100, 1.5), 100);
   assert.ok(Math.abs(found.ratio - 1) < 0.02);
   assert.ok(found.low < 1 && found.high > 1 && found.enough);
-  assert.match(verdict(found), /about as often as/);
+  assert.equal(verdict(found), "You blunder about as often as players at your level");
+  assert.match(verdict(found, false), /^This player blunders .* the same level$/);
 });
 
 test("a clear difference is reported, but pulled towards typical", () => {

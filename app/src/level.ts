@@ -70,12 +70,14 @@ export function level(decisions: Decision[], games: number): Level {
 }
 
 /** The verdict in words. It only takes a side when the whole range is on that side. */
-export function verdict(found: Level): string {
+export function verdict(found: Level, you = true): string {
   if (!found.enough) return "Too early to say";
+  const who = you ? "You blunder" : "This player blunders";
+  const others = `players at ${you ? "your" : "the same"} level`;
   const percent = Math.round(Math.abs(found.ratio - 1) * 100);
-  if (found.high < 1) return `You blunder about ${percent}% less often than players at your level`;
-  if (found.low > 1) return `You blunder about ${percent}% more often than players at your level`;
-  return "You blunder about as often as players at your level";
+  if (found.high < 1) return `${who} about ${percent}% less often than ${others}`;
+  if (found.low > 1) return `${who} about ${percent}% more often than ${others}`;
+  return `${who} about as often as ${others}`;
 }
 
 /** Below this chance, a blunder is one that few players at the same level would make. */

@@ -54,7 +54,7 @@ test("the example gives a full report", async ({ page }) => {
   await page.goto("/");
   expect(await fits(page)).toBe(true);
   await page.getByRole("button", { name: "Try it with example games" }).click();
-  await expect(page.locator("#report h1")).toHaveText(/You blunder about .* players at your level\./);
+  await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* players at the same level\./);
   await expect(page.locator("#report .lead")).toContainText("222 blunders in 104 analysed games");
   await expect(page.locator("#report circle.yours")).toHaveCount(70);
   await expect(page.locator("#report circle.shared")).toHaveCount(152);
@@ -88,7 +88,7 @@ test("own blunders can be played again", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try it with example games" }).click();
   await page.getByRole("button", { name: "Practise my own blunders" }).click();
-  await expect(page.locator("#train h3")).toHaveText("Position 1 of 10: Black to move");
+  await expect(page.locator("#train h2")).toHaveText("Position 1 of 10: Black to move");
   await play(page, "b2c1");
   await expect(page.locator(".answer")).toContainText("Kc1 is not the move.");
   await expect(page.locator(".answer")).toContainText("This allows Rf1#, which is checkmate.");
@@ -97,7 +97,7 @@ test("own blunders can be played again", async ({ page }) => {
   await expect(page.locator(".answer")).toContainText("Ka1 is right.");
   for (let i = 2; i <= 10; i++) {
     await page.getByRole("button", { name: "Next position" }).click();
-    await expect(page.locator("#train h3")).toContainText(`Position ${i} of 10`);
+    await expect(page.locator("#train h2")).toContainText(`Position ${i} of 10`);
     await page.getByRole("button", { name: "Show me" }).click();
     await expect(page.locator(".answer")).toContainText("is a good move here.");
   }
@@ -219,6 +219,6 @@ test("the narrowest phones need no sideways scrolling", async ({ page }) => {
   await expect(page.locator("#report .told")).toContainText("checkmate");
   expect(await fits(page)).toBe(true);
   await page.getByRole("button", { name: "Practise my own blunders" }).click();
-  await expect(page.locator("#train h3")).toBeVisible();
+  await expect(page.locator("#train h2")).toBeVisible();
   expect(await fits(page)).toBe(true);
 });

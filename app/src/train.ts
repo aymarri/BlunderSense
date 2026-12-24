@@ -51,7 +51,7 @@ export function training(
   const board = new Board();
   const pips = make("div", { class: "pips", "aria-hidden": "true" });
   const title = make("h1", { tabindex: "-1" }, heading);
-  const place = make("h3");
+  const place = make("h2");
   const intro = make("p");
   const answer = make("div", { class: "answer", role: "status" });
   const buttons = make("div", { class: "row" });

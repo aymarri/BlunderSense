@@ -42,3 +42,32 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+
+  app:
+    name: Browser app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            app/wasm/target
+          key: wasm-${{ hashFiles('app/wasm/Cargo.lock') }}
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fmt --check && cargo clippy -- -D warnings
+        working-directory: app/wasm
+      - run: npm ci
+      - run: npm run wasm
+      - run: npm run build
+      - run: npm run unit
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
