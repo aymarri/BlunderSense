@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
 
-use crate::explain::{self, Question};
+use crate::explain::{self, Answer, Kind, Question};
 use crate::game::{Options, player_id, speed};
 use crate::judge::Judge;
 use crate::parse_game;
@@ -129,6 +129,17 @@ fn moves(fen: &str) -> Option<Vec<Legal>> {
     Some(list.collect())
 }
 
+/// Too often wrong in reports/explanations, so the app keeps quiet instead.
+const SWITCHED_OFF: [Kind; 1] = [Kind::Promotion];
+
+fn explain(question: &Question) -> Option<Answer> {
+    let mut answer = explain::explain(question)?;
+    for claim in [&mut answer.wrong, &mut answer.missed] {
+        claim.take_if(|c| SWITCHED_OFF.contains(&c.kind));
+    }
+    Some(answer)
+}
+
 /// Answers one request. Anything that makes no sense gives `null`.
 pub fn answer(judge: Option<&Judge>, request: &str) -> String {
     let json = match (serde_json::from_str(request), judge) {
@@ -136,7 +147,7 @@ pub fn answer(judge: Option<&Judge>, request: &str) -> String {
             serde_json::to_string(&games(judge, &player, &pgn))
         }
         (Ok(Request::Moves { fen }), _) => serde_json::to_string(&moves(&fen)),
-        (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain::explain(&question)),
+        (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain(&question)),
         _ => Ok("null".into()),
     };
     json.expect("plain data always serialises")
@@ -176,6 +187,21 @@ mod tests {
             "do": "explain", "fen": "2k5/8/1Q6/1K6/8/8/8/8 w - - 6 92", "played": "b5c6",
         }));
         assert_eq!(found["wrong"]["kind"], "stalemate");
+    }
+
+    #[test]
+    fn keeps_quiet_about_promotions() {
+        let mut question = serde_json::json!({
+            "fen": "4k3/8/8/8/8/p6P/8/4K3 w - - 0 1", "played": "h3h4",
+            "reply": ["a3a2", "h4h5", "a2a1q", "e1e2"],
+        });
+        let studied: Value =
+            serde_json::from_str(&explain::explain_json(&question.to_string())).unwrap();
+        assert_eq!(studied["wrong"]["kind"], "promotion");
+        question["do"] = "explain".into();
+        let shown = ask(question);
+        assert_eq!(shown["played"], "h4");
+        assert_eq!(shown["wrong"], Value::Null);
     }
 
     #[test]

@@ -122,6 +122,9 @@ In 12 cases the app turned down a move that is within 5 points of the best one. 
 15 points. The two wrong reasons were about real mistakes, but the piece that falls is partly won
 back.
 
+Of the 642 reasons, 12 were promotions. All 12 were right here, but the app now gives a number there
+instead, because of the result above.
+
 So the answers can be trusted, but more than half of them are only a number. The first try showed one
 bug, fixed before this run: the app could call a move wrong and in the same breath say that it raises
 the winning chances. All the numbers are in [`practice.json`](practice.json).
