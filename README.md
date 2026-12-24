@@ -39,9 +39,14 @@ predicted were real. Even in the best chosen positions, though, those 200 points
 
 ![Predicted against real gap between players 200 points apart](reports/trainable-positions/gaps.png)
 
+**4. Explanations can be checked too.** BlunderSense says in plain English what went wrong, such as
+"This allows Nxc7+, a fork", and only when an engine line proves it. On 3,000 random blunders it spoke
+up about a third of the time, and 98% of its 1,113 claims were true.
+
 Full write ups: [predicting blunders](reports/first-results/README.md),
-[do weaknesses last?](reports/persistence/README.md) and
-[which positions are worth training?](reports/trainable-positions/README.md)
+[do weaknesses last?](reports/persistence/README.md),
+[which positions are worth training?](reports/trainable-positions/README.md) and
+[are the explanations true?](reports/explanations/README.md)
 
 ## Beat a 2250
 
@@ -115,6 +120,8 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
 | `blundersense/picks.py` | Training positions, checked by Stockfish |
 | `blundersense/duel.py`, `duel/` | The "beat a 2250" test |
+| `extractor/src/explain.rs` | Says what went wrong, from two engine lines |
+| `blundersense/explain.py`, `explained/` | Measures how often that is true, and a page to judge examples |
 | `docs/research.md` | What others have already done, with sources |
 | `docs/plan.md` | Goals, how each one could fail, and the roadmap |
 

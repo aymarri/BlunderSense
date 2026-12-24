@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is this explanation right?</title>
+<meta name="claude:search" content="A page for judging 40 computer written explanations of real chess blunders. Each one shows the board, the move, what went wrong and what was missed, with buttons to step through the moves. You mark each one right, true but not useful, or wrong, and copy your answers at the end.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151d);--ink:light-dark(#111820,#eef2f7);--soft:light-dark(#566273,#9aa7b8);--line:light-dark(#d5dbe3,#2b3644);--light:light-dark(#e6ecf4,#c3cfde);--dark:light-dark(#5d80ab,#4d6f9a);--mark:light-dark(#f2c84b,#e0b43a);--bad:light-dark(#c92a18,#ff6a55);--good:light-dark(#1f7a3d,#5fce86);--onbad:light-dark(#fff,#10151d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto;padding:18px 16px 40px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 12px}
+.soft{color:var(--soft);font-size:15px}
+.bar{height:6px;background:var(--line);margin:14px 0 6px}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
+.board{display:block;width:100%;height:auto;margin:10px 0}
+.who{display:flex;justify-content:space-between;gap:8px;font-weight:650}
+.claim{border-top:1px solid var(--line);padding:12px 0 2px}
+.claim h2{font-size:15px;margin:0 0 2px;color:var(--soft);font-weight:600}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.steps button,.row button{font:inherit;color:inherit;background:none;border:1.5px solid var(--line);border-radius:4px;min-height:44px;padding:0 12px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 8px}
+.row button{border-color:var(--ink);font-weight:650;min-height:52px;line-height:1.2;padding:4px 6px}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nav button{font-weight:500;border-color:var(--line);min-height:44px}
+button:disabled{opacity:.4}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+textarea{width:100%;height:96px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;background:none;color:inherit;border:1.5px solid var(--line);border-radius:4px;padding:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<main>
+  <h1>Is this explanation right?</h1>
+  <p class="soft">Real blunders with a computer written explanation. Say whether each one is true and useful. Tap a move to see it on the board.</p>
+  <div class="bar"><i id="fill"></i></div>
+  <p class="soft" id="count" role="status"></p>
+  <section id="card"></section>
+  <div class="row" id="marks">
+    <button type="button" data-mark="r">Right</button>
+    <button type="button" data-mark="u">True, but not useful</button>
+    <button type="button" data-mark="w">Wrong</button>
+  </div>
+  <div class="row nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button></div>
+  <section class="claim">
+    <h2>Your answers</h2>
+    <p class="soft">Kept in this browser. When you are done, copy them and paste them into the chat. You can stop at any time.</p>
+    <textarea id="sheet" aria-label="Your answers as text" readonly></textarea>
+    <div class="row nav"><button type="button" id="copy">Copy answers</button><span class="soft" id="note" role="status"></span></div>
+  </section>
+</main>
+<script>
+{
+const D=/*EXAMPLES*/null,$=id=>document.getElementById(id),N=D.examples.length,store='explained-'+D.id;
+let marks={},at=0,view=null;
+try{marks=JSON.parse(localStorage.getItem(store))||{}}catch{}
+$('defs').innerHTML=Object.entries(D.pieces).map(([k,v])=>`<symbol id="p${k}" viewBox="0 0 45 45">${v}</symbol>`).join('');
+
+function board(fen,white,move,colour){
+  let out='';
+  const cell=(f,r)=>white?[f,7-r]:[7-f,r],name=(f,r)=>'abcdefgh'[f]+(r+1);
+  const spot=s=>cell('abcdefgh'.indexOf(s[0]),s[1]-1);
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const [x,y]=cell(f,r),dark=(f+r)%2===0,hit=move&&(move.slice(0,2)===name(f,r)||move.slice(2,4)===name(f,r));
+    out+=`<rect x="${x*45}" y="${y*45}" width="45" height="45" fill="var(--${dark?'dark':'light'})"/>`;
+    if(hit)out+=`<rect x="${x*45}" y="${y*45}" width="45" height="45" fill="var(--mark)" opacity=".6"/>`;
+    const ink=`fill="var(--${dark?'light':'dark'})" font-size="9" font-weight="700"`;
+    if(x===0)out+=`<text x="2" y="${y*45+10}" ${ink}>${r+1}</text>`;
+    if(y===7)out+=`<text x="${x*45+38}" y="357" ${ink}>${'abcdefgh'[f]}</text>`;
+  }
+  fen.split(' ')[0].split('/').forEach((line,i)=>{let f=0;for(const c of line){if(c>'0'&&c<'9'){f+=+c;continue}const [x,y]=cell(f,7-i);out+=`<use href="#p${c}" x="${x*45}" y="${y*45}" width="45" height="45"/>`;f++}});
+  if(move&&colour){
+    const [a,b]=[spot(move),spot(move.slice(2,4))].map(([x,y])=>[x*45+22.5,y*45+22.5]),d=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/d,(b[1]-a[1])/d],e=[b[0]-u[0]*15,b[1]-u[1]*15];
+    out+=`<g fill="var(--${colour})" stroke="var(--${colour})" opacity=".85"><line x1="${a[0]}" y1="${a[1]}" x2="${e[0]}" y2="${e[1]}" stroke-width="7"/><path stroke="none" d="M${b[0]} ${b[1]}L${e[0]-u[1]*11} ${e[1]+u[0]*11}L${e[0]+u[1]*11} ${e[1]-u[0]*11}Z"/></g>`;
+  }
+  return `<svg class="board" viewBox="0 0 360 360" role="img" aria-label="Position ${fen}">${out}</svg>`;
+}
+
+function draw(){
+  const e=D.examples[at],white=e.fen.split(' ')[1]==='w',key=String(at);
+  const shown=view?e.claims[view[0]].steps[view[1]]:{fen:e.fen,move:e.played};
+  $('card').innerHTML=`<div class="who"><span>${white?'White':'Black'} played ${e.san}</span><span>rated ${e.rating}</span></div>
+  ${board(shown.fen,white,shown.move,view?'':'bad')}
+  <div class="steps"><button type="button" data-view="" aria-pressed="${!view}">The blunder</button></div>
+  <p class="soft">Winning chances went from ${e.before}% to ${e.after}%. The engine prefers ${e.best}.</p>
+  ${e.claims.map((c,i)=>`<div class="claim"><h2>${c.title}</h2><p>${c.text}</p><div class="steps">${c.steps.map((s,j)=>`<button type="button" data-view="${i},${j}" aria-pressed="${!!view&&view[0]===i&&view[1]===j}">${s.san}</button>`).join('')}</div></div>`).join('')}`;
+  const n=Object.keys(marks).length;
+  $('fill').style.width=100*n/N+'%';
+  $('count').textContent=`Example ${at+1} of ${N}. ${n} answered.`;
+  for(const b of $('marks').children)b.setAttribute('aria-pressed',marks[key]===b.dataset.mark);
+  $('prev').disabled=!at;$('next').disabled=at===N-1;
+  $('sheet').value='explanations '+D.id+' '+JSON.stringify(marks);
+}
+
+$('card').onclick=ev=>{const b=ev.target.closest('[data-view]');if(!b)return;view=b.dataset.view?b.dataset.view.split(',').map(Number):null;draw()};
+$('marks').onclick=ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  marks[at]=b.dataset.mark;try{localStorage.setItem(store,JSON.stringify(marks))}catch{}
+  if(at<N-1){at++;view=null;scrollTo(0,0)}draw();
+};
+$('prev').onclick=()=>{at--;view=null;draw()};
+$('next').onclick=()=>{at++;view=null;draw()};
+$('copy').onclick=async()=>{const t=$('sheet');try{await navigator.clipboard.writeText(t.value);$('note').textContent='Copied.'}catch{t.focus();t.select();$('note').textContent='Select the text above and copy it.'}};
+while(at<N-1&&String(at) in marks)at++;
+draw();
+}
+</script>
+</body>
+</html>
