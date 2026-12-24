@@ -1,0 +1,202 @@
+{
+ "checked": 120,
+ "depth": 28,
+ "seconds": 60.0,
+ "doubtful": [
+  {
+   "level": 1000,
+   "number": 12,
+   "fen": "r3kb1r/ppp1qNpp/2n1pn2/8/2BP2b1/2N2P2/PPP3PP/R1BQK2R b KQkq - 0 10",
+   "depth": 28,
+   "chances": {
+    "Qxf7": 42.3,
+    "Bxf3": 35.6,
+    "Kxf7": 27.4,
+    "Qb4": 22.8
+   },
+   "doubts": [
+    "Bxf3 (36%) counts as right, but Qxf7 (42%) is better"
+   ]
+  },
+  {
+   "level": 1200,
+   "number": 8,
+   "fen": "B4k1r/2p2ppp/5n2/8/5P2/pP1K2Pb/Pq1PQ2P/3R3R b - - 0 23",
+   "depth": 27,
+   "chances": {
+    "Qxa2": 56.5,
+    "Bf5+": 48.8,
+    "h5": 43.7,
+    "g6": 40.2
+   },
+   "doubts": [
+    "Bf5+ (49%) counts as right, but Qxa2 (56%) is better"
+   ]
+  },
+  {
+   "level": 1200,
+   "number": 10,
+   "fen": "r3k1nr/ppp3pp/2n2p2/1Nb5/4P1b1/1P1P2P1/PB3PBP/RN2R1K1 b kq - 0 14",
+   "depth": 28,
+   "chances": {
+    "O-O-O": 45.4,
+    "Bb6": 35.8,
+    "Kd7": 29.3,
+    "Bb4": 27.2
+   },
+   "doubts": [
+    "Bb6 (36%) counts as right, but O-O-O (45%) is better"
+   ]
+  },
+  {
+   "level": 1200,
+   "number": 12,
+   "fen": "rn2r1k1/pppq1pbp/5np1/4p2b/4P2B/2PB1N1P/PP3PP1/RN1QK2R w KQ - 0 12",
+   "depth": 28,
+   "chances": {
+    "g4": 65.3,
+    "a4": 55.6,
+    "Na3": 53.3,
+    "Bxf6": 51.3
+   },
+   "doubts": [
+    "a4 (56%) is nearly as good, so the answer is not clear cut"
+   ]
+  },
+  {
+   "level": 1200,
+   "number": 18,
+   "fen": "r4rk1/1p3pp1/3p1n1B/p3n3/P2q4/6QP/1P3PPN/R4RK1 b - - 0 19",
+   "depth": 28,
+   "chances": {
+    "Ng6": 48.9,
+    "Ne8": 43.6,
+    "Nh5": 32.0,
+    "Nfg4": 21.4
+   },
+   "doubts": [
+    "Ne8 (44%) counts as right, but Ng6 (49%) is better"
+   ]
+  },
+  {
+   "level": 1400,
+   "number": 5,
+   "fen": "6rr/p1pk4/Qp5p/4P3/4p3/2K5/2P2q2/1R1R4 b - - 0 35",
+   "depth": 28,
+   "chances": {
+    "Ke7": 63.2,
+    "Kc6": 57.1,
+    "Ke6": 2.6,
+    "Ke8": 2.6
+   },
+   "doubts": [
+    "Kc6 (57%) counts as right, but Ke7 (63%) is better"
+   ]
+  },
+  {
+   "level": 1600,
+   "number": 5,
+   "fen": "r6r/3kpp1p/7n/5p2/1pNq4/PK1P1P2/8/R1Q1R3 b - - 0 27",
+   "depth": 28,
+   "chances": {
+    "Rhb8": 62.6,
+    "f6": 61.1,
+    "Qxd3+": 52.9,
+    "Rhc8": 51.4
+   },
+   "doubts": [
+    "Qxd3+ (53%) is nearly as good, so the answer is not clear cut"
+   ]
+  },
+  {
+   "level": 1600,
+   "number": 20,
+   "fen": "2kr1b1r/pppbq1pp/B7/4pQ2/8/8/PPP2PPP/RN2R1K1 w - - 0 15",
+   "depth": 28,
+   "chances": {
+    "Qe4": 42.7,
+    "Qf3": 33.8,
+    "Qd3": 19.2,
+    "Qh5": 17.7
+   },
+   "doubts": [
+    "Qf3 (34%) counts as right, but Qe4 (43%) is better"
+   ]
+  },
+  {
+   "level": 1800,
+   "number": 4,
+   "fen": "8/8/7p/1Np5/P2n1p2/3k4/5PK1/8 b - - 0 45",
+   "depth": 28,
+   "chances": {
+    "h5": 87.5,
+    "f3+": 85.3,
+    "Ne6": 82.6,
+    "c4": 78.8
+   },
+   "doubts": [
+    "Ne6 (83%) is as good too"
+   ]
+  },
+  {
+   "level": 1800,
+   "number": 6,
+   "fen": "3n4/p5pk/3B2rp/4Pp2/P2QpP2/7P/2q3PK/5R2 w - - 0 30",
+   "depth": 28,
+   "chances": {
+    "Rf2": 43.0,
+    "Qf2": 38.9,
+    "Rg1": 33.9,
+    "Qg1": 20.4
+   },
+   "doubts": [
+    "Rg1 (34%) is nearly as good, so the answer is not clear cut"
+   ]
+  },
+  {
+   "level": 1800,
+   "number": 17,
+   "fen": "4r1k1/pp1br2p/6pP/2PQP1q1/6n1/3B2R1/PP4P1/1K3R2 b - - 0 33",
+   "depth": 28,
+   "chances": {
+    "Be6": 80.0,
+    "Kh8": 73.4,
+    "Re6": 8.4,
+    "Rf7": 2.5
+   },
+   "doubts": [
+    "Kh8 (73%) counts as right, but Be6 (80%) is better"
+   ]
+  },
+  {
+   "level": 2000,
+   "number": 1,
+   "fen": "7K/8/8/8/3p4/p7/2k5/4R3 b - - 0 49",
+   "depth": 28,
+   "chances": {
+    "a2": 97.5,
+    "d3": 73.9,
+    "Kb2": 50.4,
+    "Kb3": 50.4
+   },
+   "doubts": [
+    "d3 (74%) counts as right, but a2 (98%) is better"
+   ]
+  },
+  {
+   "level": 2000,
+   "number": 7,
+   "fen": "8/p7/1pp5/5p2/PPKPk3/8/5P2/8 b - - 0 41",
+   "depth": 28,
+   "chances": {
+    "a6": 49.9,
+    "a5": 49.4,
+    "f4": 17.1,
+    "Kf4": 8.0
+   },
+   "doubts": [
+    "a5 (49%) is as good too"
+   ]
+  }
+ ]
+}

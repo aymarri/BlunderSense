@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test as base } from "@playwright/test";
+import deeper from "../../reports/trainable-positions/deeper-check.json" with { type: "json" };
 import positions from "../../reports/trainable-positions/positions.json" with { type: "json" };
 
 const LICHESS = "https://lichess.org/api/games/user/**";
@@ -204,13 +205,16 @@ test("a strong player is told that there is no set for their rating", async ({ p
 });
 
 test("the known right moves of every level are accepted", async ({ page }) => {
+  const doubtful = new Set(deeper.doubtful.map((d) => d.fen));
   await answer(page, "");
   await ask(page, "Tester");
   await page.getByRole("button", { name: "Practise positions" }).click();
   for (const level of [1000, 1200, 1400, 1600, 1800, 2000]) {
     await page.getByLabel("Rating").selectOption(String(level));
     await expect(page.locator("#train h1")).toHaveText(`Positions for ${level}`);
-    const first = positions.positions.find((p) => p.level === level)!;
+    const left = positions.positions.filter((p) => p.level === level && !doubtful.has(p.fen));
+    const [first] = left;
+    await expect(page.locator("#train h2")).toContainText(`Position 1 of ${left.length}:`);
     const uci = await page.evaluate(
       async ([fen, san]) => {
         const { instance } = await WebAssembly.instantiateStreaming(fetch("blundersense.wasm"));

@@ -1,13 +1,14 @@
 """Looks at the training positions again with a much deeper search, and lists the doubtful ones.
 
 They were picked at depth 18. A longer look can find that a "right" move is wrong, that another
-move is just as good, or that nothing is at stake.
+move is just as good, or that nothing is at stake. The app leaves the doubtful ones out.
 
-    python scripts/check_positions.py reports/trainable-positions/positions.json --out deeper.json
+    python scripts/check_positions.py reports/trainable-positions
 """
 
 import argparse
 import json
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -49,16 +50,40 @@ def doubts(p: dict, moves: dict[str, float]) -> list[str]:
     return found
 
 
+def listing(doubtful: list[dict], report: dict) -> str:
+    """The doubtful positions as a page to click through."""
+    lines = [
+        "# The doubtful training positions",
+        "",
+        f"The {report['checked']} [training positions](positions.md) were picked with Stockfish at "
+        f"depth 18. Here it looked again, up to depth {report['depth']} or {report['seconds']:.0f} "
+        f"seconds per search. **{len(doubtful)} of them no longer hold up**, and the app leaves "
+        "those out. The rest passed.",
+        "",
+        "The numbers are winning chances. A right answer should be within 5 points of the best "
+        "move, every other move should not, and the best of those should be at least 10 points "
+        "worse.",
+        "",
+        "| Rating | No. | Position | What is wrong |",
+        "|---|---|---|---|",
+    ]
+    for d in doubtful:
+        side = "White" if " w " in d["fen"] else "Black"
+        link = "https://lichess.org/analysis/standard/" + d["fen"].replace(" ", "_")
+        link = f"[{side} to move]({link}?color={side.lower()})"
+        lines.append(f"| {d['level']} | {d['number']} | {link} | {'. '.join(d['doubts'])} |")
+    return "\n".join([*lines, ""])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("positions", type=Path)
+    parser.add_argument("folder", type=Path, help="where positions.json is, and the results go")
     parser.add_argument("--engine", default="stockfish")
     parser.add_argument("--depth", type=int, default=28)
     parser.add_argument("--seconds", type=float, default=60, help="most time for one search")
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    positions = json.loads(args.positions.read_text())["positions"]
+    positions = json.loads((args.folder / "positions.json").read_text())["positions"]
     limit = chess.engine.Limit(depth=args.depth, time=args.seconds)
 
     def work(share: list[dict]) -> list[dict]:
@@ -68,21 +93,20 @@ def main() -> None:
 
     with ThreadPoolExecutor(args.workers) as pool:
         shares = list(pool.map(work, [positions[i :: args.workers] for i in range(args.workers)]))
-    report = []
-    seen: dict[int, int] = {}
+    numbers = defaultdict(int)
+    doubtful = []
     for i, p in enumerate(positions):
-        number = seen[p["level"]] = seen.get(p["level"], 0) + 1
+        numbers[p["level"]] += 1
         result = shares[i % args.workers][i // args.workers]
-        doubt = doubts(p, result["moves"])
-        moves = {san: round(100 * chance, 1) for san, chance in result["moves"].items()}
-        report.append(
-            {"level": p["level"], "number": number, "fen": p["fen"], "right": p["right"]}
-            | {"depth": result["depth"], "chances": moves, "doubts": doubt}
-        )
-        if doubt:
-            print(f"{p['level']} no. {number}: {'; '.join(doubt)}")
-    args.out.write_text(json.dumps(report, indent=1) + "\n")
-    print(f"{sum(bool(r['doubts']) for r in report)} of {len(report)} are doubtful")
+        if found := doubts(p, result["moves"]):
+            moves = {san: round(100 * chance, 1) for san, chance in result["moves"].items()}
+            place = {"level": p["level"], "number": numbers[p["level"]], "fen": p["fen"]}
+            doubtful.append(place | {"depth": result["depth"], "chances": moves, "doubts": found})
+    report = {"checked": len(positions), "depth": args.depth, "seconds": args.seconds}
+    text = json.dumps(report | {"doubtful": doubtful}, indent=1) + "\n"
+    (args.folder / "deeper-check.json").write_text(text)
+    (args.folder / "deeper-check.md").write_text(listing(doubtful, report))
+    print(f"{len(doubtful)} of {len(positions)} are doubtful")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import deeper from "../../reports/trainable-positions/deeper-check.json";
 import positions from "../../reports/trainable-positions/positions.json";
 import { Board } from "./board.ts";
 import { day, make } from "./dom.ts";
@@ -14,15 +15,17 @@ export interface Task {
   right: string[];
 }
 
-export const LEVELS = [...new Set((positions.positions as Position[]).map((p) => p.level))].sort(
-  (a, b) => a - b,
-);
+/** A deeper search found a second answer, or none that is clear, so these are left out. */
+const doubtful = new Set(deeper.doubtful.map((d) => d.fen));
+const sound = (positions.positions as Position[]).filter((p) => !doubtful.has(p.fen));
+
+export const LEVELS = [...new Set(sound.map((p) => p.level))].sort((a, b) => a - b);
 
 export const nearest = (rating: number): number =>
   LEVELS.reduce((best, l) => (Math.abs(l - rating) < Math.abs(best - rating) ? l : best));
 
 export const forLevel = (level: number): Task[] =>
-  (positions.positions as Position[])
+  sound
     .filter((p) => p.level === level)
     .map((p) => ({
       fen: p.fen,

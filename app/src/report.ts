@@ -148,8 +148,8 @@ function practise(
       own
         ? `Play ${own === 1 ? "a position" : `${own} positions`} of your own again` +
             `${own === 1 ? "" : ", the ones that fewest others get wrong"}. ` +
-            "Or take 20 positions picked for your rating."
-        : "Take 20 positions picked for your rating.",
+            "Or take a set picked for your rating."
+        : "Take a set of positions picked for your rating.",
     ),
     make(
       "div",
