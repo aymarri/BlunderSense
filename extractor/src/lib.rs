@@ -1,9 +1,11 @@
 //! Turns Lichess game archives into a table of human decisions.
 
 pub mod annotation;
+pub mod explain;
 pub mod features;
 pub mod game;
 pub mod score;
+#[cfg(feature = "table")]
 pub mod sink;
 pub mod split;
 pub mod tactics;
