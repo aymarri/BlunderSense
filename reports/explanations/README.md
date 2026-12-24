@@ -107,8 +107,9 @@ for this.
 | "Kd2 is right." | 103 | none loses 20 points |
 | "The small engine sees little wrong with it, but a deeper search did" | 8 | 7 lose 10 to 28 points. The other was fine, in a [doubtful position](../trainable-positions/deeper-check.md) that the app now leaves out |
 
-In 12 cases the app turned down a move that is within 5 points of the best one. It saw
-them lose 6 to 15 points. The two wrong reasons were about real mistakes, but the piece that falls is partly won back.
+In 12 cases the app turned down a move that is within 5 points of the best one. It saw them lose 6 to
+15 points. The two wrong reasons were about real mistakes, but the piece that falls is partly won
+back.
 
 So the answers can be trusted, but more than half of them are only a number. The first try showed one
 bug, fixed before this run: the app could call a move wrong and in the same breath say that it raises
