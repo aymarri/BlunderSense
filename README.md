@@ -9,8 +9,20 @@ too?* Whatever is left over is yours, and that is what is worth training.
 
 It is the idea behind expected goals in football, applied to blunders.
 
-> **Status: early.** The data pipeline, the blunder model and two studies are done. There is no app
-> yet. See the [plan](docs/plan.md).
+> **Status:** the model, the studies and the app are built. The app has not yet been tried on a live
+> download from Lichess. See the [plan](docs/plan.md).
+
+## The app
+
+Type a Lichess name and see which of your blunders are unusual for your level, why they were
+blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
+no server and no account.
+
+It lives at **https://aymarri.github.io/BlunderSense/** as soon as GitHub Pages is switched on for
+this repository. Until then, [run it yourself](app/README.md#run-it).
+
+It only says what the studies below support. How its numbers were checked is
+[written up here](reports/app/README.md).
 
 ## First results
 
