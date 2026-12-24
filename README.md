@@ -122,6 +122,8 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/duel.py`, `duel/` | The "beat a 2250" test |
 | `extractor/src/explain.rs` | Says what went wrong, from two engine lines |
 | `blundersense/explain.py`, `explained/` | Measures how often that is true, and a page to judge examples |
+| `app/` | The browser app, see [its own page](app/README.md) |
+| `blundersense/export.py`, `level.py` | Hands the model to the app, and checks the app's range |
 | `docs/research.md` | What others have already done, with sources |
 | `docs/plan.md` | Goals, how each one could fail, and the roadmap |
 
@@ -131,6 +133,8 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 pytest
 cargo test --manifest-path extractor/Cargo.toml
 ```
+
+The app has [its own tests](app/README.md#test-it), including one in a real browser at phone size.
 
 `python scripts/check_extractor.py data/rows/2026-11.parquet` also recomputes every board feature
 with a second chess library and compares.
