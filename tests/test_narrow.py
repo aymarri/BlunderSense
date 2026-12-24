@@ -98,6 +98,22 @@ def test_the_pass_mark():
     assert narrow.verdict({"a": good, "b": {"players": 12}}) == "too rare"
 
 
+def test_a_faint_theme_must_beat_what_luck_alone_can_do():
+    def found(own):
+        return {"players": 500, "own_agreement": own, "low": 0.01, "high": 0.3}
+
+    luck = {"a": 0.12, "b": 0.10}
+    assert narrow.verdict({"a": found(0.15), "b": found(0.14)}, luck) == "too faint"
+    assert narrow.verdict({"a": found(0.15), "b": found(0.09)}, luck) == "not shown"
+
+    run = {name: found(0.0) for name in narrow.THEMES}
+    runs = [{**run, "weak back rank": found(own)} for own in (0.05, 0.12)]
+    by_luck = {"a": narrow.highest_by_luck([*runs, {**run, "weak back rank": {"players": 3}}])}
+    assert by_luck["a"]["weak back rank"] == 0.12
+    faint = narrow.summarise({"a": {"general level": {}, **runs[1]}}, by_luck)
+    assert faint["weak back rank"]["verdict"] == "not shown"
+
+
 def test_details_are_read_off_the_row(rows_file):
     rows = pl.read_parquet(rows_file).head(50)
     boards = narrow.unpack_boards(narrow.boards_of(rows))

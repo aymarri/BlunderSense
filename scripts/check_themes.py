@@ -1,22 +1,28 @@
 """Recomputes the stage 5 themes with python-chess, written separately, and compares.
 
-python scripts/check_themes.py data/study/rows.parquet
+python scripts/check_themes.py data/study/rows.parquet --archive data/raw/2017-06/june.pgn.zst
 
-The two trade situations need earlier moves, which a row does not hold, so Rust tests cover those.
+The two trade situations need earlier moves, which a row does not hold. For those, games from the
+start of the archive are played through again. They are skipped without --archive.
 """
 
+import argparse
+import io
 import sys
 from collections import Counter
+from collections.abc import Iterator
 
 import chess
+import chess.pgn
 import polars as pl
+import zstandard
 
 from blundersense.boards import find_move, rebuild
 from blundersense.data import boards_of, unpack_boards
 from blundersense.narrow import SITUATIONS, WAYS
 
 VALUE = {1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 100}
-SKIPPED = {"after a trade", "time to take back"}
+TRADES = ["after a trade", "time to take back"]
 
 
 def best_recapture(board: chess.Board, square: int, side: bool) -> int:
@@ -167,8 +173,55 @@ def ways(board: chess.Board, move: chess.Move) -> dict[str, bool]:
     }
 
 
+def analysed_games(archive: str) -> Iterator[str]:
+    with open(archive, "rb") as file:
+        text = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(file), "utf-8")
+        game: list[str] = []
+        for line in text:
+            if line.startswith("[Event ") and game:
+                if any("%eval" in part for part in game):
+                    yield "".join(game)
+                game = []
+            game.append(line)
+
+
+def check_trades(frame: pl.LazyFrame, archive: str, most: int = 3000) -> tuple[Counter, Counter]:
+    """Follows whole games and keeps score of what was taken where."""
+    seen, wrong = Counter(), Counter()
+    wanted = set(frame.select(pl.col("game_id").unique()).collect()["game_id"])
+    truth: dict[tuple[str, int], tuple[bool, bool]] = {}
+    games = 0
+    for text in analysed_games(archive):
+        name = text.split('[Site "', 1)[1].split('"', 1)[0].rsplit("/", 1)[-1]
+        if name not in wanted:
+            continue
+        board, took = chess.Board(), []  # the square of each capture, None for a quiet move
+        for ply, move in enumerate(chess.pgn.read_game(io.StringIO(text)).mainline_moves()):
+            now, before = ([None, None, *took])[-1:-3:-1]
+            finished = now is not None and now == before
+            truth[name, ply] = finished, now is not None and not finished
+            took.append(move.to_square if board.is_capture(move) else None)
+            board.push(move)
+        games += 1
+        if games == most:
+            break
+    ids = {name for name, _ in truth}
+    rows = frame.filter(pl.col("game_id").is_in(ids)).select("game_id", "ply", "situations")
+    for name, ply, stored in rows.collect().iter_rows():
+        for theme, found in zip(TRADES, truth[name, ply], strict=True):
+            seen[theme] += found
+            wrong[theme] += found != bool(stored >> SITUATIONS.index(theme) & 1)
+        seen["decisions"] += 1
+    print(f"{games} games played through again, {seen.pop('decisions')} decisions")
+    return seen, wrong
+
+
 def main() -> None:
-    frame = pl.scan_parquet(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("rows")
+    parser.add_argument("--archive")
+    args = parser.parse_args()
+    frame = pl.scan_parquet(args.rows)
     rows = frame.collect().sample(4000, seed=0)
     slips = frame.filter(pl.col("after_drop") >= 0.2).collect().sample(4000, seed=0)
     wrong: Counter[str] = Counter()
@@ -185,10 +238,13 @@ def main() -> None:
                     continue  # the row does not say which piece the pawn became
                 stored, found = row["after_ways"], ways(board, move)
             for i, name in enumerate(names):
-                if name not in SKIPPED:
+                if name not in TRADES:
                     seen[name] += found[name]
                     wrong[name] += found[name] != bool(stored >> i & 1)
-    for name in seen:
+    if args.archive:
+        more, mismatches = check_trades(frame, args.archive)
+        seen, wrong = seen + more, Counter({**wrong, **mismatches})
+    for name in wrong:
         print(f"{name:30s} seen {seen[name]:5d}  mismatches {wrong[name]}")
     sys.exit(any(wrong.values()))
 
