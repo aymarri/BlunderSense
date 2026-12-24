@@ -8,16 +8,22 @@ use shakmaty::{Chess, Move, Position};
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
 use crate::score::{Score, win_probability};
+use crate::themes;
 
 #[derive(Clone, Debug)]
 pub struct Options {
     /// Skip this many half moves at the start, where play is mostly memory.
     pub min_ply: u16,
+    /// Also work out the narrow themes, which takes about as long as everything else together.
+    pub themes: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { min_ply: 10 }
+        Options {
+            min_ply: 10,
+            themes: false,
+        }
     }
 }
 
@@ -52,6 +58,10 @@ pub struct Row {
     pub played_from: u8,
     pub played_to: u8,
     pub spent_s: i16,
+    /// One bit per entry of `themes::SITUATIONS`. Zero unless asked for.
+    pub situations: u32,
+    /// One bit per entry of `themes::WAYS`, and only for moves that lost something.
+    pub after_ways: u32,
 }
 
 #[derive(Default)]
@@ -70,6 +80,67 @@ pub struct Tags {
     broken_rules: bool,
     time_control: Option<(u16, u16)>,
     players: [Player; 2],
+}
+
+impl Tags {
+    fn read(&mut self, name: &[u8], raw: &[u8]) {
+        match name {
+            b"Event" => {
+                self.rated = raw
+                    .get(..5)
+                    .is_some_and(|w| w.eq_ignore_ascii_case(b"rated"))
+            }
+            b"Variant" => self.standard = raw == b"Standard",
+            b"Site" | b"GameId" => {
+                let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
+                self.id = String::from_utf8_lossy(id).into_owned();
+            }
+            b"UTCDate" => self.date = parse_date(raw),
+            b"TimeControl" => self.time_control = parse_time_control(raw),
+            b"Termination" => self.broken_rules = raw == b"Rules infraction",
+            b"White" => self.players[0].name = raw.to_ascii_lowercase(),
+            b"Black" => self.players[1].name = raw.to_ascii_lowercase(),
+            b"WhiteElo" => self.players[0].rating = parse_number(raw),
+            b"BlackElo" => self.players[1].rating = parse_number(raw),
+            b"WhiteTitle" => self.players[0].is_bot = raw == b"BOT",
+            b"BlackTitle" => self.players[1].is_bot = raw == b"BOT",
+            _ => {}
+        }
+    }
+
+    /// Rated standard games between two humans, with a clock.
+    fn usable(&self) -> bool {
+        self.rated
+            && self.standard
+            && !self.broken_rules
+            && self.time_control.is_some()
+            && self.players.iter().all(|p| p.rating.is_some() && !p.is_bot)
+    }
+
+    fn ids(&self) -> [u64; 2] {
+        [0, 1].map(|side| player_id(&self.players[side].name))
+    }
+}
+
+/// Who played, White first, without looking at the moves. `None` for games that give no rows.
+pub fn players_of(pgn: &[u8]) -> Option<[u64; 2]> {
+    let mut tags = Tags {
+        standard: true,
+        ..Tags::default()
+    };
+    for line in pgn.split(|&b| b == b'\n') {
+        let Some(inner) = line.strip_prefix(b"[") else {
+            break;
+        };
+        let mut parts = inner.splitn(2, |&b| b == b' ');
+        let (Some(name), Some(rest)) = (parts.next(), parts.next()) else {
+            continue;
+        };
+        let start = rest.iter().position(|&b| b == b'"')? + 1;
+        let end = rest.iter().rposition(|&b| b == b'"')?;
+        tags.read(name, rest.get(start..end)?);
+    }
+    tags.usable().then(|| tags.ids())
 }
 
 struct Ply {
@@ -107,39 +178,12 @@ impl Visitor for RowVisitor<'_> {
         name: &[u8],
         value: RawTag<'_>,
     ) -> ControlFlow<Self::Output> {
-        let raw = value.as_bytes();
-        match name {
-            b"Event" => {
-                tags.rated = raw
-                    .get(..5)
-                    .is_some_and(|w| w.eq_ignore_ascii_case(b"rated"))
-            }
-            b"Variant" => tags.standard = raw == b"Standard",
-            b"Site" | b"GameId" => {
-                let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
-                tags.id = String::from_utf8_lossy(id).into_owned();
-            }
-            b"UTCDate" => tags.date = parse_date(raw),
-            b"TimeControl" => tags.time_control = parse_time_control(raw),
-            b"Termination" => tags.broken_rules = raw == b"Rules infraction",
-            b"White" => tags.players[0].name = raw.to_ascii_lowercase(),
-            b"Black" => tags.players[1].name = raw.to_ascii_lowercase(),
-            b"WhiteElo" => tags.players[0].rating = parse_number(raw),
-            b"BlackElo" => tags.players[1].rating = parse_number(raw),
-            b"WhiteTitle" => tags.players[0].is_bot = raw == b"BOT",
-            b"BlackTitle" => tags.players[1].is_bot = raw == b"BOT",
-            _ => {}
-        }
+        tags.read(name, value.as_bytes());
         ControlFlow::Continue(())
     }
 
     fn begin_movetext(&mut self, tags: Tags) -> ControlFlow<Self::Output, Movetext> {
-        let usable = tags.rated
-            && tags.standard
-            && !tags.broken_rules
-            && tags.time_control.is_some()
-            && tags.players.iter().all(|p| p.rating.is_some() && !p.is_bot);
-        if !usable {
+        if !tags.usable() {
             return ControlFlow::Break(Vec::new());
         }
         ControlFlow::Continue(Movetext {
@@ -199,10 +243,7 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
         plies,
     } = text;
     let (base_s, inc_s) = tags.time_control.expect("checked in begin_movetext");
-    let ids = [
-        player_id(&tags.players[0].name),
-        player_id(&tags.players[1].name),
-    ];
+    let ids = tags.ids();
     let ratings = [
         tags.players[0].rating.expect("checked in begin_movetext"),
         tags.players[1].rating.expect("checked in begin_movetext"),
@@ -246,6 +287,15 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
 
             if index >= usize::from(options.min_ply) {
                 let turn = ply.pos.turn();
+                let (mut situations, mut after_ways) = (0, 0);
+                if options.themes {
+                    let earlier = |back| Some(plies.get(index.checked_sub(back)?)?.chosen);
+                    let last = [earlier(1), earlier(2)];
+                    situations = themes::situations(&ply.pos, last, index as u16);
+                    if drop >= themes::LOST_SOMETHING {
+                        after_ways = themes::ways(&ply.pos, ply.chosen, after_pos);
+                    }
+                }
                 let from = ply.chosen.from().expect("standard moves have an origin");
                 out.push(Row {
                     game_id: tags.id.clone(),
@@ -273,6 +323,8 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     played_to: u8::from(features::orient(ply.chosen.to(), turn)),
                     spent_s: (i64::from(clocks[me]) + i64::from(inc_s) - i64::from(clock_after))
                         .clamp(0, i64::from(i16::MAX)) as i16,
+                    situations,
+                    after_ways,
                 });
             }
             drops[me] = drop;

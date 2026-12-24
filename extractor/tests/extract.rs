@@ -1,7 +1,7 @@
 //! End to end checks on a small hand written archive.
 
 use blundersense_extractor::{
-    game::{Options, Row, player_id},
+    game::{Options, Row, player_id, players_of},
     parse_game,
     sink::to_batch,
     split::annotated_games,
@@ -11,7 +11,13 @@ fn rows(min_ply: u16) -> Vec<Row> {
     let pgn = include_bytes!("data/sample.pgn");
     let mut out = Vec::new();
     let stats = annotated_games(&pgn[..], |game| {
-        out.extend(parse_game(game, &Options { min_ply }));
+        out.extend(parse_game(
+            game,
+            &Options {
+                min_ply,
+                themes: true,
+            },
+        ));
         true
     })
     .unwrap();
@@ -78,4 +84,26 @@ fn rows_convert_to_arrow() {
 fn player_ids_match_the_python_side() {
     // tests/test_persistence.py checks the same value.
     assert_eq!(player_id(b"bob"), 0x004d_4419_134a_0a54);
+}
+
+#[test]
+fn players_are_found_without_reading_the_moves() {
+    let pgn = include_bytes!("data/sample.pgn");
+    let mut found = Vec::new();
+    annotated_games(&pgn[..], |game| {
+        found.push(players_of(game));
+        true
+    })
+    .unwrap();
+    assert_eq!(
+        found.iter().flatten().count(),
+        1,
+        "the same one game that gives rows"
+    );
+    assert!(
+        found
+            .iter()
+            .flatten()
+            .any(|ids| ids[1] == player_id(b"bob"))
+    );
 }

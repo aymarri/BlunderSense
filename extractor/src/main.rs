@@ -1,6 +1,7 @@
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{self, BufReader, Read};
-use std::path::PathBuf;
+use std::io::{self, BufReader, BufWriter, Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::sync_channel;
 use std::thread;
 use std::time::Instant;
@@ -10,7 +11,10 @@ use clap::Parser;
 use rayon::prelude::*;
 
 use blundersense_extractor::{
-    game::Options, parse_game, sink::Sink, split::SplitStats, split::annotated_games,
+    game::{Options, player_id, players_of},
+    parse_game,
+    sink::Sink,
+    split::{SplitStats, annotated_games},
 };
 
 /// Turn a Lichess archive into a Parquet table with one row per human decision.
@@ -29,6 +33,48 @@ struct Args {
     /// Skip this many half moves at the start of each game.
     #[arg(long, default_value_t = 10)]
     min_ply: u16,
+    /// Also mark the narrow themes of stage 5.
+    #[arg(long)]
+    themes: bool,
+    /// Instead of rows, count analysed games per player. Writes "player,games" lines.
+    #[arg(long)]
+    count_players: bool,
+    /// Keep only games with at least one of these players, given as one number per line.
+    #[arg(long)]
+    players: Option<PathBuf>,
+    /// With --players: also keep this share of the games that have none of them.
+    #[arg(long, default_value_t = 0.0, requires = "players")]
+    others: f64,
+}
+
+/// Which games to keep when only some players matter.
+struct Wanted {
+    players: HashSet<u64>,
+    others: f64,
+}
+
+impl Wanted {
+    fn read(path: &Path, others: f64) -> Result<Wanted> {
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("cannot read {}", path.display()))?;
+        let players = text
+            .split_whitespace()
+            .map(|line| line.parse().context("expected one player number per line"))
+            .collect::<Result<_>>()?;
+        Ok(Wanted { players, others })
+    }
+
+    fn keeps(&self, game: &[u8]) -> bool {
+        let Some(ids) = players_of(game) else {
+            return false;
+        };
+        if ids.iter().any(|id| self.players.contains(id)) {
+            return true;
+        }
+        // A stable draw that depends on nothing but the game itself.
+        let header = &game[..game.len().min(400)];
+        (player_id(header) >> 11) as f64 / (1u64 << 53) as f64 <= self.others && self.others > 0.0
+    }
 }
 
 const BATCH: usize = 2048;
@@ -67,16 +113,32 @@ fn open(path: &PathBuf) -> Result<Box<dyn Read + Send>> {
     }
 }
 
+fn write_counts(path: &Path, counts: &HashMap<u64, u32>) -> Result<u64> {
+    let mut lines: Vec<_> = counts.iter().collect();
+    lines.sort();
+    let mut out = BufWriter::new(File::create(path)?);
+    writeln!(out, "player,games")?;
+    for (player, games) in &lines {
+        writeln!(out, "{player},{games}")?;
+    }
+    out.flush()?;
+    Ok(lines.len() as u64)
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
     let options = Options {
         min_ply: args.min_ply,
+        themes: args.themes,
+    };
+    let wanted = match &args.players {
+        Some(path) => Some(Wanted::read(path, args.others)?),
+        None => None,
     };
     let inputs = expand(&args.inputs)?
         .iter()
         .map(open)
         .collect::<Result<Vec<_>>>()?;
-    let mut sink = Sink::create(&args.out)?;
     let started = Instant::now();
 
     let (send, receive) = sync_channel::<Vec<Vec<u8>>>(8);
@@ -103,16 +165,31 @@ fn main() -> Result<()> {
         io::Result::Ok(total)
     });
 
+    let mut counts: HashMap<u64, u32> = HashMap::new();
+    let mut sink = None;
+    if !args.count_players {
+        sink = Some(Sink::create(&args.out)?);
+    }
     for batch in receive {
-        let rows: Vec<_> = batch
-            .par_iter()
-            .flat_map_iter(|game| parse_game(game, &options))
-            .collect();
-        sink.write(&rows)?;
+        if let Some(sink) = &mut sink {
+            let rows: Vec<_> = batch
+                .par_iter()
+                .filter(|game| wanted.as_ref().is_none_or(|w| w.keeps(game)))
+                .flat_map_iter(|game| parse_game(game, &options))
+                .collect();
+            sink.write(&rows)?;
+        } else {
+            for id in batch.iter().filter_map(|game| players_of(game)).flatten() {
+                *counts.entry(id).or_default() += 1;
+            }
+        }
     }
 
     let stats = reader.join().expect("reader thread panicked")?;
-    let rows = sink.finish()?;
+    let rows = match sink {
+        Some(sink) => sink.finish()?,
+        None => write_counts(&args.out, &counts)?,
+    };
     eprintln!(
         "{} games read, {} annotated, {} rows in {:.1}s{}",
         stats.games_seen,
