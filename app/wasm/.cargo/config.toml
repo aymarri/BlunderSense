@@ -1,0 +1,6 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+[target.wasm32-unknown-unknown]
+# Four numbers at a time. Every browser since 2023 has this.
+rustflags = ["-C", "target-feature=+simd128"]
