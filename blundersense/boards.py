@@ -36,3 +36,19 @@ def real_board(codes: list[int], castling: int, ep_file: int, white: bool, ply: 
 def real_square(square: int, white: bool) -> int:
     """A square stored from the mover's side, as it was on the real board."""
     return square if white else chess.square_mirror(square)
+
+
+def find_move(board: chess.Board, start: int, end: int) -> chess.Move | None:
+    """The legal move between two real squares.
+
+    The extractor stores castling as the king taking its own rook. Promotions keep no record of the
+    new piece, so they come back as a queen, which is nearly always right.
+    """
+    for move in board.legal_moves:
+        target = move.to_square
+        if board.is_castling(move):
+            file = 7 if board.is_kingside_castling(move) else 0
+            target = chess.square(file, chess.square_rank(start))
+        if move.from_square == start and end in (move.to_square, target):
+            return chess.Move(start, move.to_square, chess.QUEEN if move.promotion else None)
+    return None

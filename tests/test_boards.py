@@ -43,3 +43,16 @@ def test_every_position_of_a_game_comes_back_as_it_was(game):
         own_view = move.from_square if white else chess.square_mirror(move.from_square)
         assert boards.real_square(own_view, white) == move.from_square
         board.push(move)
+
+
+def test_finds_the_played_move_even_for_castling_and_promotion():
+    castle = chess.Board("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1")
+
+    def san(board, start, end):
+        return board.san(boards.find_move(board, start, end))
+
+    assert san(castle, chess.E1, chess.H1) == "O-O"
+    assert san(castle, chess.E1, chess.A1) == "O-O-O"
+    assert san(castle, chess.H1, chess.H8) == "Rh8+"
+    assert san(chess.Board("8/P6k/8/8/8/8/8/K7 w - - 0 1"), chess.A7, chess.A8) == "a8=Q"
+    assert boards.find_move(castle, chess.A5, chess.A6) is None
