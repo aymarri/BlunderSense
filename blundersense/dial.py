@@ -15,13 +15,16 @@ once. This module checks it on real players in three ways:
 Taken at its word, the model promises too much in the hardest positions. So `tune` first learns how
 far to trust it, from games the model was not trained on. The final check then needs new games.
 
+    python -m blundersense.dial score --judge models/judge --rows data/rows/2026-10.parquet \
+        --held-out 0.05 --out data/scored/2026-10-valid.parquet
     python -m blundersense.dial score --judge models/judge --rows data/rows/2026-11.parquet \
         --out data/scored/2026-11.parquet
-    python -m blundersense.dial tune --scored data/scored/2026-11.parquet --out models/dial.json
+    python -m blundersense.dial tune --out models/dial.json \
+        --scored data/scored/2026-11.parquet data/scored/2026-10-valid.parquet
     python -m blundersense.dial score --judge models/judge --rows data/rows/2026-11-fresh.parquet \
         --exclude data/rows/2026-11.parquet --out data/scored/2026-11-fresh.parquet
     python -m blundersense.dial check --scored data/scored/2026-11-fresh.parquet \
-        --dial models/dial.json --out reports/trainable-positions
+        --dial models/dial.json --judge models/judge --out reports/trainable-positions
 """
 
 from __future__ import annotations
@@ -102,7 +105,7 @@ def pair_up(scored: pl.DataFrame, tuning: dict | None = None) -> pl.DataFrame:
     With `tuning`, how hard the position is comes from both models together, and how much rating
     matters starts from the network, whose dial was the more honest one, and is then corrected.
     """
-    pairs = _raw_pairs(scored)
+    pairs = raw_pairs(scored)
     if tuning is None:
         low, high = pairs["low:together"].to_numpy(), pairs["high:together"].to_numpy()
     else:
@@ -112,7 +115,7 @@ def pair_up(scored: pl.DataFrame, tuning: dict | None = None) -> pl.DataFrame:
     ).with_columns((pl.col("low") - pl.col("high")).alias("gap"))
 
 
-def _raw_pairs(scored: pl.DataFrame) -> pl.DataFrame:
+def raw_pairs(scored: pl.DataFrame) -> pl.DataFrame:
     def side(rows: pl.Expr, pair: pl.Expr, stronger: bool, low: str, high: str) -> pl.DataFrame:
         return scored.filter(rows).select(
             "game_id",
@@ -137,7 +140,7 @@ def _raw_pairs(scored: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _views(pairs: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def views(pairs: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """In log odds: how hard each position is, and how much the network says rating matters."""
     z = {name: log_odds(pairs[name].to_numpy()) for name in pairs.columns if ":" in name}
     middle = (z["low:together"] + z["high:together"]) / 2
@@ -145,7 +148,7 @@ def _views(pairs: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _tuned(pairs: pl.DataFrame, tuning: dict) -> tuple[np.ndarray, np.ndarray]:
-    middle, shift = _views(pairs)
+    middle, shift = views(pairs)
     average = np.array([tuning["average"][str(p)] for p in LEVELS[:-1]])
     average = average[np.searchsorted(LEVELS[:-1], pairs["pair"].to_numpy())]
     shift = tuning["size"] * average + tuning["where"] * (shift - average)
@@ -208,6 +211,33 @@ def matched_gap(pairs: pl.DataFrame, cell: np.ndarray, rounds: int = 100) -> dic
     }
 
 
+def better_picks(
+    pairs: pl.DataFrame, cell: np.ndarray, first: np.ndarray, second: np.ndarray, rounds: int = 100
+) -> dict[str, float]:
+    """How much bigger the real gap is in one selection than in another, with a 95% interval.
+
+    Both are measured on the same redrawn games, since the two selections overlap.
+    """
+    y = pairs["blunder"].to_numpy().astype(float)
+    gap, stronger = pairs["gap"].to_numpy(), pairs["stronger"].to_numpy()
+    either = np.flatnonzero(first | second)
+    _, cell = np.unique(cell[either], return_inverse=True)
+    size = int(cell.max()) + 1
+
+    def difference(rows: np.ndarray) -> float:
+        real = []
+        for chosen in (first, second):
+            inside = rows[chosen[either[rows]]]
+            at = either[inside]
+            real.append(_gap(y[at], gap[at], stronger[at], cell[inside], size)[0])
+        return real[0] - real[1]
+
+    value = difference(np.arange(len(either)))
+    error = _game_draws(pairs["game_id"].to_numpy()[either], difference, rounds, 0).std(ddof=1)
+    low, high = value - 1.96 * error, value + 1.96 * error
+    return {"real": 100 * value, "low": 100 * low, "high": 100 * high}
+
+
 def logistic(x: np.ndarray, y: np.ndarray, offset: np.ndarray, steps: int = 12) -> np.ndarray:
     """Plain logistic regression with a fixed starting point for every row."""
     beta = np.zeros(x.shape[1])
@@ -267,8 +297,8 @@ def tune(scored: pl.DataFrame, rounds: int = 20) -> dict:
 
     `harder` is what the network leaves out. In harder positions rating helps less than it thinks.
     """
-    raw = _raw_pairs(scored)
-    middle, shift = _views(raw)
+    raw = raw_pairs(scored)
+    middle, shift = views(raw)
     values, errors = _slopes(raw, middle, shift, True, rounds)
     group = raw["pair"].to_numpy()
     names = ["size", "where", "harder"]
@@ -361,15 +391,20 @@ def study(pairs: pl.DataFrame, rounds: int = 100) -> dict:
         .to_series()
         .to_numpy()
     )
+    picked = {}
+    for percent in [1, 5]:
+        ours, hardest = (top_share(value, group, percent / 100) for value in (gap, low))
+        picked[f"top {percent}%"] = {
+            "biggest gap": on(ours),
+            "most blunders": on(hardest),
+            "advantage": better_picks(pairs, cell, ours, hardest, rounds),
+        }
     return {
         "decisions": len(pairs),
         "all": on(np.ones(len(pairs), bool)),
         "by_tenth": [on(tenth == i) for i in range(10)],
         "by_pair": {str(p): on(group == p) for p in np.unique(group)},
-        "picked": {
-            "biggest gap, top 1%": on(top_share(gap, group, 0.01)),
-            "most blunders, top 1%": on(top_share(low, group, 0.01)),
-        },
+        "picked": picked,
         "sharpness": sharpness(pairs),
     }
 
@@ -377,7 +412,7 @@ def study(pairs: pl.DataFrame, rounds: int = 100) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     steps = parser.add_subparsers(dest="step", required=True)
-    score = steps.add_parser("score", help="ask the model about every decision at four ratings")
+    score = steps.add_parser("score", help="ask the model about every decision at three ratings")
     score.add_argument("--judge", type=Path, required=True)
     score.add_argument("--rows", type=Path, nargs="+", required=True)
     score.add_argument("--held-out", type=float, help="only this share of games, as in training")

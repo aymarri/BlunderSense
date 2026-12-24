@@ -77,6 +77,21 @@ def test_the_gap_is_real_in_the_positions_that_were_picked(pairs):
     assert found["real"] == pytest.approx(found["predicted"], abs=3)
 
 
+def test_picking_by_gap_beats_picking_what_is_hard_when_rating_matters_unevenly(pairs):
+    cell, group = dial.cells(pairs), pairs["pair"].to_numpy()
+    ours = dial.top_share(pairs["gap"].to_numpy(), group, 0.05)
+    hardest = dial.top_share(pairs["low"].to_numpy(), group, 0.05)
+    found = dial.better_picks(pairs, cell, ours, hardest, rounds=10)
+    one_by_one = [
+        dial.matched_gap(pairs.filter(pl.Series(rows)), cell[rows], rounds=2)["real"]
+        for rows in (ours, hardest)
+    ]
+    assert found["real"] == pytest.approx(one_by_one[0] - one_by_one[1])
+    assert found["low"] > 0
+    same = dial.better_picks(pairs, cell, ours, ours, rounds=10)
+    assert same["real"] == same["low"] == same["high"] == 0
+
+
 def test_sharpness_accepts_a_dial_that_knows_where_rating_matters(pairs):
     found = dial.sharpness(pairs, rounds=20)
     assert found["size"]["value"] == pytest.approx(1, abs=0.1)

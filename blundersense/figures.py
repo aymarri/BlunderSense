@@ -171,7 +171,7 @@ def gaps(results: dict, path: Path) -> None:
         )
         top = max(top, 1.08 * predicted.max(), 1.08 * high.max())
     axes.plot([0, top], [0, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)), zorder=0)
-    axes.text(top * 0.80, top * 0.86, "perfect honesty", color=MUTED, rotation=41, ha="center")
+    axes.text(top * 0.87, top * 0.80, "perfect honesty", color=MUTED, rotation=41, ha="center")
     axes.legend(frameon=False, loc="upper left", labelcolor=INK)
     axes.set(
         xlim=(0, top),

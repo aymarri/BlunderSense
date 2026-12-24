@@ -1,0 +1,1616 @@
+{
+ "step": 200,
+ "min_clock_s": 30,
+ "counts": {
+  "checked": 960,
+  "engines_disagree": 30,
+  "no_clear_answer": 552,
+  "usable": 378
+ },
+ "positions": [
+  {
+   "level": 1000,
+   "fen": "1rb3R1/p2p1pR1/n2B2k1/8/1p4q1/4K3/8/8 b - - 0 33",
+   "chance_here": 38.2,
+   "chance_above": 31.9,
+   "right": [
+    "Kf6",
+    "Kf5"
+   ],
+   "line": "33... Kf6 34. Rxg4 Rb6 35. Rf4+ Ke6 36. Rd4",
+   "played": "Kf6",
+   "it_was_a_blunder": false,
+   "winning_chance": 50
+  },
+  {
+   "level": 1000,
+   "fen": "rn2k2r/ppp2ppp/4pn2/2b1qb2/3Pp3/2N1B3/PPP1QPPP/2KR1B1R b kq - 0 9",
+   "chance_here": 36.0,
+   "chance_above": 30.0,
+   "right": [
+    "Bxd4",
+    "Qd6"
+   ],
+   "line": "9... Bxd4 10. Bxd4 Qf4+ 11. Be3 Qe5 12. Bd4",
+   "played": "Bxd4",
+   "it_was_a_blunder": false,
+   "winning_chance": 50
+  },
+  {
+   "level": 1000,
+   "fen": "r2qkb1r/ppp2ppp/2n1p3/5b2/2BP2n1/2N1PN1P/PP3PP1/R1BQ1RK1 b kq - 0 8",
+   "chance_here": 31.5,
+   "chance_above": 25.6,
+   "right": [
+    "Nf6"
+   ],
+   "line": "8... Nf6 9. Bb5 Bd6 10. Ne5 Bxe5 11. dxe5",
+   "played": "Nf6",
+   "it_was_a_blunder": false,
+   "winning_chance": 36
+  },
+  {
+   "level": 1000,
+   "fen": "6r1/pp6/2b1k2B/8/1n1P2np/5RP1/5P1P/4R1K1 b - - 0 39",
+   "chance_here": 42.4,
+   "chance_above": 36.6,
+   "right": [
+    "Kd5",
+    "Kd7"
+   ],
+   "line": "39... Kd5 40. Bd2 hxg3 41. hxg3 a5 42. Bxb4",
+   "played": "Kd5",
+   "it_was_a_blunder": false,
+   "winning_chance": 58
+  },
+  {
+   "level": 1000,
+   "fen": "r4rk1/pQ3npp/2pq4/2b5/8/6NP/PP1P2K1/RNB2R2 w - - 0 24",
+   "chance_here": 42.3,
+   "chance_above": 36.8,
+   "right": [
+    "Nc3",
+    "Qb3"
+   ],
+   "line": "24. Nc3 Rab8 25. Qa6 Ne5 26. b4 Bd4",
+   "played": "Rxf7",
+   "it_was_a_blunder": true,
+   "winning_chance": 57
+  },
+  {
+   "level": 1000,
+   "fen": "8/8/4N3/5k2/7p/1P2p2P/1PK2b2/8 w - - 0 46",
+   "chance_here": 35.0,
+   "chance_above": 29.5,
+   "right": [
+    "Nc5",
+    "Nd4+"
+   ],
+   "line": "46. Nc5 Kf4 47. Kd3 Kg3 48. Ne4+ Kxh3",
+   "played": "Nd4+",
+   "it_was_a_blunder": false,
+   "winning_chance": 48
+  },
+  {
+   "level": 1000,
+   "fen": "2r3r1/pp1b1k1p/3P2p1/2qp4/8/3B2Q1/P4PPP/5RK1 w - - 0 25",
+   "chance_here": 34.7,
+   "chance_above": 29.2,
+   "right": [
+    "Qf4+"
+   ],
+   "line": "25. Qf4+ Kg7 26. Qe5+ Kh6 27. Qf4+ g5",
+   "played": "Qf3+",
+   "it_was_a_blunder": true,
+   "winning_chance": 46
+  },
+  {
+   "level": 1000,
+   "fen": "2r5/p1pk2p1/1p2p3/3nP1B1/3P4/1R1q1P2/PP4PP/4Q1K1 b - - 0 32",
+   "chance_here": 38.7,
+   "chance_above": 33.4,
+   "right": [
+    "Qxd4+"
+   ],
+   "line": "32... Qxd4+ 33. Kf1 c5 34. Qe4 Qd1+ 35. Kf2",
+   "played": "Qxd4+",
+   "it_was_a_blunder": false,
+   "winning_chance": 47
+  },
+  {
+   "level": 1000,
+   "fen": "r4b2/pbpk1p2/3q2np/6p1/8/2Q4N/PPP2P1P/RNB2RK1 b - - 0 15",
+   "chance_here": 35.3,
+   "chance_above": 30.0,
+   "right": [
+    "Nh4",
+    "Re8"
+   ],
+   "line": "15... Nh4 16. f3 Re8 17. Qd2 Kc8 18. Qxd6",
+   "played": "Re8",
+   "it_was_a_blunder": false,
+   "winning_chance": 61
+  },
+  {
+   "level": 1000,
+   "fen": "6k1/ppp2p1p/5Qp1/2q5/8/6P1/P2r2KP/R3R3 w - - 0 29",
+   "chance_here": 35.3,
+   "chance_above": 30.0,
+   "right": [
+    "Kf1"
+   ],
+   "line": "29. Kf1 Qb5+ 30. Kg1 Qc5+",
+   "played": "Kh3",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 1000,
+   "fen": "rn1q1rk1/4ppb1/1p2bnpp/4N3/N2p1B2/3BP3/PPPQ1PPP/R3K2R w KQ - 0 13",
+   "chance_here": 39.6,
+   "chance_above": 34.3,
+   "right": [
+    "b3"
+   ],
+   "line": "13. b3 Nh5 14. O-O Ra5 15. Nf3 Bg4",
+   "played": "Bb5",
+   "it_was_a_blunder": true,
+   "winning_chance": 45
+  },
+  {
+   "level": 1000,
+   "fen": "r3kb1r/ppp1qNpp/2n1pn2/8/2BP2b1/2N2P2/PPP3PP/R1BQK2R b KQkq - 0 10",
+   "chance_here": 32.3,
+   "chance_above": 27.2,
+   "right": [
+    "Qxf7",
+    "Bxf3"
+   ],
+   "line": "10... Qxf7 11. fxg4 O-O-O 12. O-O Bc5 13. Kh1",
+   "played": "Bxf3",
+   "it_was_a_blunder": false,
+   "winning_chance": 42
+  },
+  {
+   "level": 1000,
+   "fen": "r1bqr2k/6pp/3R4/p1p5/Pp2pB2/1Q3P2/BPP5/R5K1 b - - 0 25",
+   "chance_here": 32.5,
+   "chance_above": 27.3,
+   "right": [
+    "Qh4"
+   ],
+   "line": "25... Qh4 26. Qe3 Bb7 27. Bd5 Bxd5 28. Rxd5",
+   "played": "Qh4",
+   "it_was_a_blunder": false,
+   "winning_chance": 51
+  },
+  {
+   "level": 1000,
+   "fen": "2k5/Qp6/2p2npr/6rp/4q3/7P/PP2BPP1/R4RK1 w - - 0 25",
+   "chance_here": 33.9,
+   "chance_above": 28.7,
+   "right": [
+    "g3",
+    "Qa8+"
+   ],
+   "line": "25. g3 Qxe2 26. Rfe1 Qd3 27. Rad1 Rxg3+",
+   "played": "Bf3",
+   "it_was_a_blunder": true,
+   "winning_chance": 52
+  },
+  {
+   "level": 1000,
+   "fen": "r3r3/1kp2pp1/4p2p/Qp1qN3/3Pn3/4P1P1/P4PP1/R4RK1 w - - 0 23",
+   "chance_here": 34.0,
+   "chance_above": 28.9,
+   "right": [
+    "Qe1",
+    "Qb4"
+   ],
+   "line": "23. Qe1 Rxa2 24. Qb4 Rxa1 25. Rxa1 f6",
+   "played": "Qe1",
+   "it_was_a_blunder": false,
+   "winning_chance": 54
+  },
+  {
+   "level": 1000,
+   "fen": "2kr1r2/pp2n1p1/2pp1q1p/1Q1Bp3/4P3/2P5/PPP2PPP/2KR3R w - - 0 15",
+   "chance_here": 34.2,
+   "chance_above": 29.1,
+   "right": [
+    "Qc4"
+   ],
+   "line": "15. Qc4 Kd7 16. Qa4 Qxf2 17. Bc4 Nc8",
+   "played": "Bxc6",
+   "it_was_a_blunder": true,
+   "winning_chance": 44
+  },
+  {
+   "level": 1000,
+   "fen": "6r1/ppk1bR2/3p3p/1Q6/8/7P/PP1P2K1/R1Bq4 w - - 0 28",
+   "chance_here": 37.1,
+   "chance_above": 32.0,
+   "right": [
+    "Kf2"
+   ],
+   "line": "28. Kf2 Kb8 29. b4 a6 30. Qc4 Re8",
+   "played": "Kf2",
+   "it_was_a_blunder": false,
+   "winning_chance": 68
+  },
+  {
+   "level": 1000,
+   "fen": "r1b1R3/pp3pk1/2p3p1/8/6P1/2P2P1Q/PP1q3P/6K1 b - - 0 25",
+   "chance_here": 42.2,
+   "chance_above": 37.1,
+   "right": [
+    "Qc1+",
+    "Qd1+"
+   ],
+   "line": "25... Qc1+ 26. Kg2 Qd2+ 27. Kg3 Qd6+ 28. Kg2",
+   "played": "Kf6",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 1000,
+   "fen": "r1bqk2r/pppp1ppp/8/n3P3/1bBPn3/2N2N2/PP3PPP/R1BQ1RK1 b kq - 0 9",
+   "chance_here": 42.5,
+   "chance_above": 37.5,
+   "right": [
+    "Nxc3"
+   ],
+   "line": "9... Nxc3 10. bxc3 Nxc4 11. cxb4 d5 12. exd6",
+   "played": "Nxc4",
+   "it_was_a_blunder": false,
+   "winning_chance": 43
+  },
+  {
+   "level": 1000,
+   "fen": "r1bq1b1r/ppp1k1p1/5n1p/4p1BQ/8/2N5/PP3PPP/R3K2R w KQ - 0 13",
+   "chance_here": 39.1,
+   "chance_above": 34.1,
+   "right": [
+    "Bxf6+"
+   ],
+   "line": "13. Bxf6+ gxf6 14. Rd1 Be6 15. Rxd8 Rxd8",
+   "played": "O-O",
+   "it_was_a_blunder": true,
+   "winning_chance": 68
+  },
+  {
+   "level": 1200,
+   "fen": "R7/8/8/2p5/8/Pk5r/8/1K6 w - - 0 50",
+   "chance_here": 42.4,
+   "chance_above": 35.4,
+   "right": [
+    "Rb8+",
+    "Kc1"
+   ],
+   "line": "50. Rb8+ Kc3 51. a4 Rh1+ 52. Ka2 Rh2+",
+   "played": "Rb8+",
+   "it_was_a_blunder": false,
+   "winning_chance": 50
+  },
+  {
+   "level": 1200,
+   "fen": "3k4/5P1R/1p1K4/1P1P2b1/8/8/4r3/8 b - - 0 38",
+   "chance_here": 34.4,
+   "chance_above": 28.9,
+   "right": [
+    "Be7+",
+    "Bf4+"
+   ],
+   "line": "38... Be7+ 39. Kc6 Rc2+ 40. Kxb6 Rf2 41. Ka6",
+   "played": "Rf2",
+   "it_was_a_blunder": true,
+   "winning_chance": 49
+  },
+  {
+   "level": 1200,
+   "fen": "r4r1k/3Q1P2/7p/2p3q1/1p2b3/8/P4RPP/4R1K1 w - - 0 32",
+   "chance_here": 30.6,
+   "chance_above": 25.2,
+   "right": [
+    "Rxe4"
+   ],
+   "line": "32. Rxe4 Rad8 33. Qe6 Rd1+ 34. Rf1 Rxf1+",
+   "played": "Rxe4",
+   "it_was_a_blunder": false,
+   "winning_chance": 62
+  },
+  {
+   "level": 1200,
+   "fen": "7r/5pk1/p2R3p/6P1/8/4P1QP/q3b1P1/6K1 b - - 0 39",
+   "chance_here": 19.0,
+   "chance_above": 13.7,
+   "right": [
+    "Qa1+",
+    "Qb2"
+   ],
+   "line": "39... Qa1+ 40. Kh2 Re8 41. Rd4 Bh5 42. gxh6+",
+   "played": "Kh7",
+   "it_was_a_blunder": true,
+   "winning_chance": 53
+  },
+  {
+   "level": 1200,
+   "fen": "8/8/5N2/8/7p/4k1p1/8/3K4 w - - 0 53",
+   "chance_here": 36.3,
+   "chance_above": 31.1,
+   "right": [
+    "Ke1"
+   ],
+   "line": "53. Ke1 Kf3 54. Kf1 h3 55. Kg1 g2",
+   "played": "Ng4+",
+   "it_was_a_blunder": true,
+   "winning_chance": 46
+  },
+  {
+   "level": 1200,
+   "fen": "r1b2rk1/ppp2p2/5Qp1/1P6/P7/5R2/2n4P/6K1 w - - 0 28",
+   "chance_here": 24.2,
+   "chance_above": 19.2,
+   "right": [
+    "Rf4"
+   ],
+   "line": "28. Rf4 Ne1 29. Rh4 Nf3+ 30. Qxf3 Bf5",
+   "played": "Rf4",
+   "it_was_a_blunder": false,
+   "winning_chance": 65
+  },
+  {
+   "level": 1200,
+   "fen": "r1bqk2r/3p1pp1/1Bp4p/1p2b3/4n3/1B6/PP3PPP/RN1QR1K1 b kq - 0 15",
+   "chance_here": 44.1,
+   "chance_above": 39.2,
+   "right": [
+    "Qxb6"
+   ],
+   "line": "15... Qxb6 16. Rxe4 f6 17. Nc3 Kd8 18. Qg4",
+   "played": "Qxb6",
+   "it_was_a_blunder": false,
+   "winning_chance": 53
+  },
+  {
+   "level": 1200,
+   "fen": "B4k1r/2p2ppp/5n2/8/5P2/pP1K2Pb/Pq1PQ2P/3R3R b - - 0 23",
+   "chance_here": 33.7,
+   "chance_above": 28.9,
+   "right": [
+    "Qxa2",
+    "Bf5+"
+   ],
+   "line": "23... Qxa2 24. Qe3 Qxb3+ 25. Ke2 Qb5+ 26. d3",
+   "played": "Bf5+",
+   "it_was_a_blunder": false,
+   "winning_chance": 56
+  },
+  {
+   "level": 1200,
+   "fen": "rnb2rk1/pp3pp1/2p1p2p/7N/1bBqn3/2N5/PBPP2PP/R2QK2R w KQ - 0 11",
+   "chance_here": 52.2,
+   "chance_above": 47.4,
+   "right": [
+    "Nxe4"
+   ],
+   "line": "11. Nxe4 Qxe4+ 12. Be2 Rd8 13. Bxg7 Qxg2",
+   "played": "Nxe4",
+   "it_was_a_blunder": false,
+   "winning_chance": 37
+  },
+  {
+   "level": 1200,
+   "fen": "r3k1nr/ppp3pp/2n2p2/1Nb5/4P1b1/1P1P2P1/PB3PBP/RN2R1K1 b kq - 0 14",
+   "chance_here": 44.3,
+   "chance_above": 39.6,
+   "right": [
+    "O-O-O",
+    "Bb6"
+   ],
+   "line": "14... O-O-O 15. h3 Bh5 16. Rc1 Bb6 17. d4",
+   "played": "O-O-O",
+   "it_was_a_blunder": false,
+   "winning_chance": 42
+  },
+  {
+   "level": 1200,
+   "fen": "r5k1/p3Rq1p/1p4p1/3b4/3Q4/8/PP3PnP/4R1K1 b - - 0 28",
+   "chance_here": 35.3,
+   "chance_above": 30.6,
+   "right": [
+    "Nxe1"
+   ],
+   "line": "28... Nxe1 29. Rxf7 Bxf7 30. Qd1 Re8 31. h3",
+   "played": "Qf8",
+   "it_was_a_blunder": true,
+   "winning_chance": 58
+  },
+  {
+   "level": 1200,
+   "fen": "rn2r1k1/pppq1pbp/5np1/4p2b/4P2B/2PB1N1P/PP3PP1/RN1QK2R w KQ - 0 12",
+   "chance_here": 29.8,
+   "chance_above": 25.2,
+   "right": [
+    "g4"
+   ],
+   "line": "12. g4 g5 13. Bxg5 Bg6 14. Qe2 Nd5",
+   "played": "Be2",
+   "it_was_a_blunder": true,
+   "winning_chance": 66
+  },
+  {
+   "level": 1200,
+   "fen": "8/5p2/p4r2/6kp/1R4pN/8/P5KP/8 w - - 0 43",
+   "chance_here": 37.7,
+   "chance_above": 33.1,
+   "right": [
+    "Kg3"
+   ],
+   "line": "43. Kg3 Rc6 44. Rb3 f5 45. Nf3+ gxf3",
+   "played": "Kg3",
+   "it_was_a_blunder": false,
+   "winning_chance": 50
+  },
+  {
+   "level": 1200,
+   "fen": "r1b1k2r/ppp2Npp/2n2q2/2bnp3/2B5/3P4/PPP2PPP/RNBQK2R w KQkq - 0 8",
+   "chance_here": 30.5,
+   "chance_above": 26.0,
+   "right": [
+    "Qf3"
+   ],
+   "line": "8. Qf3 Ndb4 9. Nxh8 Qxf3 10. gxf3 Nxc2+",
+   "played": "Bxd5",
+   "it_was_a_blunder": true,
+   "winning_chance": 58
+  },
+  {
+   "level": 1200,
+   "fen": "r2qr1k1/p1pb1ppp/1p3n2/3Pb1N1/2B1p3/2Q5/PPPP1PPP/RNB1K2R w KQ - 0 13",
+   "chance_here": 44.6,
+   "chance_above": 40.1,
+   "right": [
+    "Qb3"
+   ],
+   "line": "13. Qb3 b5 14. Be2 h6 15. Nh3 Rb8",
+   "played": "Qb3",
+   "it_was_a_blunder": false,
+   "winning_chance": 58
+  },
+  {
+   "level": 1200,
+   "fen": "r2qk2r/1ppbn1pp/1b6/Pp2np2/3Pp3/2Q1P1P1/3N1PBP/RNB2RK1 b kq - 0 16",
+   "chance_here": 47.6,
+   "chance_above": 43.1,
+   "right": [
+    "Nd5",
+    "b4"
+   ],
+   "line": "16... Nd5 17. Qb3 Nc4 18. Nxc4 bxc4 19. Qxc4",
+   "played": "Nd5",
+   "it_was_a_blunder": false,
+   "winning_chance": 49
+  },
+  {
+   "level": 1200,
+   "fen": "r2q1rk1/pp4pp/8/3pPb2/4n1P1/PBP2Q2/7P/R1B2RK1 b - - 0 17",
+   "chance_here": 31.0,
+   "chance_above": 26.5,
+   "right": [
+    "Qb6+",
+    "Be6"
+   ],
+   "line": "17... Qb6+ 18. Qe3 Qxb3 19. gxf5 Rae8 20. e6",
+   "played": "Bg6",
+   "it_was_a_blunder": false,
+   "winning_chance": 59
+  },
+  {
+   "level": 1200,
+   "fen": "r4rk1/1p3pp1/3p1n1B/p3n3/P2q4/6QP/1P3PPN/R4RK1 b - - 0 19",
+   "chance_here": 43.3,
+   "chance_above": 38.8,
+   "right": [
+    "Ng6",
+    "Ne8"
+   ],
+   "line": "19... Ng6 20. Bc1 Rfc8 21. Nf3 Qb4 22. Be3",
+   "played": "Ng6",
+   "it_was_a_blunder": false,
+   "winning_chance": 48
+  },
+  {
+   "level": 1200,
+   "fen": "r3kb1r/ppp2ppp/4B3/4N1q1/3n4/3PP2P/PPP3P1/RN1Q1RK1 b kq - 0 11",
+   "chance_here": 42.8,
+   "chance_above": 38.4,
+   "right": [
+    "Qxe3+"
+   ],
+   "line": "11... Qxe3+ 12. Kh1 Qxe5 13. Bg4 Kd8 14. Re1",
+   "played": "Qxe5",
+   "it_was_a_blunder": true,
+   "winning_chance": 45
+  },
+  {
+   "level": 1200,
+   "fen": "r2qk2r/ppp1bp2/2p3p1/4R1Bp/4Q1b1/2NP4/PPP2PPP/R5K1 b kq - 0 12",
+   "chance_here": 46.3,
+   "chance_above": 41.8,
+   "right": [
+    "Be6"
+   ],
+   "line": "12... Be6 13. Bxe7 Qxe7 14. Qd4 O-O 15. Qe3",
+   "played": "Be6",
+   "it_was_a_blunder": false,
+   "winning_chance": 38
+  },
+  {
+   "level": 1400,
+   "fen": "rn1q1r1k/pp3Pp1/3b2b1/3P3p/3P1B2/2N5/PPP3KP/R2QR3 w - - 0 23",
+   "chance_here": 35.2,
+   "chance_above": 30.4,
+   "right": [
+    "Bxd6"
+   ],
+   "line": "23. Bxd6 Rxf7 24. Re6 Qg5+ 25. Kh1 Nd7",
+   "played": "Qd2",
+   "it_was_a_blunder": true,
+   "winning_chance": 64
+  },
+  {
+   "level": 1400,
+   "fen": "r4rk1/ppp2ppp/2n2q2/8/1P2p1n1/PQ2P1P1/1P2KPBP/RNBR4 w - - 0 13",
+   "chance_here": 32.6,
+   "chance_above": 28.0,
+   "right": [
+    "Rf1"
+   ],
+   "line": "13. Rf1 Nxh2 14. Bd2 Qf5 15. Bc3 Rad8",
+   "played": "f4",
+   "it_was_a_blunder": true,
+   "winning_chance": 62
+  },
+  {
+   "level": 1400,
+   "fen": "5rk1/1Q5b/p2b2p1/3Pq3/8/1PP1P2P/P4PP1/R4RK1 w - - 0 28",
+   "chance_here": 32.5,
+   "chance_above": 28.0,
+   "right": [
+    "g3",
+    "f4"
+   ],
+   "line": "28. g3 g5 29. Qxa6 Bf5 30. Qe2 Qh8",
+   "played": "g3",
+   "it_was_a_blunder": false,
+   "winning_chance": 61
+  },
+  {
+   "level": 1400,
+   "fen": "3B2kr/pp3pp1/7p/4Q3/1q6/4KP2/P6P/6R1 b - - 0 29",
+   "chance_here": 32.2,
+   "chance_above": 27.8,
+   "right": [
+    "Qa3+"
+   ],
+   "line": "29... Qa3+ 30. Kf4 Qa4+ 31. Kg3 Qd7 32. Ba5",
+   "played": "Qa3+",
+   "it_was_a_blunder": false,
+   "winning_chance": 30
+  },
+  {
+   "level": 1400,
+   "fen": "6rr/p1pk4/Qp5p/4P3/4p3/2K5/2P2q2/1R1R4 b - - 0 35",
+   "chance_here": 30.4,
+   "chance_above": 26.1,
+   "right": [
+    "Ke7",
+    "Kc6"
+   ],
+   "line": "35... Ke7 36. Qa3+ Qc5+ 37. Qxc5+ bxc5 38. Rd5",
+   "played": "Ke6",
+   "it_was_a_blunder": true,
+   "winning_chance": 62
+  },
+  {
+   "level": 1400,
+   "fen": "r1bq1rk1/ppp2pp1/3p3p/3N4/2B1P3/5Q2/PbP2PPP/R3K2R w KQ - 0 12",
+   "chance_here": 38.3,
+   "chance_above": 34.0,
+   "right": [
+    "Rb1",
+    "Rd1"
+   ],
+   "line": "12. Rb1 Bd4 13. O-O c6 14. Ne3 Bc5",
+   "played": "Rb1",
+   "it_was_a_blunder": false,
+   "winning_chance": 34
+  },
+  {
+   "level": 1400,
+   "fen": "8/6pk/2PR4/5p1p/2r5/4K2P/6P1/8 b - - 0 42",
+   "chance_here": 30.8,
+   "chance_above": 26.5,
+   "right": [
+    "g5"
+   ],
+   "line": "42... g5 43. Kd3 Rc1 44. Kd4 Rc2 45. Ke5",
+   "played": "Kg8",
+   "it_was_a_blunder": true,
+   "winning_chance": 46
+  },
+  {
+   "level": 1400,
+   "fen": "2r2rk1/p3nppp/3n4/4bP2/1KB2p2/P2P3P/1P1P4/RNB3NR b - - 0 22",
+   "chance_here": 29.5,
+   "chance_above": 25.3,
+   "right": [
+    "Rb8+"
+   ],
+   "line": "22... Rb8+ 23. Ka4 Bxb2 24. Bxb2 Rxb2 25. Nf3",
+   "played": "Rb8+",
+   "it_was_a_blunder": false,
+   "winning_chance": 63
+  },
+  {
+   "level": 1400,
+   "fen": "8/7p/8/1p2n3/4p1k1/1P2K1P1/P2B4/8 b - - 0 40",
+   "chance_here": 41.6,
+   "chance_above": 37.4,
+   "right": [
+    "Kf5",
+    "Nf3"
+   ],
+   "line": "40... Kf5 41. Bc3 Nc6 42. a4 b4 43. Bd4",
+   "played": "Kxg3",
+   "it_was_a_blunder": true,
+   "winning_chance": 47
+  },
+  {
+   "level": 1400,
+   "fen": "1r4k1/pq1nQ2p/4p1pB/P2p4/1P1Pp1P1/5r1P/5P2/1R2K2R b K - 0 24",
+   "chance_here": 34.9,
+   "chance_above": 30.8,
+   "right": [
+    "Rf7"
+   ],
+   "line": "24... Rf7 25. Qd6 Qb5 26. Rc1 Re8 27. Be3",
+   "played": "Rf7",
+   "it_was_a_blunder": false,
+   "winning_chance": 62
+  },
+  {
+   "level": 1400,
+   "fen": "r1bk1bnr/ppp1q2p/6p1/3B1n1Q/4p3/8/PPPPNPPP/RNB1K2R w KQ - 0 11",
+   "chance_here": 40.5,
+   "chance_above": 36.3,
+   "right": [
+    "Qh3"
+   ],
+   "line": "11. Qh3 Nf6 12. Bb3 Bg7 13. d3 Nd6",
+   "played": "Qg4",
+   "it_was_a_blunder": true,
+   "winning_chance": 42
+  },
+  {
+   "level": 1400,
+   "fen": "r2qk2r/1p2bppp/p1n2n2/5bB1/2BP4/2N2N2/P1P2PPP/R2QR1K1 b kq - 0 12",
+   "chance_here": 46.3,
+   "chance_above": 42.1,
+   "right": [
+    "O-O"
+   ],
+   "line": "12... O-O 13. Bb3 Rc8 14. Bxf6 Bxf6 15. Nd5",
+   "played": "O-O",
+   "it_was_a_blunder": false,
+   "winning_chance": 39
+  },
+  {
+   "level": 1400,
+   "fen": "r2qk2r/pb1p1p1p/p1p2b2/8/4P3/2N2PQ1/PPP1NKPP/R1B4R b kq - 0 12",
+   "chance_here": 43.1,
+   "chance_above": 39.0,
+   "right": [
+    "Bh4"
+   ],
+   "line": "12... Bh4 13. Be3 h5 14. Bd4 Bxg3+ 15. hxg3",
+   "played": "Qe7",
+   "it_was_a_blunder": true,
+   "winning_chance": 39
+  },
+  {
+   "level": 1400,
+   "fen": "r2qk2r/pp1nnppp/4p3/bN1pP3/1P1P4/P2Q1N2/5PPP/R1B2RK1 b kq - 0 13",
+   "chance_here": 37.4,
+   "chance_above": 33.2,
+   "right": [
+    "Bc7"
+   ],
+   "line": "13... Bc7 14. Bg5 Nb6 15. Rfc1 Bb8 16. a4",
+   "played": "Bc7",
+   "it_was_a_blunder": false,
+   "winning_chance": 42
+  },
+  {
+   "level": 1400,
+   "fen": "r1b1r1k1/pp3ppp/2n5/2b1N3/5q2/2B5/PPP1BPPP/R2QK2R w KQ - 0 14",
+   "chance_here": 37.7,
+   "chance_above": 33.6,
+   "right": [
+    "Nd3"
+   ],
+   "line": "14. Nd3 Qg5 15. O-O Bd4 16. Bxd4 Nxd4",
+   "played": "Nxc6",
+   "it_was_a_blunder": true,
+   "winning_chance": 54
+  },
+  {
+   "level": 1400,
+   "fen": "r1b1k2r/ppp2ppp/1qnp1n2/2b3R1/8/2N1PN2/PPPB1P1P/1R1QKB2 b kq - 0 11",
+   "chance_here": 43.9,
+   "chance_above": 39.8,
+   "right": [
+    "h6",
+    "a5"
+   ],
+   "line": "11... h6 12. Rxg7 a5 13. Na4 Qa7 14. Bc4",
+   "played": "Rg8",
+   "it_was_a_blunder": true,
+   "winning_chance": 45
+  },
+  {
+   "level": 1400,
+   "fen": "r3k3/1p3pp1/p1n1p2r/q2p4/1b5P/PQNbP3/1P1KNPB1/R6R b q - 0 15",
+   "chance_here": 31.5,
+   "chance_above": 27.4,
+   "right": [
+    "Bxc3+",
+    "Bc4"
+   ],
+   "line": "15... Bxc3+ 16. bxc3 Qb5 17. Qxb5 Bxb5 18. Nd4",
+   "played": "Bc4",
+   "it_was_a_blunder": false,
+   "winning_chance": 72
+  },
+  {
+   "level": 1400,
+   "fen": "r3kb1r/p4ppp/2p2n2/4p3/B1pqP3/5Q2/PP1B2PP/2KR3R b kq - 0 14",
+   "chance_here": 39.1,
+   "chance_above": 35.1,
+   "right": [
+    "Qb6",
+    "Qd7"
+   ],
+   "line": "14... Qb6 15. Qc3 Be7 16. Qxc4 O-O 17. Bc3",
+   "played": "Rc8",
+   "it_was_a_blunder": true,
+   "winning_chance": 52
+  },
+  {
+   "level": 1400,
+   "fen": "2k1q2r/ppp3pp/5b2/3Np3/3n4/4R3/PPPQ2PP/4R1K1 b - - 0 24",
+   "chance_here": 45.2,
+   "chance_above": 41.2,
+   "right": [
+    "Qd8"
+   ],
+   "line": "24... Qd8 25. Rxe5 Bxe5 26. Rxe5 Nc6 27. Re4",
+   "played": "Nf5",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 1400,
+   "fen": "r1bqk2r/ppp2ppn/3p2np/1P2p3/P1B1P3/1QPPPN1P/3N2P1/R4RK1 b kq - 0 14",
+   "chance_here": 38.0,
+   "chance_above": 34.0,
+   "right": [
+    "O-O"
+   ],
+   "line": "14... O-O 15. a5 Nf6 16. d4 Bd7 17. Bd3",
+   "played": "O-O",
+   "it_was_a_blunder": false,
+   "winning_chance": 48
+  },
+  {
+   "level": 1600,
+   "fen": "r1b2r2/p3n1p1/2q1ppk1/P2pP1N1/2p3Q1/8/1PP2PPP/R4RK1 w - - 0 20",
+   "chance_here": 34.7,
+   "chance_above": 28.2,
+   "right": [
+    "Nxe6+"
+   ],
+   "line": "20. Nxe6+ Kf7 21. Qxg7+ Kxe6 22. Rfe1 Kd7",
+   "played": "Ne4+",
+   "it_was_a_blunder": true,
+   "winning_chance": 76
+  },
+  {
+   "level": 1600,
+   "fen": "4R1rk/K4Q1p/p2p4/5R2/1q3p1P/2r5/2P5/8 b - - 0 49",
+   "chance_here": 32.1,
+   "chance_above": 26.1,
+   "right": [
+    "Rc7+",
+    "Qd4+"
+   ],
+   "line": "49... Rc7+ 50. Qxc7 Rxe8 51. c4 Qe1 52. Qxd6",
+   "played": "Qc5+",
+   "it_was_a_blunder": true,
+   "winning_chance": 61
+  },
+  {
+   "level": 1600,
+   "fen": "r6r/ppp5/8/2k5/2P5/BP2R2p/P5PK/R2q4 b - - 0 31",
+   "chance_here": 21.0,
+   "chance_above": 15.4,
+   "right": [
+    "Kd4"
+   ],
+   "line": "31... Kd4 32. Bc5+ Kxc5 33. Rxd1 hxg2+ 34. Kxg2",
+   "played": "Kc6",
+   "it_was_a_blunder": true,
+   "winning_chance": 60
+  },
+  {
+   "level": 1600,
+   "fen": "6rk/pp3rpp/8/6q1/1P1B3n/P3R2P/Q4PP1/2R3K1 w - - 0 33",
+   "chance_here": 33.5,
+   "chance_above": 28.4,
+   "right": [
+    "g3"
+   ],
+   "line": "33. g3 Qg6 34. Bxa7 Nf3+ 35. Kg2 Rgf8",
+   "played": "g3",
+   "it_was_a_blunder": false,
+   "winning_chance": 66
+  },
+  {
+   "level": 1600,
+   "fen": "r6r/3kpp1p/7n/5p2/1pNq4/PK1P1P2/8/R1Q1R3 b - - 0 27",
+   "chance_here": 29.3,
+   "chance_above": 24.2,
+   "right": [
+    "Rhb8",
+    "f6"
+   ],
+   "line": "27... Rhb8 28. a4 Ke8 29. Qd2 f4 30. Rac1",
+   "played": "Rhb8",
+   "it_was_a_blunder": false,
+   "winning_chance": 64
+  },
+  {
+   "level": 1600,
+   "fen": "2Q5/4b1k1/5n1q/1B6/P3P1P1/5P2/1P1r4/R3RK2 w - - 0 36",
+   "chance_here": 34.6,
+   "chance_above": 29.5,
+   "right": [
+    "Re2"
+   ],
+   "line": "36. Re2 Qh1+ 37. Kf2 Rxe2+ 38. Kxe2 Qxa1",
+   "played": "Re2",
+   "it_was_a_blunder": false,
+   "winning_chance": 66
+  },
+  {
+   "level": 1600,
+   "fen": "r4r2/ppp2k1p/6P1/n4p2/4bP2/2P5/PP3B1R/2K3R1 b - - 0 27",
+   "chance_here": 28.8,
+   "chance_above": 23.8,
+   "right": [
+    "hxg6"
+   ],
+   "line": "27... hxg6 28. Rh7+ Kg8 29. Rh6 Rf6 30. Bd4",
+   "played": "hxg6",
+   "it_was_a_blunder": false,
+   "winning_chance": 67
+  },
+  {
+   "level": 1600,
+   "fen": "5rk1/3Q2b1/1p2rp1p/6pN/p7/2P2PBP/P5PK/5q2 b - - 0 40",
+   "chance_here": 37.5,
+   "chance_above": 32.5,
+   "right": [
+    "Rf7"
+   ],
+   "line": "40... Rf7 41. Qxe6 Qd3 42. Bd6 Qb5 43. Bg3",
+   "played": "Rf7",
+   "it_was_a_blunder": false,
+   "winning_chance": 59
+  },
+  {
+   "level": 1600,
+   "fen": "8/8/6P1/4PP2/3k4/5K2/8/6r1 w - - 0 50",
+   "chance_here": 26.7,
+   "chance_above": 21.7,
+   "right": [
+    "e6"
+   ],
+   "line": "50. e6 Rf1+ 51. Ke2 Rxf5 52. g7 Re5+",
+   "played": "e6",
+   "it_was_a_blunder": false,
+   "winning_chance": 76
+  },
+  {
+   "level": 1600,
+   "fen": "8/ppk5/3p4/6r1/2P1Q2p/1P3Pq1/P5P1/3R2K1 w - - 0 35",
+   "chance_here": 34.1,
+   "chance_above": 29.2,
+   "right": [
+    "f4"
+   ],
+   "line": "35. f4 Rg6 36. Rd3 Qg4 37. Kh2 a5",
+   "played": "Qe7+",
+   "it_was_a_blunder": false,
+   "winning_chance": 67
+  },
+  {
+   "level": 1600,
+   "fen": "8/8/4K3/pp1pP3/3k4/8/PP6/8 b - - 0 37",
+   "chance_here": 31.1,
+   "chance_above": 26.2,
+   "right": [
+    "Kc5",
+    "Kc4"
+   ],
+   "line": "37... Kc5 38. Kf5 d4 39. Ke4 d3 40. Kxd3",
+   "played": "Ke4",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 1600,
+   "fen": "r1bq1rk1/pp3ppp/2n1p3/3pP1N1/3P1B2/8/P1Q2PPP/R4RK1 b - - 0 14",
+   "chance_here": 30.5,
+   "chance_above": 25.8,
+   "right": [
+    "g6"
+   ],
+   "line": "14... g6 15. Nf3 f6 16. Bh6 Rf7 17. exf6",
+   "played": "g6",
+   "it_was_a_blunder": false,
+   "winning_chance": 37
+  },
+  {
+   "level": 1600,
+   "fen": "r1b2rk1/pp3p2/2q1pNpp/8/1n1p1PP1/1P2n2B/P1PQ1R1P/1R4K1 b - - 0 23",
+   "chance_here": 27.8,
+   "chance_above": 23.1,
+   "right": [
+    "Kg7"
+   ],
+   "line": "23... Kg7 24. Qxb4 Qb6 25. Qa3 a5 26. Ne4",
+   "played": "Kg7",
+   "it_was_a_blunder": false,
+   "winning_chance": 69
+  },
+  {
+   "level": 1600,
+   "fen": "4Q3/1b3ppk/p1p2nrp/8/q2PB3/6PP/5P2/B1R3K1 w - - 0 34",
+   "chance_here": 30.4,
+   "chance_above": 25.8,
+   "right": [
+    "Bxg6+"
+   ],
+   "line": "34. Bxg6+ Kxg6 35. Qe7 Qb3 36. d5 c5",
+   "played": "Qxf7",
+   "it_was_a_blunder": true,
+   "winning_chance": 67
+  },
+  {
+   "level": 1600,
+   "fen": "r1q1k2r/pbpp3p/1p2p1p1/1N2bnB1/8/3B4/PPP2PPP/R2Q1RK1 w kq - 0 14",
+   "chance_here": 41.6,
+   "chance_above": 36.9,
+   "right": [
+    "Re1",
+    "Bxf5"
+   ],
+   "line": "14. Re1 Bg7 15. Bxf5 gxf5 16. Qh5+ Kf8",
+   "played": "Re1",
+   "it_was_a_blunder": false,
+   "winning_chance": 64
+  },
+  {
+   "level": 1600,
+   "fen": "8/8/6pp/2pk1p2/8/4PPP1/4K2P/8 w - - 0 40",
+   "chance_here": 32.1,
+   "chance_above": 27.5,
+   "right": [
+    "Kd3"
+   ],
+   "line": "40. Kd3 g5 41. Kc3 g4 42. f4 Ke4",
+   "played": "Kd3",
+   "it_was_a_blunder": false,
+   "winning_chance": 49
+  },
+  {
+   "level": 1600,
+   "fen": "2n1r3/r6q/1p1B2kb/8/2P5/Q1NP2P1/P5K1/R6R w - - 0 32",
+   "chance_here": 35.2,
+   "chance_above": 30.7,
+   "right": [
+    "Qb2",
+    "Qb4"
+   ],
+   "line": "32. Qb2 Nxd6 33. Nd5 Qg7 34. Qxb6 Rd7",
+   "played": "Qb4",
+   "it_was_a_blunder": false,
+   "winning_chance": 68
+  },
+  {
+   "level": 1600,
+   "fen": "5r2/6pk/4p2p/p6q/PnQPP3/8/3B2Pb/R4R1K w - - 0 35",
+   "chance_here": 33.5,
+   "chance_above": 29.0,
+   "right": [
+    "Rxf8"
+   ],
+   "line": "35. Rxf8 Bd6+ 36. Kg1 Qh2+ 37. Kf1 Qh1+",
+   "played": "Qxe6",
+   "it_was_a_blunder": false,
+   "winning_chance": 73
+  },
+  {
+   "level": 1600,
+   "fen": "2Q5/6pp/2p2p2/P5k1/1P6/5qP1/1r3P1P/4R1K1 w - - 0 39",
+   "chance_here": 27.8,
+   "chance_above": 23.3,
+   "right": [
+    "Rf1"
+   ],
+   "line": "39. Rf1 Kh6 40. Qh3+ Kg6 41. Qh4 Qe2",
+   "played": "h4+",
+   "it_was_a_blunder": true,
+   "winning_chance": 67
+  },
+  {
+   "level": 1600,
+   "fen": "2kr1b1r/pppbq1pp/B7/4pQ2/8/8/PPP2PPP/RN2R1K1 w - - 0 15",
+   "chance_here": 36.7,
+   "chance_above": 32.2,
+   "right": [
+    "Qe4",
+    "Qf3"
+   ],
+   "line": "15. Qe4 Qb4 16. Bd3 Qxb2 17. Nd2 Qd4",
+   "played": "Qf3",
+   "it_was_a_blunder": false,
+   "winning_chance": 41
+  },
+  {
+   "level": 1800,
+   "fen": "r5k1/p6p/2ppN1p1/3qb3/N5P1/1P6/P4QK1/R6R w - - 0 29",
+   "chance_here": 32.2,
+   "chance_above": 26.1,
+   "right": [
+    "Qf3",
+    "Kh3"
+   ],
+   "line": "29. Qf3 Qd2+ 30. Qf2 Qd5+ 31. Kh3 Qd3+",
+   "played": "Kg1",
+   "it_was_a_blunder": true,
+   "winning_chance": 68
+  },
+  {
+   "level": 1800,
+   "fen": "4q1k1/2p3p1/2bn3p/Q3r3/8/2PBBP2/6PP/R3N1K1 w - - 0 25",
+   "chance_here": 45.1,
+   "chance_above": 39.1,
+   "right": [
+    "Qxc7",
+    "Qa2+"
+   ],
+   "line": "25. Qxc7 Rxe3 26. Kf2 Re6 27. Ra7 Qf8",
+   "played": "Qa7",
+   "it_was_a_blunder": false,
+   "winning_chance": 78
+  },
+  {
+   "level": 1800,
+   "fen": "2k5/4rp2/NQP2np1/3p3p/8/5PP1/5PK1/4q3 b - - 0 35",
+   "chance_here": 36.6,
+   "chance_above": 30.7,
+   "right": [
+    "Qe5"
+   ],
+   "line": "35... Qe5 36. Nc5 Ne8 37. Qa6+ Kc7 38. Nb3",
+   "played": "Nd7",
+   "it_was_a_blunder": true,
+   "winning_chance": 69
+  },
+  {
+   "level": 1800,
+   "fen": "8/8/7p/1Np5/P2n1p2/3k4/5PK1/8 b - - 0 45",
+   "chance_here": 20.0,
+   "chance_above": 14.1,
+   "right": [
+    "h5",
+    "f3+"
+   ],
+   "line": "45... h5 46. Nc7 f3+ 47. Kg3 Ke2 48. a5",
+   "played": "Ke4",
+   "it_was_a_blunder": false,
+   "winning_chance": 80
+  },
+  {
+   "level": 1800,
+   "fen": "8/p7/2p4R/2p2k1P/2P5/P4P2/r3r3/2K3R1 w - - 0 45",
+   "chance_here": 26.8,
+   "chance_above": 21.1,
+   "right": [
+    "Kb1"
+   ],
+   "line": "45. Kb1 Reb2+ 46. Kc1 Rh2 47. Kb1 Rab2+",
+   "played": "Kd1",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 1800,
+   "fen": "3n4/p5pk/3B2rp/4Pp2/P2QpP2/7P/2q3PK/5R2 w - - 0 30",
+   "chance_here": 40.8,
+   "chance_above": 35.0,
+   "right": [
+    "Rf2",
+    "Qf2"
+   ],
+   "line": "30. Rf2 Qb3 31. Bc5 Qg3+ 32. Kg1 Ne6",
+   "played": "Rf2",
+   "it_was_a_blunder": false,
+   "winning_chance": 42
+  },
+  {
+   "level": 1800,
+   "fen": "r1b1qk1r/2p1b1p1/p3nnQp/3NN3/1p6/8/PPP2PPP/R1B1R1K1 w - - 0 17",
+   "chance_here": 34.6,
+   "chance_above": 28.9,
+   "right": [
+    "Qxe8+"
+   ],
+   "line": "17. Qxe8+ Kxe8 18. Nxe7 Nd4 19. N5g6 Nxc2",
+   "played": "Nxc7",
+   "it_was_a_blunder": true,
+   "winning_chance": 69
+  },
+  {
+   "level": 1800,
+   "fen": "8/7k/4p1pp/p2p4/P4PP1/1PK5/8/8 b - - 0 37",
+   "chance_here": 24.9,
+   "chance_above": 19.2,
+   "right": [
+    "h5"
+   ],
+   "line": "37... h5 38. gxh5 gxh5 39. b4 axb4+ 40. Kxb4",
+   "played": "Kg7",
+   "it_was_a_blunder": false,
+   "winning_chance": 76
+  },
+  {
+   "level": 1800,
+   "fen": "8/1p6/4Kp2/1kP4p/4P2P/8/8/8 b - - 0 39",
+   "chance_here": 29.7,
+   "chance_above": 24.1,
+   "right": [
+    "Kxc5"
+   ],
+   "line": "39... Kxc5 40. Kxf6 b5 41. e5 b4 42. e6",
+   "played": "Kxc5",
+   "it_was_a_blunder": false,
+   "winning_chance": 48
+  },
+  {
+   "level": 1800,
+   "fen": "6k1/4Rp2/p2p1npQ/2rP2N1/5q2/P5PP/2b2P1K/2R5 b - - 0 26",
+   "chance_here": 40.4,
+   "chance_above": 34.9,
+   "right": [
+    "Qxf2+"
+   ],
+   "line": "26... Qxf2+ 27. Kh1 Bb3 28. Rxc5 dxc5 29. Re5",
+   "played": "Qxf2+",
+   "it_was_a_blunder": false,
+   "winning_chance": 71
+  },
+  {
+   "level": 1800,
+   "fen": "8/8/3k1p2/6p1/r2pK3/6P1/PR6/8 b - - 0 47",
+   "chance_here": 31.3,
+   "chance_above": 25.8,
+   "right": [
+    "Kc5"
+   ],
+   "line": "47... Kc5 48. Rg2 Ra3 49. Rc2+ Kd6 50. g4",
+   "played": "Kc5",
+   "it_was_a_blunder": false,
+   "winning_chance": 71
+  },
+  {
+   "level": 1800,
+   "fen": "r4rk1/1p3p1p/4bp2/7Q/5q2/3BpP1P/P5P1/3R1R1K b - - 0 26",
+   "chance_here": 27.4,
+   "chance_above": 22.0,
+   "right": [
+    "h6",
+    "f5"
+   ],
+   "line": "26... h6 27. g3 Qg5 28. Qxg5+ fxg5 29. Rfe1",
+   "played": "f5",
+   "it_was_a_blunder": false,
+   "winning_chance": 70
+  },
+  {
+   "level": 1800,
+   "fen": "2n5/4p1k1/2p2q1p/1p2Np1Q/p1P2P2/1P4PP/P2rR2K/8 b - - 0 42",
+   "chance_here": 34.5,
+   "chance_above": 29.1,
+   "right": [
+    "Rxe2+"
+   ],
+   "line": "42... Rxe2+ 43. Qxe2 Nd6 44. cxb5 cxb5 45. Nd7",
+   "played": "Rd4",
+   "it_was_a_blunder": true,
+   "winning_chance": 48
+  },
+  {
+   "level": 1800,
+   "fen": "8/4rR2/3kP3/2p2P1B/p3K3/2b5/6P1/8 w - - 0 42",
+   "chance_here": 27.2,
+   "chance_above": 21.9,
+   "right": [
+    "Rf8"
+   ],
+   "line": "42. Rf8 Rb7 43. f6 Kxe6 44. f7 Rb4+",
+   "played": "Be2",
+   "it_was_a_blunder": true,
+   "winning_chance": 71
+  },
+  {
+   "level": 1800,
+   "fen": "r5k1/p2p1p1p/np1P3p/1N4q1/1P3b2/P4Q2/1B3P2/R4K2 b - - 0 24",
+   "chance_here": 30.1,
+   "chance_above": 24.9,
+   "right": [
+    "Qxb5+"
+   ],
+   "line": "24... Qxb5+ 25. Kg2 Qc6 26. Rg1 Bg5 27. Qxc6",
+   "played": "Rc8",
+   "it_was_a_blunder": true,
+   "winning_chance": 80
+  },
+  {
+   "level": 1800,
+   "fen": "8/2pq4/1p2kr1Q/pN3p2/4n3/2P3P1/PP2R2P/6K1 w - - 0 37",
+   "chance_here": 26.3,
+   "chance_above": 21.1,
+   "right": [
+    "Qh5"
+   ],
+   "line": "37. Qh5 Qf7 38. Nd4+ Kd7 39. Qxf7+ Rxf7",
+   "played": "Nd4+",
+   "it_was_a_blunder": true,
+   "winning_chance": 71
+  },
+  {
+   "level": 1800,
+   "fen": "4r1k1/pp1br2p/6pP/2PQP1q1/6n1/3B2R1/PP4P1/1K3R2 b - - 0 33",
+   "chance_here": 35.7,
+   "chance_above": 30.4,
+   "right": [
+    "Be6",
+    "Kh8"
+   ],
+   "line": "33... Be6 34. Qe4 Qd2 35. Bc4 Nxe5 36. Bxe6+",
+   "played": "Kh8",
+   "it_was_a_blunder": false,
+   "winning_chance": 73
+  },
+  {
+   "level": 1800,
+   "fen": "5rk1/5pp1/p3p3/1p4r1/2pP3R/2P4Q/PP1q3P/5R1K b - - 0 29",
+   "chance_here": 29.6,
+   "chance_above": 24.4,
+   "right": [
+    "f5"
+   ],
+   "line": "29... f5 30. Rh8+ Kf7 31. Rh5 Rxh5 32. Qxh5+",
+   "played": "f5",
+   "it_was_a_blunder": false,
+   "winning_chance": 66
+  },
+  {
+   "level": 1800,
+   "fen": "r2r2k1/pp1Nbpp1/7p/1q2Q3/8/6R1/PP3PP1/R5K1 b - - 0 23",
+   "chance_here": 27.4,
+   "chance_above": 22.2,
+   "right": [
+    "Qxe5"
+   ],
+   "line": "23... Qxe5 24. Nxe5 Rd2 25. Nc4 Rc2 26. Rc3",
+   "played": "Qxe5",
+   "it_was_a_blunder": false,
+   "winning_chance": 71
+  },
+  {
+   "level": 1800,
+   "fen": "r5r1/ppp2k1p/7q/4QbPp/2BP4/2P5/PP6/6K1 b - - 0 32",
+   "chance_here": 23.7,
+   "chance_above": 18.5,
+   "right": [
+    "Be6"
+   ],
+   "line": "32... Be6 33. Qxc7+ Kg6 34. gxh6 Rac8 35. Qd6",
+   "played": "Qe6",
+   "it_was_a_blunder": true,
+   "winning_chance": 66
+  },
+  {
+   "level": 2000,
+   "fen": "7K/8/8/8/3p4/p7/2k5/4R3 b - - 0 49",
+   "chance_here": 39.4,
+   "chance_above": 30.9,
+   "right": [
+    "d3",
+    "a2"
+   ],
+   "line": "49... d3 50. Ra1 Kb2 51. Rd1 a2 52. Rxd3",
+   "played": "a2",
+   "it_was_a_blunder": false,
+   "winning_chance": 73
+  },
+  {
+   "level": 2000,
+   "fen": "8/3B2p1/8/2k2PP1/3n4/1P6/pK6/8 b - - 0 45",
+   "chance_here": 31.6,
+   "chance_above": 24.1,
+   "right": [
+    "Kd6"
+   ],
+   "line": "45... Kd6 46. f6 gxf6 47. g6 Ke7 48. Kxa2",
+   "played": "Nxb3",
+   "it_was_a_blunder": true,
+   "winning_chance": 46
+  },
+  {
+   "level": 2000,
+   "fen": "R7/5k2/4p3/4P2P/1p4P1/p7/4r3/2K5 w - - 0 56",
+   "chance_here": 28.5,
+   "chance_above": 21.4,
+   "right": [
+    "Ra7+",
+    "Kb1"
+   ],
+   "line": "56. Ra7+ Kg8 57. Kb1 Rb2+ 58. Ka1 Rg2",
+   "played": "Kb1",
+   "it_was_a_blunder": false,
+   "winning_chance": 49
+  },
+  {
+   "level": 2000,
+   "fen": "6k1/8/1p3bPP/2P2P2/2PpK3/8/8/8 b - - 0 48",
+   "chance_here": 35.6,
+   "chance_above": 29.0,
+   "right": [
+    "bxc5"
+   ],
+   "line": "48... bxc5 49. Kf3 Bg5 50. h7+ Kg7 51. Ke4",
+   "played": "bxc5",
+   "it_was_a_blunder": false,
+   "winning_chance": 80
+  },
+  {
+   "level": 2000,
+   "fen": "1r2r1k1/5ppp/p5q1/3P1b2/2P1Nn2/3BR2P/P1Q2PP1/3R2K1 w - - 0 27",
+   "chance_here": 29.0,
+   "chance_above": 22.7,
+   "right": [
+    "Rg3"
+   ],
+   "line": "27. Rg3 Qh6 28. Re1 Bg6 29. Rge3 f5",
+   "played": "Rde1",
+   "it_was_a_blunder": true,
+   "winning_chance": 71
+  },
+  {
+   "level": 2000,
+   "fen": "3r4/4kpp1/1Q2pnr1/2p5/3PP2p/2P2NqP/1P4P1/R3R1K1 w - - 0 26",
+   "chance_here": 33.3,
+   "chance_above": 27.0,
+   "right": [
+    "Qxc5+"
+   ],
+   "line": "26. Qxc5+ Ke8 27. Qb5+ Kf8 28. Qf1 Rb8",
+   "played": "Qxc5+",
+   "it_was_a_blunder": false,
+   "winning_chance": 66
+  },
+  {
+   "level": 2000,
+   "fen": "8/p7/1pp5/5p2/PPKPk3/8/5P2/8 b - - 0 41",
+   "chance_here": 35.2,
+   "chance_above": 29.0,
+   "right": [
+    "a6"
+   ],
+   "line": "41... a6 42. a5 bxa5 43. bxa5 Kf3 44. Kc5",
+   "played": "f4",
+   "it_was_a_blunder": true,
+   "winning_chance": 50
+  },
+  {
+   "level": 2000,
+   "fen": "bnk1rR2/p1p3Qp/3np3/3qN1B1/3P2P1/2P4P/P1P5/R5K1 w - - 0 19",
+   "chance_here": 33.7,
+   "chance_above": 27.5,
+   "right": [
+    "Nf3",
+    "Rf3"
+   ],
+   "line": "19. Nf3 Bc6 20. Rf1 Bb5 21. Rb1 Nd7",
+   "played": "Nf3",
+   "it_was_a_blunder": false,
+   "winning_chance": 79
+  },
+  {
+   "level": 2000,
+   "fen": "8/1p6/2bnk1Rp/2Bp4/6K1/P7/1r6/8 b - - 0 48",
+   "chance_here": 20.8,
+   "chance_above": 14.6,
+   "right": [
+    "Ke5"
+   ],
+   "line": "48... Ke5 49. Bxd6+ Ke4 50. Re6+ Kd3 51. Rxh6",
+   "played": "Ke5",
+   "it_was_a_blunder": false,
+   "winning_chance": 68
+  },
+  {
+   "level": 2000,
+   "fen": "8/5p2/4k3/6R1/5PKp/2r4P/6P1/8 b - - 0 51",
+   "chance_here": 24.1,
+   "chance_above": 18.0,
+   "right": [
+    "f6"
+   ],
+   "line": "51... f6 52. Ra5 Rg3+ 53. Kxh4 Rxg2 54. f5+",
+   "played": "f5+",
+   "it_was_a_blunder": true,
+   "winning_chance": 49
+  },
+  {
+   "level": 2000,
+   "fen": "1k2r3/1b1q1p2/3P2p1/1n1n4/1Q2P2R/pP2B3/P1P1N1B1/1K6 w - - 0 35",
+   "chance_here": 31.7,
+   "chance_above": 25.6,
+   "right": [
+    "Bh3",
+    "exd5"
+   ],
+   "line": "35. Bh3 f5 36. exd5 Rxe3 37. Kc1 Qd8",
+   "played": "Qd4",
+   "it_was_a_blunder": true,
+   "winning_chance": 69
+  },
+  {
+   "level": 2000,
+   "fen": "8/7k/6p1/1P4R1/8/7p/3Br3/2K5 w - - 0 44",
+   "chance_here": 25.4,
+   "chance_above": 19.3,
+   "right": [
+    "Rg3",
+    "Rg4"
+   ],
+   "line": "44. Rg3 h2 45. Rh3+ Kg8 46. Bc3 Re3",
+   "played": "Bf4",
+   "it_was_a_blunder": true,
+   "winning_chance": 72
+  },
+  {
+   "level": 2000,
+   "fen": "1r3knr/2p1pp2/1pBb3p/p2N4/2P1nPQp/P7/KP1R1P1q/6R1 b - - 0 24",
+   "chance_here": 39.4,
+   "chance_above": 33.4,
+   "right": [
+    "Ng3",
+    "Qxg1"
+   ],
+   "line": "24... Ng3 25. Qd1 Nf5 26. Rh1 Qg2 27. Nxe7",
+   "played": "Qxg1",
+   "it_was_a_blunder": false,
+   "winning_chance": 72
+  },
+  {
+   "level": 2000,
+   "fen": "r1b1rk2/pp4pB/2p1pnQp/4Np2/5P2/5KP1/P1P4q/3RR3 b - - 0 26",
+   "chance_here": 38.4,
+   "chance_above": 32.4,
+   "right": [
+    "Qh5+"
+   ],
+   "line": "26... Qh5+ 27. Qxh5 Nxh5 28. Bg6 Nf6 29. Bxe8",
+   "played": "Qh5+",
+   "it_was_a_blunder": false,
+   "winning_chance": 44
+  },
+  {
+   "level": 2000,
+   "fen": "8/p7/8/8/2N5/1k1p4/r6R/7K w - - 0 52",
+   "chance_here": 25.5,
+   "chance_above": 19.7,
+   "right": [
+    "Rxa2"
+   ],
+   "line": "52. Rxa2 Kxa2 53. Ne3 Kb3 54. Kg2 a5",
+   "played": "Nd2+",
+   "it_was_a_blunder": true,
+   "winning_chance": 45
+  },
+  {
+   "level": 2000,
+   "fen": "8/8/1k2p1p1/6r1/1KP5/1P6/5R2/8 w - - 0 49",
+   "chance_here": 26.9,
+   "chance_above": 21.1,
+   "right": [
+    "Rf6"
+   ],
+   "line": "49. Rf6 Re5 50. Rxg6 Re3 51. Rg4 Kc6",
+   "played": "Rf6",
+   "it_was_a_blunder": false,
+   "winning_chance": 72
+  },
+  {
+   "level": 2000,
+   "fen": "8/8/6kp/5r1N/6KP/6P1/8/8 w - - 0 52",
+   "chance_here": 25.9,
+   "chance_above": 20.1,
+   "right": [
+    "Nf4+"
+   ],
+   "line": "52. Nf4+ Kf6 53. Nd3 h5+ 54. Kh3 Ke6",
+   "played": "Nf4+",
+   "it_was_a_blunder": false,
+   "winning_chance": 49
+  },
+  {
+   "level": 2000,
+   "fen": "5rk1/5pbp/1q4p1/p3NbP1/1p1B4/P3Q2P/1Pr2P2/1K1R1B1R b - - 0 21",
+   "chance_here": 27.8,
+   "chance_above": 22.0,
+   "right": [
+    "Re2+"
+   ],
+   "line": "21... Re2+ 22. Ka2 Be6+ 23. Kb1 Rxe3 24. Bxb6",
+   "played": "Qb7",
+   "it_was_a_blunder": true,
+   "winning_chance": 69
+  },
+  {
+   "level": 2000,
+   "fen": "8/8/8/P2KPk2/2N5/2P5/8/r7 b - - 0 51",
+   "chance_here": 40.1,
+   "chance_above": 34.3,
+   "right": [
+    "Rd1+"
+   ],
+   "line": "51... Rd1+ 52. Kc5 Ra1 53. Kb4 Rb1+ 54. Ka4",
+   "played": "Rc1",
+   "it_was_a_blunder": true,
+   "winning_chance": 43
+  },
+  {
+   "level": 2000,
+   "fen": "r3k1qr/1bpp1p2/p1n5/4nNN1/R1B1P3/2P3P1/1P2Q2P/4R1K1 w q - 0 28",
+   "chance_here": 29.4,
+   "chance_above": 23.6,
+   "right": [
+    "Nf3",
+    "h4"
+   ],
+   "line": "28. Nf3 Nxf3+ 29. Qxf3 Ne5 30. Qe2 Qg6",
+   "played": "h4",
+   "it_was_a_blunder": false,
+   "winning_chance": 70
+  }
+ ]
+}
