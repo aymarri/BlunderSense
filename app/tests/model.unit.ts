@@ -43,6 +43,17 @@ test("the general level is the same as in Python", async () => {
   }
 });
 
+test("games look the same whether they come from the archive or from Lichess itself", () => {
+  // Lichess writes the same moves under slightly different headings.
+  const live = pgn
+    .replaceAll('[Event "Rated game"]', '[Event "rated rapid game"]')
+    .replace(/^\[Site "(.*)\/(.*)"\]/gm, '[Site "$1/game/$2"]\n[Round "-"]\n[GameId "$2"]')
+    .replaceAll("[TimeControl", '[Variant "Standard"]\n[TimeControl')
+    .replaceAll("\n\n[Event", "\n\n\n[Event");
+  assert.notEqual(live, pgn);
+  assert.deepEqual(rust.games("Example", live), rust.games("Example", pgn));
+});
+
 test("games of somebody else give nothing", () => {
   assert.deepEqual(rust.games("nobody", pgn), { games: 0, decisions: [] });
 });

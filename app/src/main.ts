@@ -56,7 +56,7 @@ addEventListener("popstate", ({ state }) => {
 async function judge(
   player: string,
   source: (signal: AbortSignal) => AsyncIterable<string[]>,
-): Promise<Judged> {
+): Promise<Judged & { stopped: boolean }> {
   const whole: Judged = { games: 0, decisions: [] };
   const stop = new AbortController();
   byId("enough").onclick = () => stop.abort();
@@ -65,8 +65,9 @@ async function judge(
   byId("live").replaceChildren(strip.element);
   const judges = await Judges.start();
   let read = 0;
-  let painted = 0;
+  let timer = 0;
   const say = () => {
+    timer = 0;
     const blunders = whole.decisions.filter((d) => d.blunder);
     byId("so-far").textContent =
       `${count(read, "game")} judged, ${count(whole.decisions.length, "decision")} ` +
@@ -84,10 +85,8 @@ async function judge(
           whole.games += found.games;
           whole.decisions.push(...found.decisions);
           read += games.length;
-          if (performance.now() - painted > 200) {
-            painted = performance.now();
-            say();
-          }
+          // Often enough to look alive, and always once more after the last batch.
+          timer ||= window.setTimeout(say, 150);
         })
         .catch((error) => {
           trouble ??= error;
@@ -102,10 +101,11 @@ async function judge(
   } catch (error) {
     if (!stop.signal.aborted) throw error;
   } finally {
+    clearTimeout(timer);
     judges.stop();
   }
   whole.decisions.sort((a, b) => a.date - b.date || a.ply - b.ply);
-  return whole;
+  return { ...whole, stopped: stop.signal.aborted };
 }
 
 function present(found: Report, with_: Tools): void {
@@ -146,6 +146,8 @@ async function read(player: string): Promise<void> {
     const judged = await judge(player, (signal) => analysedGames(player, signal));
     if (judged.games) {
       present({ player, real: true, judged }, await tools());
+    } else if (judged.stopped) {
+      return show("home");
     } else {
       fallback = await lastRating(player);
       nothing(player);

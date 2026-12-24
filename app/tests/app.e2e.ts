@@ -137,6 +137,40 @@ test("a link with a name starts right away, and the name is remembered", async (
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("Tester");
 });
 
+/** A download that delivers some games and then never ends. */
+const stall = (page: Page, body: string) =>
+  page.addInitScript((text) => {
+    const usual = window.fetch;
+    window.fetch = (from, settings) => {
+      if (!String(from).startsWith("https://lichess.org/")) return usual(from, settings);
+      const stream = new ReadableStream({
+        start(control) {
+          control.enqueue(new TextEncoder().encode(text));
+          const end = () => control.error(new DOMException("Stopped", "AbortError"));
+          if (settings!.signal!.aborted) end();
+          settings!.signal!.addEventListener("abort", end);
+        },
+      });
+      return Promise.resolve(new Response(stream));
+    };
+  }, body);
+
+test("a slow download can be stopped, and the games so far still count", async ({ page }) => {
+  await stall(page, games(40));
+  await ask(page, "Tester");
+  await expect(page.locator("#so-far")).toContainText(/^(3[0-9]|4\d) games judged/);
+  await page.getByRole("button", { name: "Stop here" }).click();
+  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in 3\d analysed/);
+});
+
+test("stopping before any game has arrived goes back to the start", async ({ page }) => {
+  await stall(page, "");
+  await ask(page, "Tester");
+  await page.getByRole("button", { name: "Stop here" }).click();
+  await expect(page.locator("#home h1")).toBeVisible();
+  await expect(page.locator("#problem")).toBeEmpty();
+});
+
 test("a few games give no verdict", async ({ page }) => {
   await answer(page, games(4));
   await ask(page, "Tester");
