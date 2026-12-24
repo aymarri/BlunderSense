@@ -194,6 +194,15 @@ test("a player without analysed games can still practise at the right level", as
   await expect(page.locator("#train h1")).toHaveText("Positions for 1600");
 });
 
+test("a strong player is told that there is no set for their rating", async ({ page }) => {
+  await answer(page, games(20).replace(/^\[(White|Black)Elo ".*"\]/gm, '[$1Elo "2250"]'));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .lead")).toContainText("with a rating around 2250");
+  await page.getByRole("button", { name: "Practise positions for my rating" }).click();
+  await expect(page.locator("#train h1")).toHaveText("Positions for 2000");
+  await expect(page.locator("#train")).toContainText("There is no set for 2250 yet.");
+});
+
 test("the known right moves of every level are accepted", async ({ page }) => {
   await answer(page, "");
   await ask(page, "Tester");

@@ -117,7 +117,9 @@ function present(found: Report, with_: Tools): void {
 async function practise(own: boolean, level?: number): Promise<void> {
   const { training, forLevel, fromOwn, nearest, LEVELS } = await import("./train.ts");
   const decisions: Decision[] = latest?.judged.decisions ?? [];
-  const chosen = level ?? nearest(usualRating(decisions) ?? fallback ?? 1600);
+  const rating = usualRating(decisions) ?? fallback;
+  const chosen = level ?? nearest(rating ?? 1600);
+  const far = !level && rating && Math.abs(rating - chosen) > 100;
   const tasks = own ? fromOwn(ownTasks(decisions.filter((d) => d.blunder))) : forLevel(chosen);
   const again = byId("train").hidden === false;
   const pick = make(
@@ -125,7 +127,15 @@ async function practise(own: boolean, level?: number): Promise<void> {
     { id: "level", onchange: () => void practise(false, Number(pick.value)) },
     ...LEVELS.map((l) => make("option", { value: l, selected: l === chosen }, l)),
   );
-  const extra = own ? null : make("p", {}, make("label", { for: "level" }, "Rating "), pick);
+  const nearby = `There is no set for ${rating} yet. This is the nearest one.`;
+  const extra = own
+    ? null
+    : make(
+        "div",
+        {},
+        far && make("p", {}, nearby),
+        make("p", {}, make("label", { for: "level" }, "Rating "), pick),
+      );
   const heading = own ? "Your own blunders, once more" : `Positions for ${chosen}`;
   byId("train").replaceChildren(
     ...training(await tools(), tasks, heading, extra, () => history.back()),
