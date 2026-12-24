@@ -9,22 +9,10 @@ from collections import Counter
 import chess
 import polars as pl
 
+from blundersense.boards import rebuild
 from blundersense.data import boards_of, unpack_boards
 
 VALUE = {1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 0}
-CASTLING = [chess.BB_H1, chess.BB_A1, chess.BB_H8, chess.BB_A8]
-
-
-def rebuild(codes: list[int], castling: int, ep_file: int) -> chess.Board:
-    board = chess.Board(None)
-    for square, code in enumerate(codes):
-        if code:
-            board.set_piece_at(square, chess.Piece((code - 1) % 6 + 1, code <= 6))
-    board.turn = chess.WHITE
-    board.castling_rights = sum(mask for i, mask in enumerate(CASTLING) if castling >> i & 1)
-    if ep_file != 255:
-        board.ep_square = chess.square(ep_file, 5)
-    return board
 
 
 def hanging(board: chess.Board, side: bool) -> int:
