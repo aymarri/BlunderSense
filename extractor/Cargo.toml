@@ -1,0 +1,15 @@
+[package]
+name = "blundersense-extractor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+arrow = { version = "60.2.0", default-features = false }
+clap = { version = "4.6.10", features = ["derive"] }
+memchr = "2.8.4"
+parquet = { version = "60.2.0", default-features = false, features = ["arrow", "zstd"] }
+pgn-reader = "0.29.2"
+rayon = "1.12.0"
+shakmaty = "0.30.3"
+zstd = "0.14.6"

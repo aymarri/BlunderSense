@@ -1,0 +1,317 @@
+//! Turns one annotated game into one row per move.
+
+use std::ops::ControlFlow;
+
+use pgn_reader::{Nag, RawComment, RawTag, SanPlus, Visitor};
+use shakmaty::{Chess, Move, Position};
+
+use crate::annotation::Annotation;
+use crate::features::{self, Features};
+use crate::score::{Score, win_probability};
+
+#[derive(Clone, Debug)]
+pub struct Options {
+    /// Skip this many half moves at the start, where play is mostly memory.
+    pub min_ply: u16,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options { min_ply: 10 }
+    }
+}
+
+/// One decision by one player. Fields named `after_*`, `played_*` and `spent_s` are only known
+/// once the move has been made: they are for labels and analysis, never for model input.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub game_id: String,
+    pub date: u32,
+    pub ply: u16,
+    pub white_to_move: bool,
+    pub mover_id: u64,
+    pub opp_id: u64,
+    pub mover_rating: u16,
+    pub opp_rating: u16,
+    pub base_s: u16,
+    pub inc_s: u16,
+    pub clock_s: u16,
+    pub opp_clock_s: u16,
+    pub eval_cp: i16,
+    pub eval_is_mate: bool,
+    pub win_before: f32,
+    /// How much win probability the enemy gave away on the move just played.
+    pub prev_opp_drop: f32,
+    /// How much the mover gave away on their own previous move.
+    pub prev_own_drop: f32,
+    pub features: Features,
+    pub after_win: f32,
+    pub after_drop: f32,
+    /// Lichess's own verdict as a PGN glyph number: 4 blunder, 2 mistake, 6 inaccuracy, 0 none.
+    pub after_mark: u8,
+    pub played_from: u8,
+    pub played_to: u8,
+    pub spent_s: i16,
+}
+
+#[derive(Default)]
+struct Player {
+    name: Vec<u8>,
+    rating: Option<u16>,
+    is_bot: bool,
+}
+
+#[derive(Default)]
+pub struct Tags {
+    id: String,
+    date: u32,
+    rated: bool,
+    standard: bool,
+    broken_rules: bool,
+    time_control: Option<(u16, u16)>,
+    players: [Player; 2],
+}
+
+struct Ply {
+    pos: Chess,
+    chosen: Move,
+    note: Annotation,
+    mark: u8,
+}
+
+pub struct Movetext {
+    tags: Tags,
+    pos: Chess,
+    plies: Vec<Ply>,
+}
+
+pub struct RowVisitor<'a> {
+    pub options: &'a Options,
+}
+
+impl Visitor for RowVisitor<'_> {
+    type Tags = Tags;
+    type Movetext = Movetext;
+    type Output = Vec<Row>;
+
+    fn begin_tags(&mut self) -> ControlFlow<Self::Output, Tags> {
+        ControlFlow::Continue(Tags {
+            standard: true,
+            ..Tags::default()
+        })
+    }
+
+    fn tag(
+        &mut self,
+        tags: &mut Tags,
+        name: &[u8],
+        value: RawTag<'_>,
+    ) -> ControlFlow<Self::Output> {
+        let raw = value.as_bytes();
+        match name {
+            b"Event" => {
+                tags.rated = raw
+                    .get(..5)
+                    .is_some_and(|w| w.eq_ignore_ascii_case(b"rated"))
+            }
+            b"Variant" => tags.standard = raw == b"Standard",
+            b"Site" | b"GameId" => {
+                let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
+                tags.id = String::from_utf8_lossy(id).into_owned();
+            }
+            b"UTCDate" => tags.date = parse_date(raw),
+            b"TimeControl" => tags.time_control = parse_time_control(raw),
+            b"Termination" => tags.broken_rules = raw == b"Rules infraction",
+            b"White" => tags.players[0].name = raw.to_ascii_lowercase(),
+            b"Black" => tags.players[1].name = raw.to_ascii_lowercase(),
+            b"WhiteElo" => tags.players[0].rating = parse_number(raw),
+            b"BlackElo" => tags.players[1].rating = parse_number(raw),
+            b"WhiteTitle" => tags.players[0].is_bot = raw == b"BOT",
+            b"BlackTitle" => tags.players[1].is_bot = raw == b"BOT",
+            _ => {}
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn begin_movetext(&mut self, tags: Tags) -> ControlFlow<Self::Output, Movetext> {
+        let usable = tags.rated
+            && tags.standard
+            && !tags.broken_rules
+            && tags.time_control.is_some()
+            && tags.players.iter().all(|p| p.rating.is_some() && !p.is_bot);
+        if !usable {
+            return ControlFlow::Break(Vec::new());
+        }
+        ControlFlow::Continue(Movetext {
+            tags,
+            pos: Chess::default(),
+            plies: Vec::with_capacity(80),
+        })
+    }
+
+    fn san(&mut self, text: &mut Movetext, san: SanPlus) -> ControlFlow<Self::Output> {
+        let Ok(chosen) = san.san.to_move(&text.pos) else {
+            return ControlFlow::Break(Vec::new());
+        };
+        let before = text.pos.clone();
+        text.pos.play_unchecked(chosen);
+        text.plies.push(Ply {
+            pos: before,
+            chosen,
+            note: Annotation::default(),
+            mark: 0,
+        });
+        ControlFlow::Continue(())
+    }
+
+    fn nag(&mut self, text: &mut Movetext, nag: Nag) -> ControlFlow<Self::Output> {
+        if let Some(ply) = text.plies.last_mut() {
+            ply.mark = nag.0;
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn comment(
+        &mut self,
+        text: &mut Movetext,
+        comment: RawComment<'_>,
+    ) -> ControlFlow<Self::Output> {
+        if let (Some(ply), Ok(comment)) = (
+            text.plies.last_mut(),
+            std::str::from_utf8(comment.as_bytes()),
+        ) {
+            let note = Annotation::parse(comment);
+            ply.note.eval = ply.note.eval.or(note.eval);
+            ply.note.clock = ply.note.clock.or(note.clock);
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn end_game(&mut self, text: Movetext) -> Vec<Row> {
+        rows(text, self.options)
+    }
+}
+
+fn rows(text: Movetext, options: &Options) -> Vec<Row> {
+    let Movetext {
+        tags,
+        pos: last,
+        plies,
+    } = text;
+    let (base_s, inc_s) = tags.time_control.expect("checked in begin_movetext");
+    let ids = [
+        player_id(&tags.players[0].name),
+        player_id(&tags.players[1].name),
+    ];
+    let ratings = [
+        tags.players[0].rating.expect("checked in begin_movetext"),
+        tags.players[1].rating.expect("checked in begin_movetext"),
+    ];
+
+    // Index 0 is White, 1 is Black.
+    let mut clocks = [u32::from(base_s); 2];
+    let mut drops = [0f32; 2];
+    let mut before: Option<Score> = None;
+    let mut out = Vec::with_capacity(plies.len());
+
+    for (index, ply) in plies.iter().enumerate() {
+        let me = index % 2;
+        let them = 1 - me;
+        let after_pos = plies.get(index + 1).map_or(&last, |next| &next.pos);
+        let Some(clock_after) = ply.note.clock else {
+            break;
+        };
+
+        // The final move of a game carries no engine score, so read the result off the board.
+        let after_win_white = if after_pos.is_checkmate() {
+            if me == 0 { 1.0 } else { 0.0 }
+        } else if let Some(score) = ply.note.eval {
+            win_probability(score.clamped_cp())
+        } else if after_pos.is_stalemate() || after_pos.is_insufficient_material() {
+            0.5
+        } else {
+            break;
+        };
+
+        if let Some(score) = before {
+            let sign = if me == 0 { 1 } else { -1 };
+            let eval_cp = sign * score.clamped_cp();
+            let win_before = win_probability(eval_cp);
+            let after_win = if me == 0 {
+                after_win_white
+            } else {
+                1.0 - after_win_white
+            };
+            let drop = (win_before - after_win).max(0.0);
+
+            if index >= usize::from(options.min_ply) {
+                let turn = ply.pos.turn();
+                let from = ply.chosen.from().expect("standard moves have an origin");
+                out.push(Row {
+                    game_id: tags.id.clone(),
+                    date: tags.date,
+                    ply: index as u16,
+                    white_to_move: me == 0,
+                    mover_id: ids[me],
+                    opp_id: ids[them],
+                    mover_rating: ratings[me],
+                    opp_rating: ratings[them],
+                    base_s,
+                    inc_s,
+                    clock_s: clamp_u16(clocks[me]),
+                    opp_clock_s: clamp_u16(clocks[them]),
+                    eval_cp: eval_cp as i16,
+                    eval_is_mate: score.is_mate(),
+                    win_before,
+                    prev_opp_drop: drops[them],
+                    prev_own_drop: drops[me],
+                    features: features::extract(&ply.pos),
+                    after_win,
+                    after_drop: drop,
+                    after_mark: ply.mark,
+                    played_from: u8::from(features::orient(from, turn)),
+                    played_to: u8::from(features::orient(ply.chosen.to(), turn)),
+                    spent_s: (i64::from(clocks[me]) + i64::from(inc_s) - i64::from(clock_after))
+                        .clamp(0, i64::from(i16::MAX)) as i16,
+                });
+            }
+            drops[me] = drop;
+        }
+
+        before = ply.note.eval;
+        clocks[me] = clock_after;
+    }
+    out
+}
+
+fn clamp_u16(value: u32) -> u16 {
+    value.min(u32::from(u16::MAX)) as u16
+}
+
+fn parse_number<T: std::str::FromStr>(raw: &[u8]) -> Option<T> {
+    std::str::from_utf8(raw).ok()?.parse().ok()
+}
+
+/// `2024.05.31` to `20240531`, or 0 when unknown.
+fn parse_date(raw: &[u8]) -> u32 {
+    let digits: Vec<u8> = raw.iter().copied().filter(u8::is_ascii_digit).collect();
+    if digits.len() == 8 {
+        parse_number(&digits).unwrap_or(0)
+    } else {
+        0
+    }
+}
+
+/// `180+2`. Correspondence games (`-`) have no clock and are skipped.
+fn parse_time_control(raw: &[u8]) -> Option<(u16, u16)> {
+    let (base, inc) = std::str::from_utf8(raw).ok()?.split_once('+')?;
+    Some((base.parse().ok()?, inc.parse().ok()?))
+}
+
+/// FNV-1a. Usernames never leave the extractor: rows only carry this stable number, which is
+/// enough to keep one person's games on one side of a train/test split.
+pub fn player_id(name: &[u8]) -> u64 {
+    name.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
