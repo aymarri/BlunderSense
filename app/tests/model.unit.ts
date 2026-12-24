@@ -12,6 +12,7 @@ let pgn: string;
 before(async () => {
   rust = await Rust.start(await file("../public/blundersense.wasm"));
   rust.loadModel(await file("../public/model.bin"));
+  rust.loadHabits(await file("../public/habits.bin"));
   pgn = (await file("../public/example.pgn")).toString();
 });
 
@@ -31,6 +32,22 @@ test("every decision gets the same chance as in Python", async () => {
   }
   assert.equal(seen, Object.keys(expected).length);
   assert.ok(seen > 4000);
+});
+
+test("both habits are the same as in Python for every blunder", async () => {
+  const expected: Record<string, [number, number][]> = JSON.parse(
+    (await file("habits.json")).toString(),
+  );
+  const all = ["Example", "Opponent"].flatMap((player) => rust.games(player, pgn).decisions);
+  assert.ok(all.every((d) => d.blunder === Boolean(d.habits)));
+  const blunders = all.filter((d) => d.blunder);
+  assert.equal(blunders.length, Object.keys(expected).length);
+  for (const d of blunders) {
+    for (const [i, [chance, happened]] of expected[`${d.game}/${d.ply}`].entries()) {
+      assert.ok(Math.abs(d.habits![i][0] - chance) < 2e-6, `${d.game}/${d.ply}`);
+      assert.equal(d.habits![i][1], happened === 1);
+    }
+  }
 });
 
 test("the general level is the same as in Python", async () => {
@@ -61,6 +78,8 @@ test("games of somebody else give nothing", () => {
 test("a damaged model is refused", async () => {
   const fresh = await Rust.start(await file("../public/blundersense.wasm"));
   assert.throws(() => fresh.loadModel(new Uint8Array(1000)), /damaged/);
+  assert.throws(() => rust.loadHabits(new Uint8Array(1000)), /damaged/);
+  rust.loadHabits(await file("../public/habits.bin"));
 });
 
 test("the example holds no names and no links to real games", () => {

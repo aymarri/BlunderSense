@@ -33,11 +33,14 @@ export interface Level {
 const odds = (p: number) => Math.log(p / (1 - p));
 const chance = (z: number) => 1 / (1 + Math.exp(-z));
 
-export function level(decisions: Decision[], games: number): Level {
-  const base = decisions.map((d) => odds(Math.min(Math.max(d.chance, 1e-6), 1 - 1e-6)));
-  const blunders = decisions.filter((d) => d.blunder).length;
-  const expected = decisions.reduce((sum, d) => sum + d.chance, 0);
-  const prior = 1 / SPREAD ** 2;
+/**
+ * Compares what happened with what was likely. `chances` has a typical player's chance each time and
+ * `actual` counts how often it came true. The ratio of 1 is typical, and the range is 90% wide.
+ */
+export function compare(chances: number[], actual: number, spread: number, cluster: number) {
+  const base = chances.map((c) => odds(Math.min(Math.max(c, 1e-6), 1 - 1e-6)));
+  const expected = chances.reduce((sum, c) => sum + c, 0);
+  const prior = 1 / spread ** 2;
   const at = (shift: number) => {
     let sum = 0;
     let information = 0;
@@ -46,25 +49,34 @@ export function level(decisions: Decision[], games: number): Level {
       sum += p;
       information += p * (1 - p);
     }
-    return { sum, information: information / CLUSTER };
+    return { sum, information: information / cluster };
   };
   let shift = 0;
   for (let step = 0; step < 30; step++) {
     const { sum, information } = at(shift);
-    const slope = (blunders - sum) / CLUSTER - shift * prior;
+    const slope = (actual - sum) / cluster - shift * prior;
     shift += Math.min(1, Math.max(-1, slope / (information + prior)));
   }
-  const { information } = at(shift);
-  const width = NINETY / Math.sqrt(information + prior);
+  const width = NINETY / Math.sqrt(at(shift).information + prior);
   const ratio = (s: number) => (expected > 0 ? at(s).sum / expected : 1);
-  const typical = at(0).information;
   return {
-    games,
-    blunders,
     expected,
     ratio: ratio(shift),
     low: ratio(shift - width),
     high: ratio(shift + width),
+    prior,
+    typical: at(0).information,
+  };
+}
+
+export function level(decisions: Decision[], games: number): Level {
+  const blunders = decisions.filter((d) => d.blunder).length;
+  const chances = decisions.map((d) => d.chance);
+  const { prior, typical, ...found } = compare(chances, blunders, SPREAD, CLUSTER);
+  return {
+    games,
+    blunders,
+    ...found,
     enough: typical >= prior,
     missing: games ? Math.max(1, Math.ceil((prior - typical) / (typical / games))) : 14,
   };

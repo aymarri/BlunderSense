@@ -7,10 +7,11 @@ use serde::{Deserialize, Serialize};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
-use crate::game::{Options, player_id, speed};
-use crate::judge::Judge;
+use crate::game::{Options, Row, player_id, speed};
+use crate::judge::{self, Judge};
 use crate::parse_game;
 use crate::split::annotated_games;
+use crate::themes::{self, WAYS};
 
 /// A blunder throws away at least this much winning chances. Same as in data.py.
 pub const BLUNDER: f32 = 0.20;
@@ -30,6 +31,24 @@ enum Request {
     Explain(Question),
 }
 
+/// The two themes that passed stage 5, in the order of `Judge::habits`.
+const HABITS: [&str; judge::HABITS] = ["bad square", "wrong capture"];
+
+/// For a blunder: how likely each habit was in this position, and whether it happened.
+type Habits = [(f64, bool); judge::HABITS];
+
+fn habits(judge: &Judge, row: &Row) -> Option<Habits> {
+    let chances = judge.habits(row)?;
+    let mut after = row.pos.clone();
+    after.play_unchecked(row.chosen);
+    let ways = themes::ways(&row.pos, row.chosen, &after);
+    Some(std::array::from_fn(|i| {
+        let bit = WAYS.iter().position(|w| *w == HABITS[i]);
+        let bit = bit.expect("the names are the same as in themes.rs");
+        (chances[i], ways >> bit & 1 == 1)
+    }))
+}
+
 #[derive(Serialize)]
 struct Decision {
     game: String,
@@ -45,6 +64,8 @@ struct Decision {
     /// Chance that a typical player of this rating blunders here.
     chance: f64,
     blunder: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    habits: Option<Habits>,
     fen: String,
     played: String,
     san: String,
@@ -86,6 +107,9 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
             }
             found.decisions.push(Decision {
                 chance: judge.chance(&row),
+                habits: (row.after_drop >= BLUNDER)
+                    .then(|| habits(judge, &row))
+                    .flatten(),
                 game: row.game_id,
                 date: row.date,
                 ply: row.ply,

@@ -4,6 +4,7 @@ import { Board } from "./board.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
 import { analysedGames, batches, lastRating, nameIn, Problem, validName } from "./games.ts";
+import { NEEDED } from "./habits.ts";
 import { file, Judges } from "./judge.ts";
 import { usualRating } from "./level.ts";
 import pieces from "./pieces.svg?raw";
@@ -14,9 +15,10 @@ import type { Decision, Judged } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 const THEMES =
-  "Many sites say you are weak at endgames, or at spotting forks. This one does not, because it is " +
-  "hard to prove. We are testing 24 such weaknesses on players with hundreds of analysed games, and " +
-  "only those that last will appear here.";
+  "Many sites say you are weak at endgames, or at spotting forks. We tested 24 such weaknesses on " +
+  "1,177 players with at least 200 analysed games each. Only two lasted: putting a piece where it can " +
+  "be taken, and blundering with a capture. Your report shows those two once there are about " +
+  `${NEEDED} blunders to go by, and stays quiet about the rest.`;
 
 const TOO_OLD =
   "This browser is too old for BlunderSense. It needs one from 2023 or later. On an iPhone or iPad " +

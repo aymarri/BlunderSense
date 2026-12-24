@@ -29,17 +29,24 @@ CLUSTER = 1.14
 NINETY = 1.645
 
 
-def estimate(z: np.ndarray, blunder: np.ndarray, who: np.ndarray, size: int) -> np.ndarray:
+def estimate(
+    z: np.ndarray,
+    blunder: np.ndarray,
+    who: np.ndarray,
+    size: int,
+    spread: float = SPREAD,
+    cluster: float = CLUSTER,
+) -> np.ndarray:
     """Shift and its standard deviation for every player, in log odds. `z` is the typical player."""
     actual = np.bincount(who, blunder, minlength=size)
     shift = np.zeros(size)
-    prior = 1 / SPREAD**2
+    prior = 1 / spread**2
     for step in range(31):
         p = probability(z + shift[who])
-        information = np.bincount(who, p * (1 - p), minlength=size) / CLUSTER
+        information = np.bincount(who, p * (1 - p), minlength=size) / cluster
         if step == 30:
             break
-        slope = (actual - np.bincount(who, p, minlength=size)) / CLUSTER - shift * prior
+        slope = (actual - np.bincount(who, p, minlength=size)) / cluster - shift * prior
         shift += np.clip(slope / (information + prior), -1, 1)
     return np.stack([shift, 1 / np.sqrt(information + prior)])
 
@@ -72,15 +79,22 @@ def without_shared(z: np.ndarray, blunder: np.ndarray, rating: np.ndarray) -> np
     return z + shared @ weights
 
 
-def covered(z: np.ndarray, blunder: np.ndarray, who: np.ndarray, second: np.ndarray) -> np.ndarray:
+def covered(
+    z: np.ndarray,
+    blunder: np.ndarray,
+    who: np.ndarray,
+    second: np.ndarray,
+    spread: float = SPREAD,
+    cluster: float = CLUSTER,
+) -> np.ndarray:
     """For every player: how far the second half is from what the first half said, in deviations."""
     size = int(who.max()) + 1
-    shift, error = estimate(z[~second], blunder[~second], who[~second], size)
+    shift, error = estimate(z[~second], blunder[~second], who[~second], size, spread, cluster)
     p = probability(z[second] + shift[who[second]])
     surprise = np.bincount(who[second], blunder[second] - p, minlength=size)
     information = np.bincount(who[second], p * (1 - p), minlength=size)
     # Two kinds of doubt: luck in the second half, and the range from the first.
-    return surprise / np.sqrt(CLUSTER * information + (information * error) ** 2 + 1e-12)
+    return surprise / np.sqrt(cluster * information + (information * error) ** 2 + 1e-12)
 
 
 def check(rows: pl.DataFrame) -> dict:

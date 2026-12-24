@@ -136,6 +136,7 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/weakness.py` | Blunders over expected |
 | `blundersense/persistence.py` | The test of whether weaknesses last |
 | `blundersense/narrow.py` | The test of 24 narrow themes |
+| `blundersense/habits.py` | The two themes that passed, made ready for the app |
 | `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
 | `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
 | `blundersense/picks.py` | Training positions, checked by Stockfish |

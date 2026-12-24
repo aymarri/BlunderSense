@@ -13,7 +13,8 @@ export class Judges {
   #all: Worker[] = [];
 
   static async start(): Promise<Judges> {
-    const [wasm, model] = await Promise.all([file("blundersense.wasm"), file("model.bin")]);
+    const names = ["blundersense.wasm", "model.bin", "habits.bin"];
+    const [wasm, model, habits] = await Promise.all(names.map(file));
     const judges = new Judges();
     // One core stays free for the page itself. More than four would only cost memory.
     const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
@@ -24,7 +25,7 @@ export class Judges {
     judges.#all = workers;
     judges.#idle = await Promise.all(
       workers.map(async (worker) => {
-        await reply(worker, { wasm, model });
+        await reply(worker, { wasm, model, habits });
         return worker;
       }),
     );

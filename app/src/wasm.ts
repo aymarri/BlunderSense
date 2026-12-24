@@ -4,6 +4,7 @@ interface Door {
   memory: WebAssembly.Memory;
   room(length: number): number;
   load(at: number, length: number): number;
+  load_habits(at: number, length: number): number;
   ask(at: number, length: number): number;
 }
 
@@ -38,6 +39,11 @@ export class Rust {
 
   loadModel(bytes: Uint8Array): void {
     if (!this.#door.load(...this.#put(bytes))) throw new Error("The model file is damaged.");
+  }
+
+  /** The two small models of stage 5. Goes after `loadModel`. */
+  loadHabits(bytes: Uint8Array): void {
+    if (!this.#door.load_habits(...this.#put(bytes))) throw new Error("The habits file is damaged.");
   }
 
   #ask<T>(request: object): T {

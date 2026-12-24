@@ -2,6 +2,7 @@ import { Board } from "./board.ts";
 import { clock, count, day, make } from "./dom.ts";
 import { type Engine, NO_ENGINE } from "./engine.ts";
 import { claims, reasonFor, stops, type Stop } from "./explain.ts";
+import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import { inHundred, type Level, level, rare, usualRating, verdict } from "./level.ts";
 import { Strip } from "./strip.ts";
 import type { Decision, Judged } from "./types.ts";
@@ -54,6 +55,7 @@ export function report(
     ...(blunders.length
       ? [make("h2", {}, "Rare blunders and common ones"), sides(judged), strip.element, panel.element]
       : []),
+    ...(blunders.length ? [make("h2", {}, "How you go wrong"), ...ways(blunders)] : []),
     make("h2", {}, "Practise"),
     ...practise(blunders, rating, train),
   ];
@@ -72,7 +74,33 @@ function summary(found: Level, player: string, real: boolean, rating: number | n
 const left = (ratio: number): number =>
   Math.min(100, Math.max(0, 50 + 50 * Math.log2(Math.max(ratio, 0.01))));
 
-function scale(found: Level): HTMLElement {
+/** The two habits that can be told apart from luck. */
+function ways(blunders: Decision[]): HTMLElement[] {
+  const found = habits(blunders);
+  if (!found.length) {
+    const text =
+      "Of 24 weaknesses we tested, only two last from one half of a player's games to the other: " +
+      `putting a piece where it can be taken, and blundering with a capture. It takes about ${NEEDED} ` +
+      `blunders to tell them apart from luck. These games have ${blunders.length}, so this report ` +
+      "says nothing about them yet.";
+    return [make("p", {}, text)];
+  }
+  return found.flatMap((habit: Habit) => [
+    make("h3", {}, `${habit.name}: ${sideOf(habit)}`),
+    make(
+      "p",
+      {},
+      `${habit.times} of your ${blunders.length} blunders ${habit.what}. In the same positions, about ` +
+        `${Math.round(habit.expected)} would be typical. ${habit.low > 1 ? habit.note : ""}`,
+    ),
+    scale(habit),
+    make("p", { class: "soft" }, `${rangeWords(habit)}.`),
+  ]);
+}
+
+type Range = Pick<Level, "ratio" | "low" | "high">;
+
+function scale(found: Range): HTMLElement {
   const [low, high] = [left(found.low), left(found.high)];
   return make(
     "div",
@@ -87,7 +115,7 @@ function scale(found: Level): HTMLElement {
   );
 }
 
-export function rangeWords({ low, high }: Level): string {
+export function rangeWords({ low, high }: Range): string {
   const percent = (ratio: number) => Math.round(Math.abs(ratio - 1) * 100);
   const say = (ratio: number) =>
     percent(ratio) ? `${percent(ratio)}% ${ratio < 1 ? "less" : "more"} often` : "just as often";

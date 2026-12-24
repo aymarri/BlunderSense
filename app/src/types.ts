@@ -17,6 +17,11 @@ export interface Decision {
   /** Chance that a typical player of this rating blunders here. */
   chance: number;
   blunder: boolean;
+  /**
+   * Only for blunders, the two themes that passed stage 5: a bad square, and a wrong capture. How
+   * likely each was in this position, and whether it happened.
+   */
+  habits?: [number, boolean][];
   fen: string;
   played: string;
   san: string;
