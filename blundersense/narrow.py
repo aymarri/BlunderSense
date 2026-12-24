@@ -158,14 +158,22 @@ class Sides:
 
     def __init__(self, rows: pl.DataFrame, studied: pl.Series, in_time_order: bool):
         ids = studied.implode()
-        mine = rows.with_columns(pl.col("mover_id").alias("owner"), pl.lit(0).alias("side"))
-        theirs = rows.with_columns(pl.col("opp_id").alias("owner"), pl.lit(1).alias("side"))
-        both = pl.concat([t.filter(pl.col("owner").is_in(ids)) for t in (mine, theirs)])
-        # `halves` splits by mover_id, and here both sides of a game follow its owner.
-        both = both.drop("mover_id", "opp_id").rename({"owner": "mover_id"})
-        both = halves(both, in_time_order).drop("part", "date")
+        sides = [("mover_id", "opp_id"), ("opp_id", "mover_id")]
+        both = pl.concat(
+            rows.filter(pl.col(owner).is_in(ids))
+            .drop(other)
+            .rename({owner: "owner"})
+            .select(pl.exclude("owner"), "owner", pl.lit(side).alias("side"))
+            for side, (owner, other) in enumerate(sides)
+        )
+        # `halves` splits by mover_id, and here both sides of a game follow its owner. Splitting a
+        # list of games instead of every decision gives the same halves for far less memory.
+        games = both.select(pl.col("owner").alias("mover_id"), "game_id", "date").unique()
         order = pl.DataFrame({"mover_id": studied.sort()}).with_row_index("who")
-        self.rows = both.join(order, on="mover_id").drop("mover_id")
+        games = halves(games, in_time_order).join(order, on="mover_id").drop("part", "date")
+        keys = both.select(pl.col("owner").alias("mover_id"), "game_id")
+        found = keys.join(games, on=["mover_id", "game_id"], how="left", maintain_order="left")
+        self.rows = both.drop("owner", "date").with_columns(found["who"], found["half"])
         self.players = len(order)
         r = self.rows
         slot = r["half"] + 2 * r["side"]
@@ -370,16 +378,22 @@ def main() -> None:
     if args.step == "expect":
         return expect(args.rows, args.out)
 
-    rows = pl.read_parquet(args.data / "expected.parquet")
+    # Numbers in the same order as the game ids, to save memory.
+    game = pl.col("game_id").rank("dense")
+    rows = pl.read_parquet(args.data / "expected.parquet").with_columns(game)
     studied = pl.read_parquet(args.data / "studied.parquet")["mover_id"]
-    split = {name: Sides(rows, studied, name != SPLITS[0]) for name in SPLITS}
     args.out.mkdir(parents=True, exist_ok=True)
     if args.step == "simulate":
         planted = {"knight fork to find": 0.6, "ignored threat": 0.6}
-        report = {}
-        for name, plan in {"no special weakness": {}, "planted": planted}.items():
-            measured = {s: measure(sides, pretend(plan, 1), 2000) for s, sides in split.items()}
-            report[name] = summarise(measured)
+        plans = {"no special weakness": {}, "planted": planted}
+        measured = {name: {} for name in plans}
+        for split in SPLITS:  # one at a time, because each takes several GB
+            sides = Sides(rows, studied, split != SPLITS[0])
+            for name, plan in plans.items():
+                measured[name][split] = measure(sides, pretend(plan, 1), 2000)
+            del sides
+        report = {name: summarise(found) for name, found in measured.items()}
+        for name in plans:
             print(name)
             show(report[name])
         (args.out / "simulated.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -394,7 +408,9 @@ def main() -> None:
             .agg(pl.col("game_id").n_unique())["game_id"]
             .median()
         ),
-        "themes": summarise({s: measure(sides, recorded) for s, sides in split.items()}),
+        "themes": summarise(
+            {s: measure(Sides(rows, studied, s != SPLITS[0]), recorded) for s in SPLITS}
+        ),
     }
     show(results["themes"])
     (args.out / "results.json").write_text(json.dumps(results, indent=2) + "\n")
