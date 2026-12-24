@@ -2,9 +2,28 @@
 
 Stage 6 says in plain English what went wrong with a move. This page says how often it is right.
 
-**The rules below were written before the final sample was drawn.** Results follow further down.
+**Short answer: 98% of the claims are true, and about two blunders in three get no explanation at
+all.** The app would rather say nothing than guess.
+
+| Sample | Blunders | Explained | Claims | Right |
+|---|---|---|---|---|
+| Main sample, Stockfish 16 | 1,000 | 356 | 376 | **98.4%** |
+| Second sample, the small Stockfish 19 that runs in the app | 3,000 | 983 | 1,033 | **98.3%** |
+
+The pass mark was 95%. It was written down before either sample was drawn. No kind of claim had to be
+switched off.
+
+## What it says
+
+- "This allows Nxc7+, a fork. One knight attacks your king and your rook on a8, and it wins the rook."
+- "The rook was protecting your knight on c4. Now Rxc4 wins the knight."
+- "You could have taken the queen on d4: Qxd4 wins the queen. Nothing was protecting it."
+
+Each claim comes with the moves that prove it. A fork that wins nothing is never called a fork.
 
 ## What counts as right
+
+These rules were written before the final samples.
 
 Random blunders are taken from real games, one per game. A quick engine search (depth 14, about what
 a phone manages) provides two lines: the best play before the move, and the best reply after it. The
@@ -18,8 +37,82 @@ explainer turns those into claims, or stays silent. Then every claim is checked 
 
 A claim is right only if it passes both.
 
-## Pass mark
+The pass mark:
 
 - At least **95% of all claims** right, on a sample of 1,000 blunders the rules were not tuned on.
 - Any kind of claim with 10 or more examples and **under 90%** right is switched off in the app.
 - Silence is allowed. How often it happens is reported, but it is not a failure.
+
+## By kind of claim
+
+The main sample had only a handful of the rarer kinds. The second sample was added afterwards to
+judge those, and to test the engine that the app really uses. Its blunders are new, and the rules did
+not change in between.
+
+| Kind | Main sample | Second sample |
+|---|---|---|
+| A piece that can simply be taken | 235 of 237 | 643 of 655 |
+| Checkmate | 53 of 53 | 160 of 160 |
+| Fork | 42 of 42 | 95 of 99 |
+| Discovered attack | 6 of 7 | 36 of 38 |
+| Pin | 11 of 12 | 15 of 15 |
+| Back rank mate | 10 of 10 | 17 of 17 |
+| Trapped piece | 7 of 7 | 16 of 16 |
+| Promotion | 0 of 1 | 18 of 18 |
+| Skewer | 3 of 4 | 4 of 4 |
+| Removed defender | 2 of 2 | 5 of 5 |
+| Stalemate | 1 of 1 | 4 of 4 |
+| Pinned defender | none | 2 of 2 |
+
+Fewer than 10 examples say little. Skewers, removed and pinned defenders and stalemate are allowed in
+because nothing speaks against them, not because they are proven.
+
+Nearly all failures look the same: the piece does fall, but a deeper search finds something in return,
+so the gain is 1 point and not 2 or more. One failure is the checker's own fault. It read "one king
+attacks" as the other king. It still counts as wrong here.
+
+## Why it stays silent so often
+
+Many blunders have no reason that fits in a sentence. A slow attack, a lost pawn ending or a string of
+small threats is not a pattern. The explainer also keeps quiet when:
+
+- the quick engine sees less than 15 points of loss, so the real reason is beyond it
+- the line never reaches a quiet point where material can be counted
+- the gain is less than a full piece, or an exchange
+
+## Do others use the words the same way?
+
+Lichess puzzles carry tags such as "fork", written by a different program. On 100,000 of them, the
+explainer had something to say about 41,824. When it said fork, Lichess had the same tag in 92% of
+cases. Pins agree in 94%, skewers in 93%, trapped pieces in 87%, and mates, promotions and discovered
+attacks in 99%.
+
+Three agree less: back rank mates (65%), pieces that can simply be taken (39%) and removed defenders
+(28%). There the words do not cover the same ground. This project, for example, also counts a
+protected queen that a rook can take. These puzzles were looked at while the rules were being
+written, so this is a comparison of words and not a test.
+
+## Limits
+
+- These are checks by machines. Whether an explanation is *useful* is a question for a strong player.
+  [40 examples](../../explained/index.html) are waiting for Ammar's verdict.
+- The rules were tuned on 580 other blunders. Accuracy there went from 95% to 99%.
+- All games are from June 2017.
+
+## Run it again
+
+```bash
+python -m blundersense.explain measure --games data/raw/2017-06 --seed 2026 --skip 400000000 --out reports/explanations --details data/explained.json
+```
+
+```bash
+python -m blundersense.explain page --details data/explained.json --out explained
+```
+
+```bash
+python scripts/check_puzzle_tags.py data/puzzles/part.csv.zst
+```
+
+The second sample adds `--count 3000 --seed 2027 --skip 800000000 --name app-engine` and
+`--quick-engine "node stockfish-19-lite-single.js"`. All the numbers are in
+[`results.json`](results.json) and [`app-engine.json`](app-engine.json).
