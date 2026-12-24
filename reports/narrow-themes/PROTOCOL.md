@@ -107,4 +107,8 @@ The study itself counts only if it also passes these checks:
 
 ## Changes after this page was committed
 
-None yet.
+- **24 December 2026, before any real result.** The simulated players with a planted weakness now have
+  one in "other fork to find" as well. So far it was "knight fork to find" and "ignored threat". A
+  trial on a quarter of the data, with simulated results only, showed that knight forks may be on the
+  board too rarely for 300 players. Then no result could pass, and the check would say nothing.
+  Every planted theme that enough players have must be found.

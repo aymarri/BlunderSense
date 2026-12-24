@@ -384,7 +384,8 @@ def main() -> None:
     studied = pl.read_parquet(args.data / "studied.parquet")["mover_id"]
     args.out.mkdir(parents=True, exist_ok=True)
     if args.step == "simulate":
-        planted = {"knight fork to find": 0.6, "ignored threat": 0.6}
+        # Knight forks may turn out too rare to pass whatever happens, hence the other forks.
+        planted = {"knight fork to find": 0.6, "other fork to find": 0.6, "ignored threat": 0.6}
         plans = {"no special weakness": {}, "planted": planted}
         measured = {name: {} for name in plans}
         for split in SPLITS:  # one at a time, because each takes several GB
