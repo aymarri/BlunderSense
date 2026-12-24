@@ -138,5 +138,7 @@ pub fn to_batch(rows: &[Row]) -> Result<RecordBatch> {
         ("played_from", column!(UInt8Array, |r| r.played_from)),
         ("played_to", column!(UInt8Array, |r| r.played_to)),
         ("spent_s", column!(Int16Array, |r| r.spent_s)),
+        ("situations", column!(UInt32Array, |r| r.situations)),
+        ("after_ways", column!(UInt32Array, |r| r.after_ways)),
     ])?)
 }

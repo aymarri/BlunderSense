@@ -6,6 +6,8 @@ pub mod game;
 pub mod score;
 pub mod sink;
 pub mod split;
+pub mod tactics;
+pub mod themes;
 
 use game::{Options, Row, RowVisitor};
 use pgn_reader::Reader;
