@@ -42,6 +42,12 @@ such as "bad at endgames", were close to noise after about 27 games per half.
 
 ![Agreement between two halves of a player's games](reports/persistence/themes.png)
 
+Then came 24 narrower themes, such as missed forks and weak back ranks, on 1,177 players with at least
+200 analysed games. Two passed: putting a piece where it can be taken, and blundering with a capture.
+Three were real but too faint to tell one person about. The rest could not be shown.
+
+![Agreement between two halves for 24 narrow themes](reports/narrow-themes/themes.png)
+
 So BlunderSense will not tell you that you have a weakness until it has enough games to back it up.
 
 **3. The model knows where rating helps, but it helps less than you would think.** It can point to
@@ -57,6 +63,7 @@ up about a third of the time, and 98% of its 1,113 claims were true.
 
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
+[do narrow themes last?](reports/narrow-themes/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md) and
 [are the explanations true?](reports/explanations/README.md)
 
@@ -128,6 +135,7 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/baselines.py`, `evaluate.py` | Simpler models, and a fair comparison on a later month |
 | `blundersense/weakness.py` | Blunders over expected |
 | `blundersense/persistence.py` | The test of whether weaknesses last |
+| `blundersense/narrow.py` | The test of 24 narrow themes |
 | `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
 | `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
 | `blundersense/picks.py` | Training positions, checked by Stockfish |

@@ -1,0 +1,21 @@
+{
+  "players": 1155,
+  "between the two themes, across halves": 0.1658421568274579,
+  "capture habit, between halves": 0.542281844741336,
+  "bad square": {
+    "agreement": 0.4602670835182525,
+    "without rating and speed": 0.45215337072729783,
+    "with rating": -0.05848802609171565,
+    "with speed": 0.10517400188743872,
+    "with capture habit in the other half": 0.037180386640457336,
+    "without capture habit": 0.46230663145831585
+  },
+  "wrong capture": {
+    "agreement": 0.4470929913428658,
+    "without rating and speed": 0.44066848261770303,
+    "with rating": -0.06571050703531345,
+    "with speed": 0.06515047314912799,
+    "with capture habit in the other half": 0.34327310553243146,
+    "without capture habit": 0.34122454841264044
+  }
+}
