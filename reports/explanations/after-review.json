@@ -1,0 +1,81 @@
+{
+  "blunders": 3000,
+  "explained": 1057,
+  "claims": {
+    "all": {
+      "claims": 1113,
+      "right": 1090,
+      "percent": 97.9
+    },
+    "wrong": {
+      "claims": 880,
+      "right": 861,
+      "percent": 97.8
+    },
+    "hanging_piece": {
+      "claims": 700,
+      "right": 688,
+      "percent": 98.3
+    },
+    "missed": {
+      "claims": 233,
+      "right": 229,
+      "percent": 98.3
+    },
+    "mate": {
+      "claims": 178,
+      "right": 178,
+      "percent": 100.0
+    },
+    "fork": {
+      "claims": 115,
+      "right": 109,
+      "percent": 94.8
+    },
+    "discovered_attack": {
+      "claims": 25,
+      "right": 25,
+      "percent": 100.0
+    },
+    "trapped_piece": {
+      "claims": 24,
+      "right": 23,
+      "percent": 95.8
+    },
+    "back_rank_mate": {
+      "claims": 23,
+      "right": 23,
+      "percent": 100.0
+    },
+    "pin": {
+      "claims": 17,
+      "right": 16,
+      "percent": 94.1
+    },
+    "promotion": {
+      "claims": 14,
+      "right": 11,
+      "percent": 78.6
+    },
+    "skewer": {
+      "claims": 7,
+      "right": 7,
+      "percent": 100.0
+    },
+    "removed_defender": {
+      "claims": 4,
+      "right": 4,
+      "percent": 100.0
+    },
+    "stalemate": {
+      "claims": 4,
+      "right": 4,
+      "percent": 100.0
+    },
+    "pinned_defender": {
+      "claims": 2,
+      "right": 2,
+      "percent": 100.0
+    }
+  }
+}

@@ -53,7 +53,7 @@ predicted were real. Even in the best chosen positions, though, those 200 points
 
 **4. Explanations can be checked too.** BlunderSense says in plain English what went wrong, such as
 "This allows Nxc7+, a fork", and only when an engine line proves it. On 3,000 random blunders it spoke
-up about a third of the time, and 98% of its 1,033 claims were true.
+up about a third of the time, and 98% of its 1,113 claims were true.
 
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
