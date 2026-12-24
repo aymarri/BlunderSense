@@ -8,6 +8,9 @@ use crate::features::NO_FILE;
 use crate::game::Row;
 
 const MAGIC: &[u8; 4] = b"BSM1";
+const HABITS_MAGIC: &[u8; 4] = b"BSH1";
+/// How many habits `blundersense/habits.py` knows: a bad square, and a wrong capture.
+pub const HABITS: usize = 2;
 const WIDTH: usize = 64;
 const BLOCKS: usize = 5;
 const SQUARES: usize = 64;
@@ -243,9 +246,40 @@ pub struct Judge {
     shift: f32,
     /// Start, weight of the trees, weight of the network, all in log odds.
     blend: [f32; 3],
+    habits: Option<[Vec<Tree>; HABITS]>,
+}
+
+fn forest(r: &mut Reader) -> Option<Vec<Tree>> {
+    (0..r.count()?).map(|_| Tree::read(r)).collect()
+}
+
+fn sum(trees: &[Tree], inputs: &[f32; INPUTS]) -> f64 {
+    trees.iter().map(|t| f64::from(t.value(inputs))).sum()
+}
+
+fn read_habits(bytes: &[u8]) -> Option<[Vec<Tree>; HABITS]> {
+    let mut r = Reader(bytes);
+    if &r.take::<4>()? != HABITS_MAGIC {
+        return None;
+    }
+    let habits = [forest(&mut r)?, forest(&mut r)?];
+    r.0.is_empty().then_some(habits)
 }
 
 impl Judge {
+    /// Adds the two small models of stage 5 from their own file. `false` when it is not one.
+    pub fn read_habits(&mut self, bytes: &[u8]) -> bool {
+        self.habits = read_habits(bytes);
+        self.habits.is_some()
+    }
+
+    /// How likely a blunder in this position is a bad square, and how likely it is a capture.
+    pub fn habits(&self, row: &Row) -> Option<[f64; HABITS]> {
+        let inputs = inputs(row);
+        let share = |trees: &Vec<Tree>| 1.0 / (1.0 + (-sum(trees, &inputs)).exp());
+        Some(self.habits.as_ref()?.each_ref().map(share))
+    }
+
     /// `None` when the file is not a model or was cut short.
     pub fn read(bytes: &[u8]) -> Option<Judge> {
         let mut r = Reader(bytes);
@@ -254,23 +288,21 @@ impl Judge {
         }
         let shift = r.floats(1)?[0];
         let blend = r.floats(3)?.try_into().ok()?;
-        let count = r.count()?;
-        let trees = (0..count)
-            .map(|_| Tree::read(&mut r))
-            .collect::<Option<_>>()?;
+        let trees = forest(&mut r)?;
         let net = Net::read(&mut r)?;
         r.0.is_empty().then_some(Judge {
             trees,
             net,
             shift,
             blend,
+            habits: None,
         })
     }
 
     /// Chance that a typical player of this rating, with this much time, blunders here.
     pub fn chance(&self, row: &Row) -> f64 {
         let inputs = inputs(row);
-        let trees: f64 = self.trees.iter().map(|t| f64::from(t.value(&inputs))).sum();
+        let trees = sum(&self.trees, &inputs);
         let net = f64::from(self.net.run(&unpack(&row.features.board), &context(row)) + self.shift);
         // Python clips both to one in a million before mixing them.
         let edge = (1e6f64 - 1.0).ln();
@@ -389,5 +421,7 @@ mod tests {
     fn a_broken_file_is_refused() {
         assert!(Judge::read(b"nope").is_none());
         assert!(Judge::read(b"BSM1\0\0\0\0").is_none());
+        assert!(read_habits(b"BSH1\0\0\0\0").is_none());
+        assert!(read_habits(b"BSH1\0\0\0\0\0\0\0\0").is_some());
     }
 }

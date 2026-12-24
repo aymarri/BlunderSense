@@ -36,6 +36,17 @@ pub unsafe extern "C" fn load(at: *mut u8, len: usize) -> u32 {
     good.into()
 }
 
+/// Adds the small models for habits, after `load`. Returns 1 when they are usable.
+///
+/// # Safety
+/// See `take`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn load_habits(at: *mut u8, len: usize) -> u32 {
+    let bytes = unsafe { take(at, len) };
+    let good = JUDGE.with_borrow_mut(|judge| judge.as_mut().is_some_and(|j| j.read_habits(&bytes)));
+    good.into()
+}
+
 /// Answers one JSON request. The answer stays valid until the next call.
 ///
 /// # Safety

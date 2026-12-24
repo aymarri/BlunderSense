@@ -61,6 +61,7 @@ test("the example gives a full report", async ({ page }) => {
   await expect(page.locator("#report circle.yours")).toHaveCount(70);
   await expect(page.locator("#report circle.shared")).toHaveCount(152);
   await expect(page.locator(".told")).toContainText("This allows Rf1#, which is checkmate.");
+  await expect(page.locator("#report")).toContainText("These games have 222, so this report says nothing");
   await expect(page.getByRole("link", { name: "Open the game" })).toHaveCount(0);
   expect(await fits(page)).toBe(true);
 });
@@ -389,6 +390,11 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   expect(Math.abs(dots.yours - dots.border)).toBeLessThan(8);
   expect(Math.abs(dots.shared - dots.border)).toBeLessThan(8);
   expect(dots.top).toBeGreaterThan(0);
+  // Enough blunders for both habits, each with its own range.
+  await expect(page.locator("#report h3").filter({ hasText: "than typical" })).not.toHaveCount(0);
+  await expect(page.locator("#report .scale")).toHaveCount(3);
+  await expect(page.locator("#report")).toContainText("of your 666 blunders were captures");
+  expect(await fits(page)).toBe(true);
 });
 
 test("an engine that does not load is said out loud, and tried again", async ({ page }) => {

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readInfo, winning } from "../src/engine.ts";
 import { costOf } from "../src/explain.ts";
 import { address, batches, nameIn, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
+import { habits, NEEDED, sideOf } from "../src/habits.ts";
 import { inHundred, level, usualRating, verdict } from "../src/level.ts";
 import { rangeWords } from "../src/report.ts";
 import type { Decision } from "../src/types.ts";
@@ -146,4 +147,23 @@ test("the range reads well, also when one end is exactly typical", () => {
 test("a wrong move is never said to raise the winning chances", () => {
   assert.equal(costOf({ before: 0.6, after: 0.41 }), "Your winning chances would go from 60% to 41%.");
   for (const after of [0.56, 0.6, 0.7]) assert.match(costOf({ before: 0.6, after }), /a deeper search/);
+});
+
+test("habits stay quiet until there is enough to go by, and then take a side only when sure", () => {
+  const blunders = (n: number, bad: number, taken: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      blunder: true,
+      habits: [
+        [0.1, i < bad],
+        [0.2, i < taken],
+      ],
+    })) as unknown as Decision[];
+  assert.deepEqual(habits(blunders(NEEDED - 1, 100, 100)), []);
+  const [square, capture] = habits(blunders(400, 72, 82));
+  assert.match(sideOf(square), /^about \d+% more often than typical$/);
+  assert.equal(sideOf(capture), "about as often as typical");
+  assert.equal(Math.round(square.expected), 40);
+  // Pulled towards typical, because most players are near it.
+  assert.ok(square.ratio > 1.2 && square.ratio < 72 / 40);
+  assert.match(sideOf(habits(blunders(400, 14, 80))[0]), /less often/);
 });

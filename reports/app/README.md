@@ -32,6 +32,24 @@ Two numbers go into the range, and both were measured on the same players:
   0.245 on other players. That is why the app needs about 14 analysed games before it says anything.
 - **Blunders come in clusters.** They make a game worth 1.14 times less than independent moves.
 
+## The two habits
+
+[Stage 5](../narrow-themes/README.md) found two habits that last: putting a piece where it can be taken,
+and blundering with a capture. The app compares them with typical blunders in the same positions. It
+says nothing below 280 blunders, which is where the study says a player's own games outweigh luck.
+
+- **It learned from today's players.** Two small models learned from 251,873 blunders of October 2026. A
+  first version learned from 2017. It expected a bad square in 12.2% of blunders, and players of 2026 do
+  that in 9.8%, so the app would have flattered nearly everybody.
+- **The typical shares come true.** On 129,838 blunders of November 2026 they are right within 0.3
+  points in each of four rating bands.
+- **The ranges hold.** On 1,172 players of the stage 5 study, the range from half of the games was right
+  in the other half 89 to 90% of the time. It promises 90%.
+- **What this cannot show:** those players are from 2017. Nobody from 2026 with 200 analysed games has
+  been checked. "Blundering with a capture" is partly style, and the app says so.
+
+The numbers are in [`habits.json`](habits.json).
+
 ## Speed
 
 A report for 312 games took 5 seconds on a computer with four cores, and 15 seconds with only one of
