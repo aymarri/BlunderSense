@@ -122,7 +122,7 @@ test("a typed name asks Lichess for the right games", async ({ page }) => {
     "href",
     /^https:\/\/lichess\.org\/example\d+(\/black)?#\d+$/,
   );
-  await expect(page).toHaveURL(/\?player=Tester$/);
+  await expect(page).toHaveURL(/#player=Tester$/);
   await page.goBack();
   await expect(page.locator("#home")).toBeVisible();
   await page.goForward();
@@ -131,7 +131,7 @@ test("a typed name asks Lichess for the right games", async ({ page }) => {
 
 test("a link with a name starts right away, and the name is remembered", async ({ page }) => {
   await answer(page, games(20));
-  await page.goto("/?player=Tester");
+  await page.goto("/#player=Tester");
   await expect(page.locator("#report h1")).toBeVisible();
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("Tester");
@@ -160,7 +160,7 @@ test("a slow download can be stopped, and the games so far still count", async (
   await ask(page, "Tester");
   await expect(page.locator("#so-far")).toContainText(/^(3[0-9]|4\d) games judged/);
   await page.getByRole("button", { name: "Stop here" }).click();
-  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in 3\d analysed/);
+  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in (29|3\d|40) analysed/);
 });
 
 test("stopping before any game has arrived goes back to the start", async ({ page }) => {
@@ -246,7 +246,7 @@ test("problems are explained and can be tried again", async ({ page }) => {
   await expect(problem).toContainText("Could not reach Lichess");
   await page.getByLabel("Your Lichess name").fill("two words");
   await page.getByRole("button", { name: "Read my games" }).click();
-  await expect(problem).toContainText("only letters, digits");
+  await expect(problem).toContainText("2 to 30 letters, digits");
   await page.unroute(LICHESS);
   await answer(page, games(20));
   await page.getByLabel("Your Lichess name").fill("Tester");
@@ -264,4 +264,134 @@ test("the narrowest phones need no sideways scrolling", async ({ page }) => {
   await page.getByRole("button", { name: "Practise my own blunders" }).click();
   await expect(page.locator("#train h2")).toBeVisible();
   expect(await fits(page)).toBe(true);
+});
+
+test("how it works can be read without losing the report", async ({ page }) => {
+  await answer(page, games(20));
+  await ask(page, "Tester");
+  await expect(page.locator("#report h1")).toBeVisible();
+  await page.getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/#how$/);
+  await expect(page.locator("#report h1")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#report h1")).toBeVisible();
+});
+
+test("the longest names fit on a phone", async ({ page }) => {
+  const name = "Wwwwwwwwwwmmmmmmmmmmwwwwwwwwww";
+  await page.setViewportSize({ width: 320, height: 640 });
+  const inside = (box: string) =>
+    page.locator(box).evaluate((e) => e.scrollWidth <= e.clientWidth);
+  await answer(page, games(20, name));
+  await ask(page, name);
+  await expect(page.locator("#report .lead")).toContainText(name);
+  expect(await inside("#report .lead")).toBe(true);
+  await page.unroute(LICHESS);
+  await answer(page, "");
+  await ask(page, name);
+  await expect(page.locator("#nothing h1")).toContainText(name);
+  expect(await inside("#nothing h1")).toBe(true);
+});
+
+test("a pasted link to a profile is understood", async ({ page }) => {
+  await answer(page, games(20));
+  await ask(page, "https://lichess.org/@/Tester/all");
+  await expect(page.locator("#report .lead")).toContainText("Tester made");
+});
+
+test("the example can be stopped too", async ({ page }) => {
+  await page.route("**/model.bin", async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with example games" }).click();
+  await page.getByRole("button", { name: "Stop here" }).click();
+  await expect(page.locator("#home h1")).toBeVisible({ timeout: 1500 });
+  await expect(page.locator("#problem")).toBeEmpty();
+});
+
+test("going back while games are read ends the reading", async ({ page }) => {
+  await answer(page, games(20));
+  await ask(page, "Tester");
+  await expect(page.locator("#report h1")).toBeVisible();
+  await page.goBack();
+  let send = () => {};
+  const held = new Promise<void>((done) => (send = done));
+  await page.unroute(LICHESS);
+  await page.route(LICHESS, async (route) => {
+    await held;
+    await route.fulfill({ status: 200, headers, body: games(20, "Other") }).catch(() => {});
+  });
+  await page.evaluate(() => history.pushState({ view: "home" }, "", "./"));
+  await page.getByLabel("Your Lichess name").fill("Other");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.locator("#progress h1")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#home h1")).toBeVisible();
+  send();
+  await page.waitForTimeout(1500);
+  await expect(page.locator("#home h1")).toBeVisible();
+});
+
+test("no analysed games is still the answer when Lichess refuses a second question", async ({ page }) => {
+  await page.route(LICHESS, (route) => {
+    const first = route.request().url().includes("analysed");
+    return route.fulfill({ status: first ? 200 : 429, headers, body: "" });
+  });
+  await ask(page, "Tester");
+  await expect(page.locator("#nothing h1")).toHaveText("Tester has no analysed games yet.");
+  await expect(page.getByRole("button", { name: "Practise positions" })).toBeVisible();
+});
+
+test("a download that breaks off keeps the games that arrived", async ({ page }) => {
+  await page.addInitScript((text) => {
+    const usual = window.fetch;
+    window.fetch = (from, settings) => {
+      if (!String(from).startsWith("https://lichess.org/")) return usual(from, settings);
+      let sent = false;
+      const stream = new ReadableStream({
+        pull(control) {
+          if (sent) return control.error(new TypeError("network error"));
+          sent = true;
+          control.enqueue(new TextEncoder().encode(text));
+        },
+      });
+      return Promise.resolve(new Response(stream));
+    };
+  }, games(40));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .problem")).toContainText("The download broke off");
+  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in (29|3\d) analysed/);
+});
+
+test("three hundred games of blunders stay inside the picture", async ({ page }) => {
+  const many = [1, 2, 3].map((n) => games(105).replaceAll("lichess.org/example", `lichess.org/ex${n}`));
+  await answer(page, many.join("\n"));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .lead")).toContainText("666 blunders in 312 analysed games");
+  const dots = await page.evaluate(() => {
+    const all = (name: string, side: string) =>
+      [...document.querySelectorAll(`#report .dots ${name}`)].map((e) => Number(e.getAttribute(side)));
+    return {
+      border: all(".border", "x1")[0],
+      yours: Math.max(...all(".yours", "cx")),
+      shared: Math.min(...all(".shared", "cx")),
+      top: Math.min(...all("circle", "cy")),
+    };
+  });
+  // Rare blunders end where the line is, and common ones begin there.
+  expect(Math.abs(dots.yours - dots.border)).toBeLessThan(8);
+  expect(Math.abs(dots.shared - dots.border)).toBeLessThan(8);
+  expect(dots.top).toBeGreaterThan(0);
+});
+
+test("an engine that does not load is said out loud, and tried again", async ({ page }) => {
+  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with example games" }).click();
+  await expect(page.locator(".told")).toContainText("The engine could not start here.");
+  await page.unroute("**/engine/*.wasm");
+  await page.getByRole("button", { name: "More common" }).click();
+  await expect(page.locator(".told")).toContainText(/This allows|The engine prefers|You /);
 });

@@ -1,6 +1,6 @@
 import { Board } from "./board.ts";
 import { clock, count, day, make } from "./dom.ts";
-import type { Engine } from "./engine.ts";
+import { type Engine, NO_ENGINE } from "./engine.ts";
 import { claims, reasonFor, stops, type Stop } from "./explain.ts";
 import { inHundred, type Level, level, rare, usualRating, verdict } from "./level.ts";
 import { Strip } from "./strip.ts";
@@ -12,6 +12,8 @@ export interface Report {
   /** False for the example, whose games cannot be opened on Lichess. */
   real: boolean;
   judged: Judged;
+  /** Why some games are missing, if they are. */
+  trouble?: string;
 }
 
 export interface Tools {
@@ -20,7 +22,7 @@ export interface Tools {
 }
 
 export function report(
-  { player, real, judged }: Report,
+  { player, real, judged, trouble }: Report,
   tools: Tools,
   train: (own: boolean) => void,
 ): HTMLElement[] {
@@ -36,9 +38,18 @@ export function report(
   return [
     make("h1", { tabindex: "-1" }, `${verdict(found, real)}.`),
     make("p", { class: "lead" }, summary(found, player, real, rating)),
+    ...(trouble
+      ? [make("p", { class: "problem" }, "The download broke off, so some games may be missing.")]
+      : []),
     ...(real
       ? []
-      : [make("p", { class: "soft" }, "These are real games from 2017 with the names removed.")]),
+      : [
+          make(
+            "p",
+            { class: "soft" },
+            "These are real games from 2017 with the names removed. Below, \"you\" is the player.",
+          ),
+        ]),
     ...(found.enough ? [scale(found), range(found)] : [notYet(found, real)]),
     ...(blunders.length
       ? [make("h2", {}, "Rare blunders and common ones"), sides(judged), strip.element, panel.element]
@@ -76,12 +87,11 @@ function scale(found: Level): HTMLElement {
   );
 }
 
-function rangeWords({ low, high }: Level): string {
-  const say = (ratio: number) => {
-    const percent = Math.round(Math.abs(ratio - 1) * 100);
-    return percent ? `${percent}% ${ratio < 1 ? "less" : "more"} often` : "exactly as often";
-  };
-  return `Between ${say(low)} and ${say(high)} than typical`;
+export function rangeWords({ low, high }: Level): string {
+  const percent = (ratio: number) => Math.round(Math.abs(ratio - 1) * 100);
+  const say = (ratio: number) =>
+    percent(ratio) ? `${percent(ratio)}% ${ratio < 1 ? "less" : "more"} often` : "just as often";
+  return `Between ${say(low)} and ${say(high)} ${percent(high) ? "than" : "as"} typical`;
 }
 
 const range = (found: Level): HTMLElement =>
@@ -136,7 +146,8 @@ function practise(
       "p",
       {},
       own
-        ? `Play ${count(own, "position")} of your own again, the ones that fewest others get wrong. ` +
+        ? `Play ${own === 1 ? "a position" : `${own} positions`} of your own again` +
+            `${own === 1 ? "" : ", the ones that fewest others get wrong"}. ` +
             "Or take 20 positions picked for your rating."
         : "Take 20 positions picked for your rating.",
     ),
@@ -263,7 +274,7 @@ function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
       if (best && !reason.words?.missed) told.append(make("p", { class: "soft" }, best));
     } catch {
       if (current === blunder) {
-        told.replaceChildren(make("p", {}, "The engine could not run in this browser."));
+        told.replaceChildren(make("p", {}, NO_ENGINE));
       }
     }
   }

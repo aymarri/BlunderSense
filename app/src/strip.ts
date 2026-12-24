@@ -24,6 +24,7 @@ export class Strip {
   #sorted: Decision[] = [];
   #spots: { x: number; y: number }[] = [];
   #radius = 5;
+  #ring?: SVGElement;
   #chosen = -1;
   #pick: (blunder: Decision, place: number, of: number) => void;
 
@@ -78,7 +79,7 @@ export class Strip {
     this.#slider.value = String(this.#chosen);
     const blunder = this.#sorted[this.#chosen];
     this.#slider.setAttribute("aria-valuetext", `${blunder.san}, ${this.#chosen + 1}`);
-    this.#paint();
+    this.#circle();
     this.#pick(blunder, this.#chosen, this.#sorted.length);
   }
 
@@ -87,20 +88,25 @@ export class Strip {
     if (!width) return;
     const inner = width - 2 * EDGE;
     // The largest dots whose tallest pile still fits.
-    let piles: Map<number, number[]> = new Map();
-    let radius = 6;
-    for (; radius >= 2; radius -= 0.5) {
+    let piles: Map<number, number[]>;
+    let radius = 6.5;
+    let step: number;
+    let tallest: number;
+    do {
+      radius -= 0.5;
+      step = 2 * radius + 1;
       piles = new Map();
-      const step = 2 * radius + 1;
       for (const [i, d] of this.#sorted.entries()) {
         const column = Math.round((across(d.chance) * inner) / step);
-        piles.set(column, [...(piles.get(column) ?? []), i]);
+        const pile = piles.get(column);
+        if (pile) pile.push(i);
+        else piles.set(column, [i]);
       }
-      const tallest = Math.max(0, ...[...piles.values()].map((p) => p.length));
-      if (tallest * step <= TALLEST) break;
-    }
+      tallest = Math.max(1, ...[...piles.values()].map((p) => p.length));
+    } while (tallest * step > TALLEST && radius > 2);
+    // With very many blunders even the smallest dots have to overlap.
+    const rise = Math.min(step, TALLEST / tallest);
     this.#radius = radius;
-    const step = 2 * radius + 1;
     const floor = TALLEST + 14;
     const height = floor + 26;
     this.#svg.replaceChildren();
@@ -120,16 +126,22 @@ export class Strip {
     this.#spots = [];
     for (const [column, pile] of piles) {
       for (const [height, i] of pile.entries()) {
-        const spot = { x: EDGE + column * step, y: floor - radius - 2 - height * step };
+        const spot = { x: EDGE + column * step, y: floor - radius - 2 - height * rise };
         this.#spots[i] = spot;
         const tone = this.#sorted[i].chance < RARE ? "yours" : "shared";
         this.#svg.append(draw("circle", { class: tone, cx: spot.x, cy: spot.y, r: radius }));
       }
     }
+    this.#circle();
+  }
+
+  /** Marks the chosen dot. Nothing else is drawn again, which keeps sliding smooth on phones. */
+  #circle(): void {
+    this.#ring?.remove();
     const chosen = this.#spots[this.#chosen];
-    if (chosen) {
-      const ring = { class: "chosen", cx: chosen.x, cy: chosen.y, r: this.#radius + 3.5 };
-      this.#svg.append(draw("circle", ring));
-    }
+    if (!chosen) return;
+    const ring = { class: "chosen", cx: chosen.x, cy: chosen.y, r: this.#radius + 3.5 };
+    this.#ring = draw("circle", ring);
+    this.#svg.append(this.#ring);
   }
 }

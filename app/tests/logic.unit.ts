@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readInfo, winning } from "../src/engine.ts";
-import { address, batches, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
+import { address, batches, nameIn, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
 import { inHundred, level, usualRating, verdict } from "../src/level.ts";
+import { rangeWords } from "../src/report.ts";
 import type { Decision } from "../src/types.ts";
 
 const game = (id: number) => `[Event "Rated game"]\n[Site "https://lichess.org/g${id}"]\n\n1. e4 *\n\n`;
@@ -126,4 +127,17 @@ test("nothing at all does not break the numbers", () => {
 test("rare chances are never shown as zero", () => {
   assert.equal(inHundred(0.004), "fewer than 1 in 100");
   assert.equal(inHundred(0.304), "30 in 100");
+});
+
+test("a name is found in whatever was pasted", () => {
+  const links = ["https://lichess.org/@/Some_Name", "lichess.org/@/Some_Name/all?page=2", "@Some_Name"];
+  for (const text of [...links, "  Some_Name "]) assert.equal(nameIn(text), "Some_Name");
+  assert.equal(validName(nameIn("https://lichess.org/abcdefgh")), false);
+});
+
+test("the range reads well, also when one end is exactly typical", () => {
+  const words = (low: number, high: number) => rangeWords({ ...level([], 0), low, high });
+  assert.equal(words(0.95, 1.12), "Between 5% less often and 12% more often than typical");
+  assert.equal(words(1, 1.12), "Between just as often and 12% more often than typical");
+  assert.equal(words(0.8, 1), "Between 20% less often and just as often as typical");
 });

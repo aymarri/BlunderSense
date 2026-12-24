@@ -50,6 +50,7 @@ body {
   color: var(--ink);
   font: 400 17px/1.5 "Instrument Sans Variable", system-ui, sans-serif;
   overflow-x: clip;
+  overflow-wrap: break-word;
 }
 
 header,

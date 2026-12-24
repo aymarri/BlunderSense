@@ -1,6 +1,6 @@
 import type { Judged } from "./types.ts";
 
-const file = async (name: string): Promise<ArrayBuffer> => {
+export const file = async (name: string): Promise<ArrayBuffer> => {
   const answer = await fetch(name);
   if (!answer.ok) throw new Error(`Could not load ${name}.`);
   return answer.arrayBuffer();

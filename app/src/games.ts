@@ -7,6 +7,10 @@ export class Problem extends Error {}
 
 export const validName = (name: string): boolean => /^[a-z0-9][a-z0-9_-]{1,29}$/i.test(name);
 
+/** The name in whatever was typed or pasted: a name, "@name" or a link to a profile. */
+export const nameIn = (text: string): string =>
+  text.trim().replace(/^(https?:\/\/)?(www\.)?lichess\.org\/@\/([^/?#]*).*$/i, "$3").replace(/^@/, "");
+
 export function address(player: string, analysed = true, max = MOST_GAMES): string {
   const query = new URLSearchParams({
     max: String(max),
@@ -74,12 +78,15 @@ export async function* batches(answer: Response, size: number): AsyncGenerator<s
   const splitter = new Splitter();
   let ready: string[] = [];
   if (!answer.body) return;
-  const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
+  // Decoding by hand: a TextDecoderStream drops text that has arrived when the connection breaks.
+  const reader = answer.body.getReader();
+  const decoder = new TextDecoder();
   while (true) {
     const { done, value } = await reader.read().catch(() => {
       throw new Problem("The download from Lichess broke off. Try again.");
     });
-    ready.push(...(done ? splitter.end() : splitter.add(value)));
+    ready.push(...splitter.add(decoder.decode(value, { stream: !done })));
+    if (done) ready.push(...splitter.end());
     while (ready.length >= size || (done && ready.length)) {
       yield ready.slice(0, size);
       ready = ready.slice(size);
@@ -88,10 +95,14 @@ export async function* batches(answer: Response, size: number): AsyncGenerator<s
   }
 }
 
-/** The rating in someone's last game, for players who have nothing analysed. */
-export async function lastRating(player: string, signal?: AbortSignal): Promise<number | null> {
-  const answer = await open(address(player, false, 1), player, signal);
-  return ratingIn(await answer.text(), player);
+/** The rating in someone's last game, for players who have nothing analysed. Only nice to have. */
+export async function lastRating(player: string): Promise<number | null> {
+  try {
+    const answer = await open(address(player, false, 1), player);
+    return ratingIn(await answer.text(), player);
+  } catch {
+    return null;
+  }
 }
 
 export function ratingIn(game: string, player: string): number | null {

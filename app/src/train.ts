@@ -1,6 +1,7 @@
 import positions from "../../reports/trainable-positions/positions.json";
 import { Board } from "./board.ts";
 import { day, make } from "./dom.ts";
+import { NO_ENGINE } from "./engine.ts";
 import { claims, reasonFor } from "./explain.ts";
 import { inHundred } from "./level.ts";
 import type { Tools } from "./report.ts";
@@ -121,8 +122,8 @@ export function training(
         words = [make("p", {}, claim && claim.from === move.fen ? claim.claim.text : cost)];
       } catch {
         if (!task.right.length) {
-          answer.replaceChildren(make("p", {}, "The engine could not run in this browser."));
-          buttons.replaceChildren(next());
+          answer.replaceChildren(make("p", {}, NO_ENGINE));
+          buttons.replaceChildren(button("Try again", ask), next());
           return;
         }
       }
@@ -157,7 +158,7 @@ export function training(
       best = legal.find((m) => m.uci === look?.line[0]);
     }
     if (best) put(task, best, "good");
-    const text = best ? `${best.san} is a good move here.` : "The engine could not run in this browser.";
+    const text = best ? `${best.san} is a good move here.` : NO_ENGINE;
     answer.replaceChildren(make("p", {}, text));
     buttons.replaceChildren(next());
   }
@@ -170,7 +171,9 @@ export function training(
       make(
         "p",
         {},
-        "The ones you missed are worth another try in a few days.",
+        good < tasks.length
+          ? "The ones you missed are worth another try in a few days."
+          : "Nothing missed. Try a higher rating next, or come back after a few more games.",
       ),
       make(
         "div",

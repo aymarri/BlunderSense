@@ -3,12 +3,13 @@ import "./style.css";
 import { Board } from "./board.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
-import { analysedGames, batches, lastRating, Problem, validName } from "./games.ts";
-import { Judges } from "./judge.ts";
+import { analysedGames, batches, lastRating, nameIn, Problem, validName } from "./games.ts";
+import { file, Judges } from "./judge.ts";
 import { usualRating } from "./level.ts";
 import pieces from "./pieces.svg?raw";
 import { type Report, ownTasks, report, type Tools } from "./report.ts";
 import { Strip } from "./strip.ts";
+import { forLevel, fromOwn, LEVELS, nearest, training } from "./train.ts";
 import type { Decision, Judged } from "./types.ts";
 import { Rust } from "./wasm.ts";
 
@@ -25,13 +26,18 @@ let rust: Promise<Rust> | undefined;
 let engine: Engine | undefined;
 let latest: Report | undefined;
 
-const ready = (): Promise<Rust> =>
-  (rust ??= fetch("blundersense.wasm")
-    .then((answer) => answer.arrayBuffer())
-    .then(Rust.start));
+const ready = (): Promise<Rust> => {
+  rust ??= file("blundersense.wasm").then(Rust.start);
+  // A failed download may work the next time.
+  rust.catch(() => (rust = undefined));
+  return rust;
+};
 
 async function tools(): Promise<Tools> {
-  return { rust: await ready(), engine: () => (engine ??= new Engine()) };
+  return {
+    rust: await ready(),
+    engine: () => (engine && !engine.dead ? engine : (engine = new Engine())),
+  };
 }
 
 function show(view: View, step = true): void {
@@ -39,7 +45,8 @@ function show(view: View, step = true): void {
   // Practising needs the whole screen.
   for (const name of ["how", "how-link"]) byId(name).hidden = view === "train" || view === "progress";
   if (step) {
-    const address = latest?.real && view !== "home" ? `?player=${latest.player}` : "./";
+    // Behind the # because that part of an address is never sent to a server.
+    const address = latest?.real && view !== "home" ? `#player=${latest.player}` : "./";
     history[view === "progress" ? "replaceState" : "pushState"]({ view }, "", address);
   }
   scrollTo(0, 0);
@@ -47,23 +54,52 @@ function show(view: View, step = true): void {
 }
 
 addEventListener("popstate", ({ state }) => {
-  const view: View = state?.view ?? "home";
+  // Without a state it is a link within the page, or an address typed by hand.
+  if (!state) return readAsked();
+  leave();
+  const view: View = state.view;
   // Half finished work is not worth going back to.
   show(view !== "progress" && byId(view).childElementCount ? view : "home", false);
 });
+
+/** Gives up on the games being read, because the visitor went somewhere else. */
+let leave = () => {};
+
+/** Starts a new reading. The answer says whether the visitor is still waiting for it. */
+function begin(title: string): () => boolean {
+  leave();
+  let here = true;
+  leave = () => {
+    here = false;
+    byId("enough").click();
+  };
+  latest = undefined;
+  byId("problem").textContent = "";
+  byId("reading").textContent = title;
+  show("progress");
+  return () => here;
+}
+
+interface Reading extends Judged {
+  stopped: boolean;
+  /** What went wrong half way, if some games did arrive. */
+  trouble?: string;
+}
 
 /** Judges games as they arrive, and shows the dots while it does. */
 async function judge(
   player: string,
   source: (signal: AbortSignal) => AsyncIterable<string[]>,
-): Promise<Judged & { stopped: boolean }> {
+): Promise<Reading> {
   const whole: Judged = { games: 0, decisions: [] };
   const stop = new AbortController();
+  const stopped = new Promise<void>((done) => stop.signal.addEventListener("abort", () => done()));
   byId("enough").onclick = () => stop.abort();
   const strip = new Strip(() => {});
   strip.element.inert = true;
   byId("live").replaceChildren(strip.element);
-  const judges = await Judges.start();
+  const judges = Judges.start();
+  let trouble: string | undefined;
   let read = 0;
   let timer = 0;
   const say = () => {
@@ -75,37 +111,48 @@ async function judge(
     strip.fill(blunders);
   };
   say();
-  try {
-    const running = new Set<Promise<void>>();
-    let trouble: unknown;
-    for await (const games of source(stop.signal)) {
-      const work = judges
-        .judge(player, games.join("\n"))
-        .then((found) => {
-          whole.games += found.games;
-          whole.decisions.push(...found.decisions);
-          read += games.length;
-          // Often enough to look alive, and always once more after the last batch.
-          timer ||= window.setTimeout(say, 150);
-        })
-        .catch((error) => {
-          trouble ??= error;
-        })
-        .finally(() => running.delete(work));
-      running.add(work);
-      // The download may be faster than the judging. No need to hold all of it.
-      if (running.size >= 12) await Promise.race(running);
+  const running = new Set<Promise<void>>();
+  let failure: unknown;
+  const take = async (games: string[]) => {
+    const found = await (await judges).judge(player, games.join("\n"));
+    if (stop.signal.aborted) return;
+    whole.games += found.games;
+    whole.decisions.push(...found.decisions);
+    read += games.length;
+    // Often enough to look alive, and always once more after the last batch.
+    timer ||= window.setTimeout(say, 150);
+  };
+  const work = async () => {
+    try {
+      for await (const games of source(stop.signal)) {
+        if (stop.signal.aborted) return;
+        const one: Promise<void> = take(games)
+          .catch((error) => void (failure ??= error))
+          .finally(() => running.delete(one));
+        running.add(one);
+        // The download may be faster than the judging. No need to hold all of it.
+        if (running.size >= 12) await Promise.race(running);
+      }
+    } catch (error) {
+      // What has arrived still counts.
+      if (!(error instanceof Problem) || !(read + running.size)) throw error;
+      trouble = error.message;
     }
     await Promise.all(running);
-    if (trouble) throw trouble;
+    if (failure) throw failure;
+  };
+  try {
+    // Stopping has to work at once, whatever is still going on.
+    await Promise.race([work(), stopped]);
   } catch (error) {
     if (!stop.signal.aborted) throw error;
   } finally {
     clearTimeout(timer);
-    judges.stop();
+    judges.then((all) => all.stop()).catch(() => {});
   }
+  if (trouble && !whole.games) throw new Problem(trouble);
   whole.decisions.sort((a, b) => a.date - b.date || a.ply - b.ply);
-  return { ...whole, stopped: stop.signal.aborted };
+  return { ...whole, stopped: stop.signal.aborted, trouble };
 }
 
 function present(found: Report, with_: Tools): void {
@@ -115,7 +162,6 @@ function present(found: Report, with_: Tools): void {
 }
 
 async function practise(own: boolean, level?: number): Promise<void> {
-  const { training, forLevel, fromOwn, nearest, LEVELS } = await import("./train.ts");
   const decisions: Decision[] = latest?.judged.decisions ?? [];
   const rating = usualRating(decisions) ?? fallback;
   const chosen = level ?? nearest(rating ?? 1600);
@@ -137,29 +183,36 @@ async function practise(own: boolean, level?: number): Promise<void> {
         make("p", {}, make("label", { for: "level" }, "Rating "), pick),
       );
   const heading = own ? "Your own blunders, once more" : `Positions for ${chosen}`;
-  byId("train").replaceChildren(
-    ...training(await tools(), tasks, heading, extra, () => history.back()),
-  );
-  if (!again) show("train");
+  try {
+    const with_ = await tools();
+    byId("train").replaceChildren(
+      ...training(with_, tasks, heading, extra, () => history.back()),
+    );
+    if (!again) show("train");
+  } catch (error) {
+    show("home");
+    byId("problem").textContent = "The practice page could not be loaded. Try again.";
+    console.error(error);
+  }
 }
 
 /** The rating of a player without analysed games. */
 let fallback: number | null = null;
 
 async function read(player: string): Promise<void> {
-  const problem = byId("problem");
-  problem.textContent = "";
-  latest = undefined;
-  byId("reading").textContent = `Reading the games of ${player}`;
-  show("progress");
+  const waiting = begin(`Reading the games of ${player}`);
   try {
     const judged = await judge(player, (signal) => analysedGames(player, signal));
+    if (!waiting()) return;
     if (judged.games) {
-      present({ player, real: true, judged }, await tools());
+      const with_ = await tools();
+      if (!waiting()) return;
+      present({ player, real: true, judged, trouble: judged.trouble }, with_);
     } else if (judged.stopped) {
       return show("home");
     } else {
       fallback = await lastRating(player);
+      if (!waiting()) return;
       nothing(player);
     }
     try {
@@ -168,8 +221,9 @@ async function read(player: string): Promise<void> {
       // Private windows may refuse. Typing the name again is no disaster.
     }
   } catch (error) {
+    if (!waiting()) return;
     show("home");
-    problem.textContent =
+    byId("problem").textContent =
       error instanceof Problem ? error.message : "Something went wrong while judging your games.";
     if (!(error instanceof Problem)) console.error(error);
   }
@@ -210,15 +264,17 @@ function nothing(player: string): void {
 }
 
 async function example(): Promise<void> {
-  latest = undefined;
-  byId("reading").textContent = "Reading the example games";
-  show("progress");
+  const waiting = begin("Reading the example games");
   try {
     const judged = await judge("Example", async function* () {
-      yield* batches(await fetch("example.pgn"), 6);
+      yield* batches(new Response(await file("example.pgn")), 6);
     });
-    present({ player: "Example", real: false, judged }, await tools());
+    const with_ = await tools();
+    if (!waiting()) return;
+    if (!judged.games) return show("home");
+    present({ player: "Example", real: false, judged }, with_);
   } catch (error) {
+    if (!waiting()) return;
     show("home");
     byId("problem").textContent = "The example could not be loaded. Try again.";
     console.error(error);
@@ -268,18 +324,22 @@ byId("example").onclick = () => void example();
 const box = byId<HTMLInputElement>("player");
 byId("ask").addEventListener("submit", (event) => {
   event.preventDefault();
-  const player = box.value.trim().replace(/^@/, "");
+  const player = nameIn(box.value);
   if (validName(player)) void read(player);
-  else byId("problem").textContent = "Lichess names have only letters, digits, _ and -.";
+  else byId("problem").textContent = "Lichess names have 2 to 30 letters, digits, _ or -.";
 });
 try {
   box.value = localStorage.getItem(REMEMBER) ?? "";
 } catch {
   // Nothing remembered, nothing filled in.
 }
-const asked = new URLSearchParams(location.search).get("player");
-if (asked && validName(asked)) {
+
+/** Starts right away when the address names a player. */
+function readAsked(): void {
+  const asked = new URLSearchParams(location.hash.slice(1)).get("player");
+  if (!asked || !validName(asked)) return;
   box.value = asked;
   void read(asked);
 }
+readAsked();
 
