@@ -4,8 +4,8 @@
 
 To make the numbers that the app's tests compare themselves with:
 
-    extractor/target/release/blundersense-extractor app/public/example.pgn --out data/example.parquet
-    python -m blundersense.export --rows data/example.parquet --expected app/tests/judged.json
+    extractor/target/release/blundersense-extractor app/public/example.pgn --out data/ex.parquet
+    python -m blundersense.export --rows data/ex.parquet --expected app/tests/judged.json
 
 The reader is extractor/src/judge.rs. Both sides store the same numbers in the same order:
 trees first, then the network with each batch normalisation folded into its convolution.
