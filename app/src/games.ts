@@ -76,7 +76,9 @@ export async function* batches(answer: Response, size: number): AsyncGenerator<s
   if (!answer.body) return;
   const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
   while (true) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch(() => {
+      throw new Problem("The download from Lichess broke off. Try again.");
+    });
     ready.push(...(done ? splitter.end() : splitter.add(value)));
     while (ready.length >= size || (done && ready.length)) {
       yield ready.slice(0, size);

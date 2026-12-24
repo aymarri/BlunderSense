@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readInfo, winning } from "../src/engine.ts";
-import { address, batches, ratingIn, Splitter, validName } from "../src/games.ts";
+import { address, batches, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
 import { inHundred, level, usualRating, verdict } from "../src/level.ts";
 import type { Decision } from "../src/types.ts";
 
@@ -27,6 +27,18 @@ test("batches lose no game, even from an empty answer", async () => {
   };
   assert.deepEqual(await read([1, 2, 3, 4, 5].map(game).join("")), [2, 2, 1]);
   assert.deepEqual(await read(""), []);
+});
+
+test("a download that breaks off is reported as that", async () => {
+  const broken = new ReadableStream({
+    start(control) {
+      control.enqueue(new TextEncoder().encode(game(1)));
+      control.error(new TypeError("network error"));
+    },
+  });
+  await assert.rejects(async () => {
+    for await (const _ of batches(new Response(broken), 2));
+  }, Problem);
 });
 
 test("the request asks for rated, analysed games with scores and clocks", () => {
