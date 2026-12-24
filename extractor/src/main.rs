@@ -17,7 +17,7 @@ use blundersense_extractor::{
 #[derive(Parser)]
 #[command(version)]
 struct Args {
-    /// One or more .pgn or .pgn.zst files, or - to read zstd data from standard input.
+    /// Folders, .pgn or .pgn.zst files, or - to read zstd data from standard input.
     #[arg(required = true)]
     inputs: Vec<PathBuf>,
     /// Where to write the Parquet file.
@@ -32,6 +32,28 @@ struct Args {
 }
 
 const BATCH: usize = 2048;
+
+/// Replaces each folder with the archives inside it, so that no shell wildcards are needed.
+fn expand(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    for input in inputs {
+        if !input.is_dir() {
+            files.push(input.clone());
+            continue;
+        }
+        let mut found: Vec<PathBuf> = std::fs::read_dir(input)?
+            .map(|entry| entry.map(|e| e.path()))
+            .collect::<io::Result<_>>()?;
+        found.retain(|path| {
+            path.extension()
+                .is_some_and(|ext| ext == "zst" || ext == "pgn")
+        });
+        anyhow::ensure!(!found.is_empty(), "no games in {}", input.display());
+        found.sort();
+        files.extend(found);
+    }
+    Ok(files)
+}
 
 fn open(path: &PathBuf) -> Result<Box<dyn Read + Send>> {
     if path.as_os_str() == "-" {
@@ -50,7 +72,10 @@ fn main() -> Result<()> {
     let options = Options {
         min_ply: args.min_ply,
     };
-    let inputs = args.inputs.iter().map(open).collect::<Result<Vec<_>>>()?;
+    let inputs = expand(&args.inputs)?
+        .iter()
+        .map(open)
+        .collect::<Result<Vec<_>>>()?;
     let mut sink = Sink::create(&args.out)?;
     let started = Instant::now();
 
@@ -101,4 +126,18 @@ fn main() -> Result<()> {
         }
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_becomes_its_archives() {
+        let data = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data"));
+        let expected = vec![data.join("sample.pgn")];
+        assert_eq!(expand(&[data]).unwrap(), expected);
+        assert_eq!(expand(&expected).unwrap(), expected);
+        assert!(expand(&[PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))]).is_err());
+    }
 }
