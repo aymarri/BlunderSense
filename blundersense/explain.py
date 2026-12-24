@@ -20,6 +20,7 @@ import io
 import json
 import random
 import re
+import shlex
 import subprocess
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -107,8 +108,8 @@ def share_out(items: list, engine_path: str, workers: int, work) -> list:
     """Runs `work(engine, item)` on every item, with one engine per worker, keeping the order."""
 
     def run(part: list) -> list:
-        with chess.engine.SimpleEngine.popen_uci(engine_path) as engine:
-            engine.configure({"Threads": 1, "Hash": 64})
+        with chess.engine.SimpleEngine.popen_uci(shlex.split(engine_path)) as engine:
+            engine.configure({"Hash": 64})
             return [work(engine, item) for item in part]
 
     out = [None] * len(items)
@@ -265,7 +266,7 @@ def holds_up(engine, board: chess.Board, played: chess.Move, claim: dict, side: 
 def measure(args: argparse.Namespace) -> None:
     items = sample(args.games, args.count, args.seed, args.skip)
     print(f"{len(items)} random blunders", flush=True)
-    asked = share_out(items, args.engine, args.workers, quick_lines)
+    asked = share_out(items, args.quick_engine or args.engine, args.workers, quick_lines)
     told = answers(asked)
     claims = [
         (question, side, answer[side])
@@ -388,6 +389,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--skip", type=int, default=0, help="characters of the archive to skip")
     parser.add_argument("--engine", default="stockfish")
+    parser.add_argument("--quick-engine", help="engine for the first look, if it is another one")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--name", default="results")
     parser.add_argument("--details", type=Path, help="also save every explanation and failure")
