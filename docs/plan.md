@@ -1,0 +1,90 @@
+# The plan
+
+## What changed from the original idea
+
+The original idea was an AI that predicts human mistakes, finds a player's weaknesses and makes
+puzzles, starting with "will this move be a blunder, given rating, position and time left?".
+
+The [research](research.md) showed that the starting point has been done well by others, and that
+apps already turn mistakes into puzzles. So the prediction model stays, but as a measuring
+instrument. The project is now about the question nobody seems to have answered:
+
+> **Which of your mistakes are really yours, and can you prove it?**
+
+## The core idea: blunders over expected
+
+Football analysts compare goals scored with *expected* goals, because a tap-in and a 30 metre shot
+are not the same chance. Chess tools do not do this. They count mistakes, so a player who likes
+sharp positions looks weaker than one who trades queens early.
+
+BlunderSense compares your blunders with what a typical player of your rating would do in the same
+positions with the same time left. What remains is yours. Then it checks how much of that could be
+luck, and says so.
+
+## Goals
+
+Each goal has a test that can fail. If it fails, the result still gets published.
+
+| # | Goal | How we will know | So far |
+|---|---|---|---|
+| 1 | **An honest probability.** Predict blunders from position, rating and clock across bullet, blitz and rapid. | On a later month: beats every simple baseline on log loss, and predicted rates match real ones within 1 point in every rating and clock band. | **Met.** Within 0.4 points. [Results](../reports/first-results/README.md) |
+| 2 | **Prove weaknesses exist.** Measure blunders over expected in half of a player's games and see if it predicts the other half. | Split-half correlation clearly above zero, and better than plain mistake counting. If a theme does not last, the app must not report it. | **Half met.** The general level lasts. Single themes do not, at 27 games per half. [Results](../reports/persistence/README.md) |
+| 3 | **Find what is worth training.** Pick positions you are likely to get wrong but someone 200 points higher gets right. | The predicted gap matches the real gap between rating groups on held out games. | next |
+| 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | |
+| 5 | **Explain it.** Say what went wrong in plain English, building on Explain My Move. | Every claim is checked against an engine line, so a "fork" that wins nothing is never called a fork. | |
+| 6 | **Make it usable.** Type a Lichess name, get a report and a training set. Runs in the browser, so hosting costs nothing. | A stranger gets a useful report in under two minutes. | |
+
+Later, if goals 1 to 3 hold: test whether training on these puzzles actually helps, by comparing a
+player's targeted theme with one they were not given.
+
+## Not goals
+
+- Playing chess, or predicting exact moves. Maia-3 does that.
+- A chatbot coach. Fluent advice that nobody has checked is what this project is against.
+- Live help during games. That is cheating. BlunderSense only looks at finished games.
+
+## What the first study changed
+
+Themes such as "endgame" or "time trouble" turned out to be too broad, and a few dozen games too
+few. Three changes follow:
+
+1. **Every claim needs enough games.** The report shows your general level early on and unlocks a
+   theme only when there is evidence for it.
+2. **Narrower themes.** Missed forks, back rank mates, hanging pieces after a trade. Each has to
+   pass the same test before it is allowed in.
+3. **Training no longer depends on personal weaknesses.** Stage 3 picks positions from the gap
+   between your rating and one 200 points higher. That needs no personal history at all.
+
+## Roadmap
+
+| Stage | What | State |
+|---|---|---|
+| 1 | Data extractor, blunder model, honest evaluation | [done](../reports/first-results/README.md) |
+| 2 | Do weaknesses last? | [first answer](../reports/persistence/README.md) |
+| 3 | Trainable positions, using rating as a dial | next |
+| 4 | The "beat a 2250" test page | |
+| 5 | Narrower themes, tested on players with hundreds of analysed games | |
+| 6 | Explanations checked by the engine | |
+| 7 | Browser app with your own report | |
+
+## Technical choices
+
+| Choice | Why |
+|---|---|
+| **Rust** for the extractor | A month is about 200 GB of text once unpacked. Rust reads it in minutes and has excellent chess libraries. |
+| **Python** for the models | PyTorch, LightGBM and Polars have no real rival here. |
+| **TypeScript** for the app, later | Runs the model and Stockfish inside the visitor's browser, so there is no server to pay for. |
+| **Parquet** in between | One typed file that every language can read. |
+| Engine scores from Lichess | Millions of positions already analysed for free. Running Stockfish ourselves would take weeks. |
+
+## Lessons from Explain My Move
+
+It was a useful reference, mostly for what to do differently:
+
+- It judged moves by pawns lost, with 4 pawns as a blunder. That calls +9 to +5 a disaster.
+  BlunderSense uses win probability.
+- Moves near checkmate were graded wrongly. Here, checkmate is read off the board and tested.
+- Its rules detect patterns without checking they work, so a "fork" of two defended pawns counts.
+  Goal 5 fixes that.
+- Its best part, plain English at two levels, is worth bringing back in stage 6.
+- Its Stockfish path only worked on one computer. Nothing here depends on a personal path.
