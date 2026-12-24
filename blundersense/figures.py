@@ -149,24 +149,36 @@ def persistence(results: dict, path: Path) -> None:
 
 def gaps(results: dict, path: Path) -> None:
     """Predicted against real gap between players 200 points apart, on equally hard decisions."""
-    tenths = results["by_tenth"]
-    predicted = np.array([t["predicted"] for t in tenths])
-    real = np.array([t["real"] for t in tenths])
-    low, high = np.array([[t["low"], t["high"]] for t in tenths]).T
-    figure, axes = plt.subplots(figsize=(5.2, 4.6))
-    top, bottom = 1.1 * max(predicted.max(), high.max()), min(0, 1.1 * low.min())
-    axes.plot([bottom, top], [bottom, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    axes.text(top * 0.70, top * 0.76, "perfect honesty", color=MUTED, rotation=41, ha="center")
-    axes.vlines(predicted, low, high, color=BLUE, linewidth=2)
-    axes.plot(
-        predicted, real, "o", color=BLUE, markersize=8, markeredgecolor="white", markeredgewidth=1.5
-    )
+    figure, axes = plt.subplots(figsize=(5.6, 4.8))
+    top = 0.0
+    for tenths, colour, label in [
+        (results["untuned"]["by_tenth"], ORANGE, "the model at its word"),
+        (results["by_tenth"], BLUE, "after correction"),
+    ]:
+        predicted, real, low, high = np.array(
+            [[t[name] for name in ["predicted", "real", "low", "high"]] for t in tenths]
+        ).T
+        axes.vlines(predicted, low, high, color=colour, linewidth=2)
+        axes.plot(
+            predicted,
+            real,
+            "o",
+            color=colour,
+            markersize=8,
+            markeredgecolor="white",
+            markeredgewidth=1.5,
+            label=label,
+        )
+        top = max(top, 1.08 * predicted.max(), 1.08 * high.max())
+    axes.plot([0, top], [0, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)), zorder=0)
+    axes.text(top * 0.80, top * 0.86, "perfect honesty", color=MUTED, rotation=41, ha="center")
+    axes.legend(frameon=False, loc="upper left", labelcolor=INK)
     axes.set(
-        xlim=(bottom, top),
-        ylim=(bottom, top),
+        xlim=(0, top),
+        ylim=(0, top),
         xlabel="Predicted gap (blunders per 100 decisions)",
         ylabel="Real gap",
-        title="How much does 200 rating points help?",
+        title="How much do 200 rating points help?",
     )
     save(figure, path)
 

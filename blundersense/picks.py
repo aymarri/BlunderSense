@@ -132,6 +132,32 @@ def pick(
     }
 
 
+def listing(positions: list[dict]) -> str:
+    """The positions as a page to click through, with the answers folded away."""
+    lines = ["# Training positions", ""]
+    lines += [
+        "Each link opens the position on Lichess. Find the best move, then open the answers.",
+        "",
+    ]
+    for level in LEVELS[:-1]:
+        lines += [f"## Rated about {level}", ""]
+        answers = []
+        for number, p in enumerate([p for p in positions if p["level"] == level], start=1):
+            side = "White" if " w " in p["fen"] else "Black"
+            link = "https://lichess.org/analysis/standard/" + p["fen"].replace(" ", "_")
+            lines.append(
+                f"{number}. [{side} to move]({link}?color={side.lower()}). {p['chance_here']:.0f}% "
+                f"blunder at {level}, {p['chance_above']:.0f}% at {level + STEP}."
+            )
+            result = "a blunder" if p["it_was_a_blunder"] else "not a blunder"
+            answers.append(
+                f"{number}. **{' or '.join(p['right'])}**. In the game: {p['played']}, {result}. "
+                f"Line: {p['line']}"
+            )
+        lines += ["", "<details><summary>Answers</summary>", "", *answers, "", "</details>", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scored", type=Path, required=True)
@@ -148,6 +174,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"step": STEP, "min_clock_s": MIN_CLOCK, "counts": counts, "positions": chosen}
     (args.out / "positions.json").write_text(json.dumps(report, indent=1) + "\n")
+    (args.out / "positions.md").write_text(listing(chosen))
     print(counts, {level: sum(p["level"] == level for p in chosen) for level in LEVELS[:-1]})
 
 

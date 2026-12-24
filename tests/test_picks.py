@@ -58,3 +58,22 @@ def test_the_engine_finds_the_only_move_for_either_colour(mirrored):
         checked = picks.check(board, engine, depth=12)
     assert checked["right"] == (["Rd1#"] if mirrored else ["Rd8#"])
     assert checked["chance"] > 0.95
+
+
+def test_the_listing_links_to_the_right_side_and_hides_answers():
+    position = {
+        "level": 1400,
+        "fen": "6k1/5ppp/8/8/8/8/r4PPP/3R2K1 b - - 0 1",
+        "chance_here": 30.4,
+        "chance_above": 25.2,
+        "right": ["Ra1", "Ra8"],
+        "played": "h6",
+        "it_was_a_blunder": True,
+        "line": "1... Ra1",
+    }
+    text = picks.listing([position])
+    question, answer = text.split("<details>", 2)[0], text
+    assert "6k1/5ppp/8/8/8/8/r4PPP/3R2K1_b_-_-_0_1?color=black" in text
+    assert "30% blunder at 1400, 25% at 1600" in text
+    assert "**Ra1 or Ra8**. In the game: h6, a blunder" in answer
+    assert "Ra1" not in question
