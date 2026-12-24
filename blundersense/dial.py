@@ -12,12 +12,16 @@ once. This module checks it on real players in three ways:
 3. `sharpness` asks whether the model knows *where* rating matters, or only which positions are
    hard for everyone.
 
-Asking the model is slow and checking is quick, so they are separate steps:
+Taken at its word, the model promises too much in the hardest positions. So `tune` first learns how
+far to trust it, from games the model was not trained on. The final check then needs new games.
 
     python -m blundersense.dial score --judge models/judge --rows data/rows/2026-11.parquet \
         --out data/scored/2026-11.parquet
-    python -m blundersense.dial check --scored data/scored/2026-11.parquet \
-        --out reports/trainable-positions
+    python -m blundersense.dial tune --scored data/scored/2026-11.parquet --out models/dial.json
+    python -m blundersense.dial score --judge models/judge --rows data/rows/2026-11-fresh.parquet \
+        --exclude data/rows/2026-11.parquet --out data/scored/2026-11-fresh.parquet
+    python -m blundersense.dial check --scored data/scored/2026-11-fresh.parquet \
+        --dial models/dial.json --out reports/trainable-positions
 """
 
 from __future__ import annotations
@@ -37,6 +41,15 @@ from blundersense.metrics import bootstrap_by_game
 STEP = 200
 # Below 900 and above 2300 there are too few analysed games to check anything.
 LEVELS = list(range(1000, 2201, STEP))
+# The network's dial taken at its word: no toning down.
+NETWORK_ALONE = {
+    "size": 1.0,
+    "where": 1.0,
+    "harder": 0.0,
+    "centre": 0.0,
+    "average": {str(p): 0.0 for p in LEVELS[:-1]},
+}
+SAME = ["board", "castling", "ep_file"]
 
 
 def at_rating(frame: pl.DataFrame, rating: int | pl.Expr) -> pl.DataFrame:
@@ -65,52 +78,79 @@ def level_of(rating: np.ndarray) -> np.ndarray:
 def score_levels(
     frame: pl.DataFrame, ask: Callable[[pl.DataFrame], dict[str, np.ndarray]]
 ) -> pl.DataFrame:
-    """Adds the blunder chance at four ratings: the mover's own, their level, and a step each way.
+    """Adds the blunder chance at the mover's level, one step below it and one step above.
 
     `ask` returns one array per model, so that several can be compared.
     """
     level = level_of(frame["mover_rating"].to_numpy())
     frame = frame.with_columns(pl.Series("level", level, pl.Int32)).filter(pl.col("level") > 0)
-    settings = {"own": frame} | {
-        name: at_rating(frame, pl.col("level") + move)
-        for name, move in [("below", -STEP), ("here", 0), ("above", STEP)]
-    }
     answers = []
-    for place, setting in settings.items():
-        for model, p in ask(setting).items():
+    for place, move in [("below", -STEP), ("here", 0), ("above", STEP)]:
+        for model, p in ask(at_rating(frame, pl.col("level") + move)).items():
             answers.append(pl.Series(f"{place}:{model}", p.astype(np.float32)))
         print(f"asked about {len(frame):,} decisions ({place})", flush=True)
     return frame.with_columns(answers)
 
 
-def pair_up(scored: pl.DataFrame, model: str = "together") -> pl.DataFrame:
+def pair_up(scored: pl.DataFrame, tuning: dict | None = None) -> pl.DataFrame:
     """One row per decision and comparison.
 
     A 1600 is the weaker side when compared with 1800 and the stronger side when compared with
     1400. `low` and `high` are the predictions at the two ratings being compared, so they describe
     the position and not the person who played it.
+
+    With `tuning`, how hard the position is comes from both models together, and how much rating
+    matters starts from the network, whose dial was the more honest one, and is then corrected.
     """
+    pairs = _raw_pairs(scored)
+    if tuning is None:
+        low, high = pairs["low:together"].to_numpy(), pairs["high:together"].to_numpy()
+    else:
+        low, high = _tuned(pairs, tuning)
+    return pairs.select(
+        ~pl.selectors.contains(":"), pl.Series("low", low), pl.Series("high", high)
+    ).with_columns((pl.col("low") - pl.col("high")).alias("gap"))
 
-    def answer(place: str) -> pl.Expr:
-        return pl.col(f"{place}:{model}").cast(pl.Float64)
 
-    keep = ["game_id", "ply", "blunder", answer("own").alias("own")]
-    top, bottom = LEVELS[-1], LEVELS[0]
-    weaker = scored.filter(pl.col("level") < top).select(
-        *keep,
-        pl.col("level").alias("pair"),
-        pl.lit(False).alias("stronger"),
-        answer("here").alias("low"),
-        answer("above").alias("high"),
+def _raw_pairs(scored: pl.DataFrame) -> pl.DataFrame:
+    def side(rows: pl.Expr, pair: pl.Expr, stronger: bool, low: str, high: str) -> pl.DataFrame:
+        return scored.filter(rows).select(
+            "game_id",
+            "ply",
+            "blunder",
+            "mover_rating",
+            pair.alias("pair"),
+            pl.lit(stronger).alias("stronger"),
+            *[
+                pl.col(f"{place}:{model}").cast(pl.Float64).alias(f"{name}:{model}")
+                for name, place in [("low", low), ("high", high)]
+                for model in ["together", "network"]
+            ],
+        )
+
+    level = pl.col("level")
+    return pl.concat(
+        [
+            side(level < LEVELS[-1], level, False, "here", "above"),
+            side(level > LEVELS[0], level - STEP, True, "below", "here"),
+        ]
     )
-    stronger = scored.filter(pl.col("level") > bottom).select(
-        *keep,
-        (pl.col("level") - STEP).alias("pair"),
-        pl.lit(True).alias("stronger"),
-        answer("below").alias("low"),
-        answer("here").alias("high"),
-    )
-    return pl.concat([weaker, stronger]).with_columns((pl.col("low") - pl.col("high")).alias("gap"))
+
+
+def _views(pairs: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """In log odds: how hard each position is, and how much the network says rating matters."""
+    z = {name: log_odds(pairs[name].to_numpy()) for name in pairs.columns if ":" in name}
+    middle = (z["low:together"] + z["high:together"]) / 2
+    return middle, z["low:network"] - z["high:network"]
+
+
+def _tuned(pairs: pl.DataFrame, tuning: dict) -> tuple[np.ndarray, np.ndarray]:
+    middle, shift = _views(pairs)
+    average = np.array([tuning["average"][str(p)] for p in LEVELS[:-1]])
+    average = average[np.searchsorted(LEVELS[:-1], pairs["pair"].to_numpy())]
+    shift = tuning["size"] * average + tuning["where"] * (shift - average)
+    shift += tuning["harder"] * (middle - tuning["centre"])
+    return tuple(1 / (1 + np.exp(-(middle + half * shift))) for half in (0.5, -0.5))
 
 
 def cells(pairs: pl.DataFrame, bins: int = 20) -> np.ndarray:
@@ -130,40 +170,41 @@ def cells(pairs: pl.DataFrame, bins: int = 20) -> np.ndarray:
 
 
 def _gap(
-    y: np.ndarray, p: np.ndarray, stronger: np.ndarray, cell: np.ndarray, size: int
+    y: np.ndarray, gap: np.ndarray, stronger: np.ndarray, cell: np.ndarray, size: int
 ) -> tuple[float, float]:
     """Real and predicted gap, comparing the two groups only inside cells."""
-    n1 = np.bincount(cell[stronger], minlength=size).astype(float)
+
+    def means(value: np.ndarray, rows: np.ndarray, count: np.ndarray) -> np.ndarray:
+        return np.bincount(cell[rows], value[rows], minlength=size) / np.maximum(count, 1)
+
     n0 = np.bincount(cell[~stronger], minlength=size).astype(float)
+    n1 = np.bincount(cell[stronger], minlength=size).astype(float)
     weight = np.divide(n0 * n1, n0 + n1, out=np.zeros(size), where=(n0 > 0) & (n1 > 0))
-    out = []
-    for value in (y, p):
-        weaker = np.bincount(cell[~stronger], value[~stronger], minlength=size) / np.maximum(n0, 1)
-        better = np.bincount(cell[stronger], value[stronger], minlength=size) / np.maximum(n1, 1)
-        out.append(float((weight * (weaker - better)).sum() / weight.sum()))
-    return out[0], out[1]
+    weight /= weight.sum()
+    real = means(y, ~stronger, n0) - means(y, stronger, n1)
+    predicted = (means(gap, ~stronger, n0) + means(gap, stronger, n1)) / 2
+    return float((weight * real).sum()), float((weight * predicted).sum())
 
 
-def matched_gap(pairs: pl.DataFrame, cell: np.ndarray, rounds: int = 200) -> dict[str, float]:
+def matched_gap(pairs: pl.DataFrame, cell: np.ndarray, rounds: int = 100) -> dict[str, float]:
     """Real against predicted gap in points, with a 95% interval on the real one."""
     y = pairs["blunder"].to_numpy().astype(float)
-    p = pairs["own"].to_numpy()
-    stronger = pairs["stronger"].to_numpy()
+    gap, stronger = pairs["gap"].to_numpy(), pairs["stronger"].to_numpy()
     _, cell = np.unique(cell, return_inverse=True)
     size = int(cell.max()) + 1
-    real, predicted = _gap(y, p, stronger, cell, size)
-    low, high = bootstrap_by_game(
-        pairs["game_id"].to_numpy(),
-        lambda rows: _gap(y[rows], p[rows], stronger[rows], cell[rows], size)[0],
-        rounds,
-    )
+    real, predicted = _gap(y, gap, stronger, cell, size)
+
+    def again(rows: np.ndarray) -> float:
+        return _gap(y[rows], gap[rows], stronger[rows], cell[rows], size)[0]
+
+    error = _game_draws(pairs["game_id"].to_numpy(), again, rounds, 0).std(ddof=1)
     return {
         "decisions": len(pairs),
         "blunder_rate": 100 * float(y.mean()),
         "predicted": 100 * predicted,
         "real": 100 * real,
-        "low": 100 * low,
-        "high": 100 * high,
+        "low": 100 * (real - 1.96 * error),
+        "high": 100 * (real + 1.96 * error),
     }
 
 
@@ -180,43 +221,62 @@ def logistic(x: np.ndarray, y: np.ndarray, offset: np.ndarray, steps: int = 12) 
     return beta
 
 
-def sharpness(pairs: pl.DataFrame, rounds: int = 40, seed: int = 0) -> dict[str, dict[str, float]]:
-    """Is the dial the right size, and does it know where rating matters more?
+def _slopes(
+    pairs: pl.DataFrame, middle: np.ndarray, shift: np.ndarray, harder: bool, rounds: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """How much of the average shift, of the extra shift and of difficulty shows up in reality.
 
-    Works in log odds. `size` is how much of the predicted average shift really happens. `where` is
-    how much of the *extra* shift, in positions the model singles out, really happens. A dial that
-    only knew which positions are hard would score 1 and 0. A perfect one scores 1 and 1.
+    Works in log odds, on both sides of every comparison at once. Returns values and errors.
     """
-    low, high = log_odds(pairs["low"].to_numpy()), log_odds(pairs["high"].to_numpy())
     y = pairs["blunder"].to_numpy().astype(float)
     side = np.where(pairs["stronger"].to_numpy(), -0.5, 0.5)
-    shift = low - high
     group = pairs["pair"].to_numpy()
     average = np.zeros(len(shift))
     for pair in np.unique(group):
         average[group == pair] = shift[group == pair].mean()
-    middle = (low + high) / 2
-    extra = shift - average
-    names = np.unique(group)
-    # The columns after the first two absorb plain miscalibration, so it cannot pass for skill.
-    x = np.column_stack(
-        [side * average, side * extra, extra, middle - middle.mean()]
-        + [(group == pair).astype(float) for pair in names]
-    )
-    beta = logistic(x, y, middle)
+    extra, spread = shift - average, middle - middle.mean()
+    wanted = [side * average, side * extra] + ([side * spread] if harder else [])
+    # The other columns absorb plain miscalibration, so that it cannot pass for skill.
+    level = [(group == pair).astype(float) for pair in np.unique(group)]
+    x = np.column_stack([*wanted, extra, spread, *level])
 
     def refit(rows: np.ndarray) -> np.ndarray:
-        return logistic(x[rows], y[rows], middle[rows], steps=5)[:2]
+        return logistic(x[rows], y[rows], middle[rows], steps=5)[: len(wanted)]
 
-    draws = _game_draws(pairs["game_id"].to_numpy(), refit, rounds, seed)
-    error = draws.std(0, ddof=1)
+    draws = _game_draws(pairs["game_id"].to_numpy(), refit, rounds, 0)
+    return logistic(x, y, middle)[: len(wanted)], draws.std(0, ddof=1)
+
+
+def sharpness(pairs: pl.DataFrame, rounds: int = 40) -> dict[str, dict[str, float]]:
+    """Is the dial the right size, and does it know where rating matters more?
+
+    `size` is how much of the predicted average shift really happens. `where` is how much of the
+    *extra* shift, in positions the dial singles out, really happens. A dial that only knew which
+    positions are hard would score 1 and 0. A perfect one scores 1 and 1.
+    """
+    low, high = log_odds(pairs["low"].to_numpy()), log_odds(pairs["high"].to_numpy())
+    values, errors = _slopes(pairs, (low + high) / 2, low - high, False, rounds)
     return {
-        name: {
-            "value": float(beta[i]),
-            "low": float(beta[i] - 1.96 * error[i]),
-            "high": float(beta[i] + 1.96 * error[i]),
-        }
-        for i, name in enumerate(["size", "where"])
+        name: {"value": float(v), "low": float(v - 1.96 * e), "high": float(v + 1.96 * e)}
+        for name, v, e in zip(["size", "where"], values, errors, strict=True)
+    }
+
+
+def tune(scored: pl.DataFrame, rounds: int = 20) -> dict:
+    """Learns three numbers: how far to trust the network's dial, and what it leaves out.
+
+    `harder` is what the network leaves out. In harder positions rating helps less than it thinks.
+    """
+    raw = _raw_pairs(scored)
+    middle, shift = _views(raw)
+    values, errors = _slopes(raw, middle, shift, True, rounds)
+    group = raw["pair"].to_numpy()
+    names = ["size", "where", "harder"]
+    return {
+        **dict(zip(names, values.tolist(), strict=True)),
+        "errors": dict(zip(names, errors.tolist(), strict=True)),
+        "centre": float(middle.mean()),
+        "average": {str(p): float(shift[group == p].mean()) for p in LEVELS[:-1]},
     }
 
 
@@ -245,11 +305,8 @@ def same_board(
     a few famous openings do not decide the answer.
     """
     table = frame.select(
-        "game_id", "mover_rating", "blunder", pl.struct("board", "castling", "ep_file").alias("key")
+        "mover_rating", "blunder", pl.struct(SAME).rank("dense").alias("key")
     ).with_columns(pl.Series("p", p))
-    table = table.filter(pl.len().over("key") > 1).with_columns(
-        pl.col("key").rank("dense").alias("key")
-    )
     table = table.with_columns(pl.col("mover_rating").cast(pl.Int32)).filter(
         pl.int_range(pl.len()).shuffle(seed=0).over("key") < 300
     )
@@ -290,7 +347,7 @@ def top_share(values: np.ndarray, group: np.ndarray, share: float) -> np.ndarray
     return chosen
 
 
-def study(pairs: pl.DataFrame, rounds: int = 200) -> dict:
+def study(pairs: pl.DataFrame, rounds: int = 100) -> dict:
     cell = cells(pairs)
     gap, low = pairs["gap"].to_numpy(), pairs["low"].to_numpy()
     group = pairs["pair"].to_numpy()
@@ -324,10 +381,15 @@ def main() -> None:
     score.add_argument("--judge", type=Path, required=True)
     score.add_argument("--rows", type=Path, nargs="+", required=True)
     score.add_argument("--held-out", type=float, help="only this share of games, as in training")
+    score.add_argument("--exclude", type=Path, help="leave out the games in this table")
     score.add_argument("--out", type=Path, required=True)
+    learn = steps.add_parser("tune", help="learn how far to trust the dial")
+    learn.add_argument("--scored", type=Path, nargs="+", required=True)
+    learn.add_argument("--out", type=Path, required=True)
     check = steps.add_parser("check", help="compare the predicted gaps with real players")
     check.add_argument("--scored", type=Path, required=True)
-    check.add_argument("--model", default="together", choices=["together", "trees", "network"])
+    check.add_argument("--dial", type=Path, help="made by the tune step")
+    check.add_argument("--judge", type=Path, help="also compare people who had the same board")
     check.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -336,11 +398,24 @@ def main() -> None:
         rows = load(args.rows)
         if args.held_out:
             rows = split_by_game(rows, args.held_out)[1]
+        if args.exclude:
+            used = pl.scan_parquet(args.exclude).select("game_id").unique().collect()
+            rows = rows.join(used, on="game_id", how="anti")
         score_levels(rows, Judge.load(args.judge).parts).write_parquet(args.out)
         return
     scored = pl.read_parquet(args.scored)
-    results = {"model": args.model} | study(pair_up(scored, args.model))
-    results["same_board"] = same_board(scored, scored[f"own:{args.model}"].to_numpy())
+    if args.step == "tune":
+        tuning = tune(scored)
+        args.out.write_text(json.dumps(tuning, indent=2) + "\n")
+        print(json.dumps(tuning, indent=2))
+        return
+    tuning = json.loads(args.dial.read_text()) if args.dial else None
+    pairs = pair_up(scored, tuning)
+    results = {"tuning": tuning} | study(pairs)
+    results["untuned"] = study(pair_up(scored))
+    if args.judge:
+        repeated = scored.filter(pl.struct(SAME).is_duplicated())
+        results["same_board"] = same_board(repeated, Judge.load(args.judge).predict(repeated))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "results.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))

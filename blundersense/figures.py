@@ -1,7 +1,8 @@
 """Draws the charts used in the reports.
 
     python -m blundersense.figures --results reports/first-results \
-        --test data/rows/2026-11.parquet --persistence reports/persistence
+        --test data/rows/2026-11.parquet --persistence reports/persistence \
+        --gaps reports/trainable-positions
 """
 
 from __future__ import annotations
@@ -146,21 +147,49 @@ def persistence(results: dict, path: Path) -> None:
     save(figure, path)
 
 
+def gaps(results: dict, path: Path) -> None:
+    """Predicted against real gap between players 200 points apart, on equally hard decisions."""
+    tenths = results["by_tenth"]
+    predicted = np.array([t["predicted"] for t in tenths])
+    real = np.array([t["real"] for t in tenths])
+    low, high = np.array([[t["low"], t["high"]] for t in tenths]).T
+    figure, axes = plt.subplots(figsize=(5.2, 4.6))
+    top, bottom = 1.1 * max(predicted.max(), high.max()), min(0, 1.1 * low.min())
+    axes.plot([bottom, top], [bottom, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    axes.text(top * 0.70, top * 0.76, "perfect honesty", color=MUTED, rotation=41, ha="center")
+    axes.vlines(predicted, low, high, color=BLUE, linewidth=2)
+    axes.plot(
+        predicted, real, "o", color=BLUE, markersize=8, markeredgecolor="white", markeredgewidth=1.5
+    )
+    axes.set(
+        xlim=(bottom, top),
+        ylim=(bottom, top),
+        xlabel="Predicted gap (blunders per 100 decisions)",
+        ylabel="Real gap",
+        title="How much does 200 rating points help?",
+    )
+    save(figure, path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--results", type=Path, required=True)
-    parser.add_argument("--test", type=Path, required=True)
+    parser.add_argument("--results", type=Path)
+    parser.add_argument("--test", type=Path)
     parser.add_argument("--persistence", type=Path)
+    parser.add_argument("--gaps", type=Path)
     args = parser.parse_args()
 
-    report = json.loads((args.results / "results.json").read_text())
-    test = load(args.test, threshold=report["threshold"])
-    p = pl.read_parquet(args.results / "predictions.parquet")[report["best"]].to_numpy()
-    calibration(test["blunder"].to_numpy(), p, args.results / "calibration.png")
-    clock_and_rating(test, args.results / "clock-and-rating.png")
+    if args.results and args.test:
+        report = json.loads((args.results / "results.json").read_text())
+        test = load(args.test, threshold=report["threshold"])
+        p = pl.read_parquet(args.results / "predictions.parquet")[report["best"]].to_numpy()
+        calibration(test["blunder"].to_numpy(), p, args.results / "calibration.png")
+        clock_and_rating(test, args.results / "clock-and-rating.png")
     if args.persistence:
         found = json.loads((args.persistence / "results.json").read_text())
         persistence(found, args.persistence / "themes.png")
+    if args.gaps:
+        gaps(json.loads((args.gaps / "results.json").read_text()), args.gaps / "gaps.png")
 
 
 if __name__ == "__main__":

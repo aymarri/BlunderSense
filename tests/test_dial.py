@@ -13,7 +13,8 @@ def chance(frame: pl.DataFrame, matters: str = "matters") -> np.ndarray:
 
 
 def asked(matters: str = "matters"):
-    return lambda frame: {"together": chance(frame, matters)}
+    """A model of the simulated world. The network's view of where rating matters can be wrong."""
+    return lambda frame: {"together": chance(frame), "network": chance(frame, matters)}
 
 
 def world(n: int = 250_000, seed: int = 0) -> pl.DataFrame:
@@ -62,14 +63,16 @@ def test_matching_removes_the_unfairness_of_harder_positions(simulated, pairs):
     at_1500 = simulated.filter(pl.col("mover_rating").is_between(1500, 1699))["blunder"].mean()
     at_1700 = simulated.filter(pl.col("mover_rating").is_between(1700, 1899))["blunder"].mean()
     assert at_1500 - at_1700 < 0.7 * truth, "a plain comparison underrates the stronger players"
-    found = dial.matched_gap(pairs, dial.cells(pairs), rounds=50)
-    assert found["low"] < found["predicted"] < found["high"]
-    assert found["real"] == pytest.approx(100 * truth, abs=0.8)
+    found = dial.matched_gap(pairs, dial.cells(pairs), rounds=20)
+    assert found["predicted"] == pytest.approx(100 * truth, abs=0.05)
+    # Four standard errors. A 95% interval would fail this test one time in twenty for no reason.
+    assert found["real"] == pytest.approx(100 * truth, abs=0.2)
+    assert 0.05 < found["high"] - found["real"] < 0.15
 
 
 def test_the_gap_is_real_in_the_positions_that_were_picked(pairs):
     chosen = dial.top_share(pairs["gap"].to_numpy(), pairs["pair"].to_numpy(), 0.05)
-    found = dial.matched_gap(pairs.filter(pl.Series(chosen)), dial.cells(pairs)[chosen], rounds=50)
+    found = dial.matched_gap(pairs.filter(pl.Series(chosen)), dial.cells(pairs)[chosen], rounds=10)
     assert found["real"] > 10
     assert found["real"] == pytest.approx(found["predicted"], abs=3)
 
@@ -80,11 +83,49 @@ def test_sharpness_accepts_a_dial_that_knows_where_rating_matters(pairs):
     assert found["where"]["value"] == pytest.approx(1, abs=0.1)
 
 
-def test_sharpness_exposes_a_dial_that_singles_out_the_wrong_positions(simulated):
-    wrong = dial.pair_up(dial.score_levels(simulated, asked("shuffled")))
-    found = dial.sharpness(wrong, rounds=20)
+@pytest.fixture(scope="module")
+def misled(simulated):
+    """A network that singles out the wrong positions, though it is right on average."""
+    return dial.score_levels(simulated, asked("shuffled"))
+
+
+def test_sharpness_exposes_a_dial_that_singles_out_the_wrong_positions(misled):
+    found = dial.sharpness(dial.pair_up(misled, dial.NETWORK_ALONE), rounds=20)
     assert abs(found["where"]["value"]) < 0.15
     assert found["where"]["low"] < 0.05
+
+
+def test_tuning_silences_a_misled_network_but_keeps_the_average_gap(simulated, pairs, misled):
+    assert dial.tune(dial.score_levels(simulated, asked()))["where"] == pytest.approx(1, abs=0.1)
+    tuning = dial.tune(misled)
+    assert abs(tuning["where"]) < 0.15
+    tuned = dial.pair_up(misled, tuning)
+    found = dial.matched_gap(tuned, dial.cells(tuned), rounds=2)
+    assert found["real"] == pytest.approx(100 * pairs["gap"].mean(), abs=0.2)
+    assert found["predicted"] == pytest.approx(found["real"], abs=0.4)
+
+
+def test_tuning_learns_that_rating_helps_less_in_harder_positions(simulated):
+    """The network thinks rating helps equally everywhere. The truth is otherwise."""
+    rng = np.random.default_rng(5)
+
+    def truth(frame):
+        matters = (0.35 - 0.12 * (frame["difficulty"].to_numpy() + 2)).clip(0, 1)
+        return chance(frame.with_columns(pl.Series("matters", matters)))
+
+    def ask(frame):
+        flat = frame.with_columns(pl.lit(0.35).alias("matters"))
+        # A little noise, since a dial without any variation has no "where" to measure.
+        wobble = rng.choice([0.33, 0.37], len(frame))
+        return {
+            "together": truth(frame),
+            "network": chance(flat.with_columns(pl.Series("matters", wobble))),
+        }
+
+    blunder = pl.Series("blunder", rng.random(len(simulated)) < truth(simulated))
+    tuning = dial.tune(dial.score_levels(simulated.with_columns(blunder), ask), rounds=10)
+    assert tuning["harder"] == pytest.approx(-0.12, abs=0.03)
+    assert tuning["harder"] < -5 * tuning["errors"]["harder"]
 
 
 def test_same_board_compares_only_people_who_saw_the_same_thing():

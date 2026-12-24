@@ -87,6 +87,7 @@ def show(row: dict, codes: list[int], before: tuple[dict, list[int]]) -> dict:
         "clock": [row["clock_s"], row["opp_clock_s"]],
         "control": f"{row['base_s'] / 60:g}+{row['inc_s']}",
         "chance": round(100 * row["win_before"]),
+        "mate": row["eval_is_mate"],
         "slips": [round(100 * row["prev_own_drop"]), round(100 * row["prev_opp_drop"])],
     }
 

@@ -3,8 +3,8 @@
 A big gap is not enough to make a good exercise. It also needs time to think, or the answer is
 just "be faster", and it needs a clear right answer. Stockfish checks the second part.
 
-    python -m blundersense.picks --scored data/scored/2026-11.parquet --engine stockfish \
-        --out reports/trainable-positions
+    python -m blundersense.picks --scored data/scored/2026-11-fresh.parquet \
+        --dial models/dial.json --engine stockfish --out reports/trainable-positions
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import polars as pl
 
 from blundersense.boards import find_move, real_board, real_square
 from blundersense.data import BLUNDER, boards_of, unpack_boards
-from blundersense.dial import LEVELS, STEP
+from blundersense.dial import LEVELS, SAME, STEP, pair_up
 
 MIN_CLOCK = 30
 # A move is right if it keeps the winning chances within this much of the best move.
@@ -30,15 +30,15 @@ RIGHT = 0.05
 MAX_RIGHT = 2
 
 
-def candidates(scored: pl.DataFrame, each: int, model: str = "together") -> pl.DataFrame:
+def candidates(scored: pl.DataFrame, each: int, tuning: dict | None = None) -> pl.DataFrame:
     """The biggest predicted gaps at every level, at most one per game and one per board."""
-    gap = pl.col(f"here:{model}") - pl.col(f"above:{model}")
+    gaps = pair_up(scored, tuning).filter(~pl.col("stronger"))
     return (
-        scored.filter(pl.col("level") < LEVELS[-1], pl.col("clock_s") >= MIN_CLOCK)
-        .with_columns(gap.alias("gap"))
+        scored.filter(pl.col("clock_s") >= MIN_CLOCK)
+        .join(gaps.select("game_id", "ply", "low", "high", "gap"), on=["game_id", "ply"])
         .sort("gap", descending=True)
         .unique(["game_id"], keep="first", maintain_order=True)
-        .unique(["board", "castling", "ep_file"], keep="first", maintain_order=True)
+        .unique(SAME, keep="first", maintain_order=True)
         .group_by("level", maintain_order=True)
         .head(each)
     )
@@ -73,15 +73,15 @@ def check(board: chess.Board, engine: chess.engine.SimpleEngine, depth: int) -> 
     }
 
 
-def describe(row: dict, checked: dict, board: chess.Board, model: str) -> dict:
+def describe(row: dict, checked: dict, board: chess.Board) -> dict:
     white = row["white_to_move"]
     squares = [real_square(row[name], white) for name in ["played_from", "played_to"]]
     move = find_move(board, *squares)
     return {
         "level": row["level"],
         "fen": board.fen(),
-        "chance_here": round(100 * row[f"here:{model}"], 1),
-        "chance_above": round(100 * row[f"above:{model}"], 1),
+        "chance_here": round(100 * row["low"], 1),
+        "chance_above": round(100 * row["high"], 1),
         "right": checked["right"],
         "line": checked["line"],
         "played": board.san(move) if move else "?",
@@ -91,9 +91,14 @@ def describe(row: dict, checked: dict, board: chess.Board, model: str) -> dict:
 
 
 def pick(
-    scored: pl.DataFrame, engine_path: str, each: int, depth: int, workers: int, model: str
+    scored: pl.DataFrame,
+    engine_path: str,
+    each: int,
+    depth: int,
+    workers: int,
+    tuning: dict | None = None,
 ) -> tuple[list[dict], dict]:
-    found = candidates(scored, each * 8, model)
+    found = candidates(scored, each * 8, tuning)
     codes = unpack_boards(boards_of(found)).tolist()
     rows = list(zip(found.iter_rows(named=True), codes, strict=True))
 
@@ -106,7 +111,7 @@ def pick(
                 )
                 checked = check(board, engine, depth)
                 drift = abs(checked["chance"] - row["win_before"])
-                out.append((describe(row, checked, board, model), drift))
+                out.append((describe(row, checked, board), drift))
         return out
 
     with ThreadPoolExecutor(workers) as pool:
@@ -134,12 +139,12 @@ def main() -> None:
     parser.add_argument("--each", type=int, default=20, help="positions per level")
     parser.add_argument("--depth", type=int, default=18)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--model", default="together")
+    parser.add_argument("--dial", type=Path, help="made by blundersense.dial tune")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    chosen, counts = pick(
-        pl.read_parquet(args.scored), args.engine, args.each, args.depth, args.workers, args.model
-    )
+    tuning = json.loads(args.dial.read_text()) if args.dial else None
+    scored = pl.read_parquet(args.scored)
+    chosen, counts = pick(scored, args.engine, args.each, args.depth, args.workers, tuning)
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"step": STEP, "min_clock_s": MIN_CLOCK, "counts": counts, "positions": chosen}
     (args.out / "positions.json").write_text(json.dumps(report, indent=1) + "\n")

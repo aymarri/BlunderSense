@@ -30,8 +30,16 @@ def test_candidates_are_the_biggest_gaps_without_repeats_or_time_scrambles():
             "board": [bytes([i]) for i in [1, 2, 3, 3, 4, 5, 6, 7]],
             "castling": np.zeros(n, np.uint8),
             "ep_file": np.full(n, 255, np.uint8),
+            "ply": np.arange(n),
+            "blunder": [False] * n,
+            "mover_rating": [1400] * 7 + [2200],
             "here:together": [0.50, 0.45, 0.40, 0.39, 0.90, 0.35, 0.10, 0.90],
-            "above:together": [0.05] * n,
+        }
+        | {
+            f"{place}:{model}": [0.05] * n
+            for place in ["below", "here", "above"]
+            for model in ["together", "network"]
+            if (place, model) != ("here", "together")
         }
     )
     found = picks.candidates(frame, each=3)
