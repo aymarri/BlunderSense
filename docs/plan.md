@@ -75,7 +75,7 @@ few. Three changes follow:
 | 3 | Trainable positions, using rating as a dial | [done](../reports/trainable-positions/README.md) |
 | 4 | The "beat a 2250" test page | [built](../duel/README.md), waiting for Ammar's answers |
 | 5 | Narrower themes, tested on players with hundreds of analysed games | next |
-| 6 | Explanations checked by the engine | [done](../reports/explanations/README.md), 40 examples wait for Ammar's verdict |
+| 6 | Explanations checked by the engine | [done](../reports/explanations/README.md), checked by machines only |
 | 7 | Browser app with your own report | |
 
 ## Technical choices

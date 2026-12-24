@@ -106,7 +106,7 @@ written, so this is a comparison of words and not a test.
 ## Limits
 
 - These are checks by machines. Whether an explanation is *useful* is a question for a strong player.
-  [40 examples](../../explained/index.html) are waiting for Ammar's verdict.
+  [40 examples](../../explained/index.html) are ready to be judged, but no verdict has been recorded.
 - The rules were tuned on 580 other blunders. Accuracy there went from 95% to 99%.
 - All games are from June 2017.
 
