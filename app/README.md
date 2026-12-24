@@ -46,6 +46,13 @@ npm run build && npm run e2e
 `tests/model.unit.ts` checks that the browser gives the same chance as Python for every decision in the
 example games. The browser tests run at phone size in light and dark, and on a wide screen. They answer
 in place of Lichess, so they need no network.
+They also run the [axe](https://github.com/dequelabs/axe-core) accessibility rules on every page.
+
+## Which browsers
+
+Chrome, Edge or Firefox from June 2023 or later, or Safari 16.4 (iOS 16.4 on an iPhone). The model
+and Stockfish use instructions that older versions lack. An older browser is told so. All tests run
+in Chromium. The app has never been tried in Safari or Firefox themselves.
 
 ## Publish it
 

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import axe from "axe-core";
 import { expect, type Page, test as base } from "@playwright/test";
 import deeper from "../../reports/trainable-positions/deeper-check.json" with { type: "json" };
 import positions from "../../reports/trainable-positions/positions.json" with { type: "json" };
@@ -398,4 +399,67 @@ test("an engine that does not load is said out loud, and tried again", async ({ 
   await page.unroute("**/engine/*.wasm");
   await page.getByRole("button", { name: "More common" }).click();
   await expect(page.locator(".told")).toContainText(/This allows|The engine prefers|You /);
+});
+
+test("an old browser is told so, instead of to try again", async ({ page }) => {
+  await page.addInitScript(() => (WebAssembly.validate = () => false));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with example games" }).click();
+  await expect(page.getByRole("alert")).toContainText("This browser is too old for BlunderSense.");
+  await page.getByLabel("Your Lichess name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.getByRole("alert")).toContainText("iOS 16.4");
+});
+
+test("the board is one stop for Tab, and arrow keys move on it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with example games" }).click();
+  await page.getByRole("button", { name: "Practise my own blunders" }).click();
+  const board = page.locator("#train .board");
+  const stop = board.locator('button[tabindex="0"]');
+  await expect(board.locator("button[data-square]")).toHaveCount(64);
+  await expect(stop).toHaveCount(1);
+  // The first stop is a piece that can move. Choosing it names the squares it can go to.
+  await stop.focus();
+  await page.keyboard.press("Enter");
+  await expect(board.getByRole("button", { pressed: true })).toBeFocused();
+  expect(await board.getByRole("button", { name: /possible move/ }).count()).toBeGreaterThan(0);
+
+  const at = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.square);
+  for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowDown");
+  const corner = await at();
+  expect(["a1", "h8"]).toContain(corner);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
+  expect(await at()).toBe(corner === "a1" ? "b2" : "g7");
+  await expect(stop).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  expect(await at()).toBeUndefined();
+});
+
+test("every page passes the accessibility rules", async ({ page }) => {
+  const check = async () => {
+    await page.evaluate(`${axe.source};0`);
+    const found = await page.evaluate(async () => {
+      // It wants the "1" on a square as a word of its own in the name "h1, white king".
+      const rules = { "label-content-name-mismatch": { enabled: false } };
+      const { violations } = await (window as any).axe.run(document, { rules });
+      return violations.map((v: any) => `${v.id}: ${v.nodes[0].html}`);
+    });
+    expect(found).toEqual([]);
+  };
+  await answer(page, "");
+  await page.goto("/");
+  await check();
+  await page.getByLabel("Your Lichess name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.locator("#nothing h1")).toBeVisible();
+  await check();
+  await page.getByRole("button", { name: "See an example report" }).click();
+  await expect(page.locator(".told")).toContainText("This allows");
+  await check();
+  await page.getByRole("button", { name: "Practise my own blunders" }).click();
+  await expect(page.locator("#train .board button").first()).toBeVisible();
+  await check();
 });

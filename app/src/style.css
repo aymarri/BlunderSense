@@ -283,7 +283,7 @@ form label {
 
 .board .light {
   background: var(--light);
-  color: #4a6488;
+  color: #3a5273;
 }
 
 .board .dark {
@@ -292,6 +292,7 @@ form label {
 }
 
 .board .marked {
+  color: #131c2b;
   background: color-mix(in srgb, var(--mark) 72%, var(--dark));
 }
 

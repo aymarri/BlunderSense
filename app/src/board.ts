@@ -12,6 +12,13 @@ const NAMES: Record<string, string> = {
   K: "king",
 };
 
+const STEPS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 /** Piece letters by square name, such as `{ e1: "K" }`. */
 export function pieces(fen: string): Map<string, string> {
   const found = new Map<string, string>();
@@ -52,6 +59,8 @@ export class Board {
   #view?: View;
   #legal: Legal[] = [];
   #from: string | null = null;
+  /** The square the keyboard is on. The board is one stop for Tab, and arrow keys move within it. */
+  #at: string | null = null;
   #played: (move: Legal) => void = () => {};
 
   constructor() {
@@ -59,6 +68,19 @@ export class Board {
     this.element.addEventListener("click", (event) => {
       const square = (event.target as Element).closest<HTMLElement>("[data-square]");
       if (square && this.#legal.length) this.#tap(square.dataset.square!);
+    });
+    this.element.addEventListener("keydown", (event) => {
+      const step = STEPS[event.key];
+      const cells = [...this.element.querySelectorAll<HTMLElement>("button[data-square]")];
+      const now = cells.indexOf(event.target as HTMLElement);
+      if (!step || now < 0) return;
+      event.preventDefault();
+      const [column, row] = [(now % 8) + step[0], Math.floor(now / 8) + step[1]];
+      if (column < 0 || column > 7 || row < 0 || row > 7) return;
+      const next = cells[row * 8 + column];
+      this.#at = next.dataset.square!;
+      for (const cell of cells) cell.tabIndex = cell === next ? 0 : -1;
+      next.focus();
     });
   }
 
@@ -68,10 +90,12 @@ export class Board {
     this.#legal = legal;
     this.#played = played;
     this.#from = null;
+    this.#at = legal[0]?.uci.slice(0, 2) ?? null;
     this.#paint();
   }
 
   #tap(square: string): void {
+    this.#at = square;
     if (this.#from && this.#from !== square) {
       const moves = this.#legal.filter((m) => m.uci.startsWith(this.#from + square));
       if (moves.length > 1) return this.#promote(moves);
@@ -135,7 +159,12 @@ export class Board {
             .join(" "),
           "data-square": square,
           type: live && "button",
-          "aria-label": live && `${square}${piece ? `, ${nameOf(piece)}` : ""}`,
+          tabindex: live && (square === this.#at ? 0 : -1),
+          "aria-label":
+            live &&
+            [square, piece && nameOf(piece), targets.has(square) && "possible move"]
+              .filter(Boolean)
+              .join(", "),
           "aria-pressed": live && square === this.#from && "true",
         });
         if (piece) cell.append(picture(piece));

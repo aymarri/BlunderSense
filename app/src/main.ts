@@ -11,12 +11,16 @@ import { type Report, ownTasks, report, type Tools } from "./report.ts";
 import { Strip } from "./strip.ts";
 import { forLevel, fromOwn, LEVELS, nearest, training } from "./train.ts";
 import type { Decision, Judged } from "./types.ts";
-import { Rust } from "./wasm.ts";
+import { canRun, Rust } from "./wasm.ts";
 
 const THEMES =
   "Many sites say you are weak at endgames, or at spotting forks. This one does not, because it is " +
   "hard to prove. We are testing 24 such weaknesses on players with hundreds of analysed games, and " +
   "only those that last will appear here.";
+
+const TOO_OLD =
+  "This browser is too old for BlunderSense. It needs one from 2023 or later. On an iPhone or iPad " +
+  "that means iOS 16.4.";
 
 const VIEWS = ["home", "progress", "nothing", "report", "train"] as const;
 type View = (typeof VIEWS)[number];
@@ -33,7 +37,21 @@ const ready = (): Promise<Rust> => {
   return rust;
 };
 
+/** Trying again does not help an old browser, so that has to be said. */
+function check(): void {
+  if (!canRun()) throw new Problem(TOO_OLD);
+}
+
+/** Back to the first page, with the reason. */
+function sorry(error: unknown, otherwise: string): void {
+  show("home");
+  const known = error instanceof Problem;
+  byId("problem").textContent = known ? error.message : otherwise;
+  if (!known) console.error(error);
+}
+
 async function tools(): Promise<Tools> {
+  check();
   return {
     rust: await ready(),
     engine: () => (engine && !engine.dead ? engine : (engine = new Engine())),
@@ -91,6 +109,7 @@ async function judge(
   player: string,
   source: (signal: AbortSignal) => AsyncIterable<string[]>,
 ): Promise<Reading> {
+  check();
   const whole: Judged = { games: 0, decisions: [] };
   const stop = new AbortController();
   const stopped = new Promise<void>((done) => stop.signal.addEventListener("abort", () => done()));
@@ -190,9 +209,7 @@ async function practise(own: boolean, level?: number): Promise<void> {
     );
     if (!again) show("train");
   } catch (error) {
-    show("home");
-    byId("problem").textContent = "The practice page could not be loaded. Try again.";
-    console.error(error);
+    sorry(error, "The practice page could not be loaded. Try again.");
   }
 }
 
@@ -222,10 +239,7 @@ async function read(player: string): Promise<void> {
     }
   } catch (error) {
     if (!waiting()) return;
-    show("home");
-    byId("problem").textContent =
-      error instanceof Problem ? error.message : "Something went wrong while judging your games.";
-    if (!(error instanceof Problem)) console.error(error);
+    sorry(error, "Something went wrong while judging your games.");
   }
 }
 
@@ -275,9 +289,7 @@ async function example(): Promise<void> {
     present({ player: "Example", real: false, judged }, with_);
   } catch (error) {
     if (!waiting()) return;
-    show("home");
-    byId("problem").textContent = "The example could not be loaded. Try again.";
-    console.error(error);
+    sorry(error, "The example could not be loaded. Try again.");
   }
 }
 

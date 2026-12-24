@@ -7,6 +7,15 @@ interface Door {
   ask(at: number, length: number): number;
 }
 
+/** A function that does nothing but add four numbers at a time, the newest thing this app needs. */
+const FOUR_AT_A_TIME = new Uint8Array([
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15,
+  253, 98, 11,
+]);
+
+/** Whether this browser is new enough for the Rust code and the engine. */
+export const canRun = (): boolean => WebAssembly.validate(FOUR_AT_A_TIME);
+
 /** The Rust code: reading games, the model, legal moves and explanations. */
 export class Rust {
   #door: Door;
