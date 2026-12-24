@@ -4,13 +4,14 @@
  *
  * The answer is one number in log odds with a range around it. It starts from what is known about
  * players in general (most are near typical) and moves away only as far as the games justify.
+ * blundersense/level.py holds the same calculation and checks it on real players.
  */
 import type { Decision } from "./types.ts";
 
-/** How much players of one rating really differ, in log odds. From reports/persistence. */
-export const SPREAD = 0.245;
+/** How much players of one rating really differ, in log odds. Measured in reports/app. */
+export const SPREAD = 0.27;
 /** Blunders come in clusters, so games say less than independent moves would. */
-export const CLUSTER = 1.12;
+export const CLUSTER = 1.14;
 /** Half the width of a 90% range, in standard deviations. */
 const NINETY = 1.645;
 
@@ -65,7 +66,7 @@ export function level(decisions: Decision[], games: number): Level {
     low: ratio(shift - width),
     high: ratio(shift + width),
     enough: typical >= prior,
-    missing: games ? Math.max(1, Math.ceil((prior - typical) / (typical / games))) : 17,
+    missing: games ? Math.max(1, Math.ceil((prior - typical) / (typical / games))) : 14,
   };
 }
 

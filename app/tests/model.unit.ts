@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
+import { level } from "../src/level.ts";
 import { Rust } from "../src/wasm.ts";
 
 const file = (name: string) => readFile(new URL(name, import.meta.url));
@@ -30,6 +31,16 @@ test("every decision gets the same chance as in Python", async () => {
   }
   assert.equal(seen, Object.keys(expected).length);
   assert.ok(seen > 4000);
+});
+
+test("the general level is the same as in Python", async () => {
+  const expected = JSON.parse((await file("level.json")).toString());
+  const both = ["Example", "Opponent"].flatMap((player) => rust.games(player, pgn).decisions);
+  const found = level(both.filter((d) => d.white), 105);
+  for (const name of ["expected", "ratio", "low", "high"] as const) {
+    // The stored chances are rounded to six digits.
+    assert.ok(Math.abs(found[name] - expected[name]) < 2e-3, `${name}: ${found[name]}`);
+  }
 });
 
 test("games of somebody else give nothing", () => {
