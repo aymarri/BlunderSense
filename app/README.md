@@ -12,13 +12,28 @@ browser, so there is no server.
 | `src/level.ts` | Blunders compared with a typical player, with a range |
 | `src/habits.ts` | The two habits that passed [stage 5](../reports/narrow-themes/README.md), from 280 blunders on |
 | `src/engine.ts`, `src/explain.ts` | Stockfish, and what it proves about a blunder |
-| `src/strip.ts`, `src/board.ts` | The dots and the board |
-| `src/report.ts`, `src/train.ts`, `src/main.ts` | The pages |
+| `src/main.ts` | Which page is on show, and reading games |
+| `src/home.ts`, `src/report.ts`, `src/practice.ts`, `src/findings.ts` | The pages |
+| `src/board.ts` | The board: drag, tap or keyboard, smooth moves, four colours |
+| `src/pile.ts`, `src/crowd.ts` | Blunders piled up as dots, and the hundred pawns |
 | `src/check.ts` | The page at `#check`, which tries every part on the visitor's device |
 | `public/model.bin` | The trained model, written by `python -m blundersense.export` |
 | `public/habits.bin` | Two small models for the habits, written by `python -m blundersense.habits` |
 | `public/engine/` | Stockfish 19, the small single threaded build of [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.2 |
 | `public/example.pgn` | 105 real games of one player from June 2017. Names, links and openings are removed |
+
+## How it looks
+
+A scoresheet. Blue ballpoint is what everybody does, red pen is what is yours, yellow marker is a
+range. In the dark it becomes the carbon paper underneath. Two pictures carry the idea:
+
+- **The pile.** Every blunder is a dot, from rare on the left to common on the right. The line on each
+  pile is what a typical player would have made in the same positions.
+- **The crowd.** A hundred pawns are a hundred players of your rating. The ones who go wrong in a
+  position fall over, and one of them is you.
+
+The headlines are set in Besley, a Clarendon like the ones in old chess books. The first page is under
+200 KB, and the model only loads when there are games to judge.
 
 ## Run it
 
@@ -78,5 +93,5 @@ It needs Settings, Pages, Source "GitHub Actions" once.
 ## Credits
 
 The engine is Stockfish under the GPL v3, see [`public/engine/COPYING.txt`](public/engine/COPYING.txt).
-The pieces are by Colin M.L. Burnett, taken from python-chess (GPL). The typeface is Instrument Sans
-(SIL Open Font License).
+The pieces are by Colin M.L. Burnett, taken from python-chess (GPL). The typefaces are Besley
+and Instrument Sans (SIL Open Font License).

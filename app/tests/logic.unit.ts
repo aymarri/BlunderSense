@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { journeys, pieces } from "../src/board.ts";
 import { browserIn } from "../src/check.ts";
+import { fallen } from "../src/crowd.ts";
 import { readInfo, winning } from "../src/engine.ts";
 import { costOf } from "../src/explain.ts";
 import {
@@ -16,8 +18,9 @@ import {
   validName,
 } from "../src/games.ts";
 import { habits, NEEDED, sideOf } from "../src/habits.ts";
-import { inHundred, level, usualRating, verdict } from "../src/level.ts";
-import { rangeWords } from "../src/report.ts";
+import { inHundred, level, rare, usualRating, verdict } from "../src/level.ts";
+import { EDGES, pileOf, typical } from "../src/pile.ts";
+import { rangeWords, shortRange } from "../src/report.ts";
 import type { Decision } from "../src/types.ts";
 
 const game = (id: number) => `[Event "Rated game"]\n[Site "https://lichess.org/g${id}"]\n\n1. e4 *\n\n`;
@@ -280,4 +283,44 @@ test("the browser and its version are named", () => {
     "something else": "Unknown browser on an unknown system",
   };
   for (const [agent, name] of Object.entries(cases)) assert.equal(browserIn(agent), name);
+});
+
+test("pieces travel the way they moved", () => {
+  const steps = (before: string, after: string, move?: string) =>
+    [...journeys(pieces(before), pieces(after), move)]
+      .filter(([to, from]) => to !== from)
+      .map(([to, from]) => `${from}${to}`)
+      .sort();
+  assert.deepEqual(steps("4k3/8/8/8/8/8/8/4K2R", "4k3/8/8/8/8/8/8/5RK1", "e1g1"), ["e1g1", "h1f1"]);
+  // Two rooks could have gone there. The move says which one did.
+  assert.deepEqual(steps("8/8/8/8/8/8/8/R6R", "8/8/8/8/8/8/8/R2R4", "h1d1"), ["h1d1"]);
+  assert.deepEqual(steps("8/P7/8/8/8/8/8/8", "Q7/8/8/8/8/8/8/8", "a7a8q"), ["a7a8"]);
+  assert.deepEqual(steps("8/8/8/3p4/4P3/8/8/8", "8/8/8/3P4/8/8/8/8", "e4d5"), ["e4d5"]);
+});
+
+test("a pile is rare or common, never both", () => {
+  const sides = Array.from({ length: 999 }, (_, i) => (i + 1) / 1000).map((chance) => ({
+    pile: pileOf(chance),
+    rare: rare({ chance } as Decision),
+  }));
+  for (let pile = 0; pile <= EDGES.length; pile++) {
+    const kinds = new Set(sides.filter((s) => s.pile === pile).map((s) => s.rare));
+    assert.equal(kinds.size, 1, `pile ${pile}`);
+  }
+});
+
+test("the lines in the picture add up to a typical player", () => {
+  const all = [0.005, 0.03, 0.1, 0.45, 0.45].map((chance) => ({ chance }) as Decision);
+  const sums = typical(all);
+  assert.ok(Math.abs(sums.reduce((a, b) => a + b) - 1.035) < 1e-9);
+  assert.equal(sums[7], 0.9);
+});
+
+test("at least one pawn falls, and never more than all", () => {
+  assert.deepEqual([0.001, 0.034, 0.5, 1.2].map(fallen), [1, 3, 50, 100]);
+});
+
+test("the short range has signs", () => {
+  assert.equal(shortRange({ low: 0.95, high: 1.12 }), "\u22125% to +12%");
+  assert.equal(shortRange({ low: 1, high: 1.3 }), "0% to +30%");
 });

@@ -1,7 +1,8 @@
 import deeper from "../../reports/trainable-positions/deeper-check.json";
 import positions from "../../reports/trainable-positions/positions.json";
 import { Board } from "./board.ts";
-import { day, make } from "./dom.ts";
+import { Crowd } from "./crowd.ts";
+import { count, day, make } from "./dom.ts";
 import { NO_ENGINE } from "./engine.ts";
 import { AS_GOOD, claims, costOf, reasonFor } from "./explain.ts";
 import { inHundred } from "./level.ts";
@@ -10,9 +11,14 @@ import type { Decision, Legal, Position } from "./types.ts";
 
 export interface Task {
   fen: string;
+  /** Where the position is from, if there is something to say about it. */
+  from?: string;
+  /** How common the blunder is, for after the answer. */
   intro: string;
   /** Moves known to be right. Empty when the engine has to judge. */
   right: string[];
+  /** How likely a blunder is for the players the intro talks about. */
+  chance: number;
 }
 
 /** A deeper search found a second answer, or none that is clear, so these are left out. */
@@ -30,6 +36,7 @@ export const forLevel = (level: number): Task[] =>
     .map((p) => ({
       fen: p.fen,
       right: p.right,
+      chance: p.chance_here / 100,
       intro: `${inHundred(p.chance_here / 100)} players rated ${level} blunder here.`,
     }));
 
@@ -37,26 +44,72 @@ export const fromOwn = (blunders: Decision[]): Task[] =>
   blunders.map((d) => ({
     fen: d.fen,
     right: [],
-    intro: `From your game on ${day(d.date)}. ${sentence(inHundred(d.chance))} players at your level go wrong here.`,
+    chance: d.chance,
+    from: `From your game on ${day(d.date)}.`,
+    intro: `${inHundred(d.chance)} players at your level go wrong here.`,
   }));
 
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-export function training(
-  { rust, engine }: Tools,
-  tasks: Task[],
-  heading: string,
-  extra: HTMLElement | null,
-  finish: () => void,
-): HTMLElement[] {
+/** Where practising starts: your own blunders, or a set for a rating. */
+export function chooser(own: number, rating: number | null, example: boolean): HTMLElement[] {
+  const chosen = nearest(rating ?? 1500);
+  const pick = make(
+    "select",
+    { id: "level", onchange: () => (start.href = `#practice=${pick.value}`) },
+    ...LEVELS.map((l) => make("option", { value: l, selected: l === chosen }, l)),
+  );
+  const start = make("a", { class: own ? "plain" : "main", href: `#practice=${chosen}` }, "Start");
+  const top = LEVELS[LEVELS.length - 1];
+  const far = rating !== null && Math.abs(rating - chosen) > 100;
+  return [
+    make("h1", { tabindex: "-1" }, "Practise"),
+    make("p", { class: "lead" }, "Real positions from real games. Find a good move."),
+    own > 0 &&
+      make(
+        "div",
+        { class: "offer" },
+        make("h2", {}, example ? "The example player's blunders" : "Your own blunders"),
+        make(
+          "p",
+          {},
+          `${count(own, "position")} from ${example ? "the example" : "your"} games: the blunders that ` +
+            "fewest others would make, without the ones made in a hurry.",
+        ),
+        make("a", { class: "main", href: "#practice=own" }, "Start"),
+      ),
+    make(
+      "div",
+      { class: "offer" },
+      make("h2", {}, "Picked for a rating"),
+      make(
+        "p",
+        {},
+        "Positions that many players of this rating get wrong, each with a clear answer that a deep " +
+          "search has confirmed.",
+      ),
+      far && make("p", {}, `There is no set for ${rating} yet. ${rating > top ? top : chosen} is the nearest.`),
+      make("div", { class: "row" }, make("label", { for: "level" }, "Rating"), pick, start),
+    ),
+  ].filter((e) => e !== false);
+}
+
+export function training({ rust, engine }: Tools, tasks: Task[], heading: string): HTMLElement[] {
   const board = new Board();
+  const crowd = new Crowd();
   const pips = make("div", { class: "pips", "aria-hidden": "true" });
   const title = make("h1", { tabindex: "-1" }, heading);
   const place = make("h2");
   const intro = make("p");
   const answer = make("div", { class: "answer", role: "status" });
   const buttons = make("div", { class: "row" });
-  const card = make("div", { class: "task" }, pips, place, intro, board.element, answer, buttons);
+  const after = make("div", { class: "others" });
+  const inside = [
+    make("div", { class: "words" }, pips, place, intro),
+    make("div", { class: "play" }, board.element),
+    make("div", { class: "after" }, answer, buttons, after, board.tools),
+  ];
+  const card = make("div", { class: "task" }, ...inside);
   const results: (boolean | undefined)[] = tasks.map(() => undefined);
   let at = 0;
 
@@ -81,9 +134,10 @@ export function training(
     const white = task.fen.split(" ")[1] === "w";
     paint();
     place.textContent = `Position ${at + 1} of ${tasks.length}: ${white ? "White" : "Black"} to move`;
-    intro.textContent = sentence(task.intro);
+    intro.textContent = task.from ?? "";
+    after.replaceChildren();
     answer.replaceChildren(
-      make("p", {}, "Find a good move. Tap a piece, then the square it goes to."),
+      make("p", {}, "Find a good move. Drag a piece, or tap it and then its square."),
     );
     buttons.replaceChildren(button("Show me", () => give(task)));
     const legal = rust.moves(task.fen);
@@ -93,7 +147,7 @@ export function training(
 
   const next = (): HTMLElement =>
     at + 1 < tasks.length
-      ? button("Next position", () => (at++, ask(), card.scrollIntoView()), true)
+      ? button("Next position", () => (at++, ask(), title.scrollIntoView()), true)
       : button("Finish", end, true);
 
   const put = (task: Task, move: Legal, arrow?: "good" | "bad") =>
@@ -135,6 +189,7 @@ export function training(
       answer.replaceChildren(
         make("p", {}, make("strong", { class: "good" }, `${move.san} is right. `)),
       );
+      others(task);
       buttons.replaceChildren(next());
     } else {
       answer.replaceChildren(
@@ -160,7 +215,14 @@ export function training(
     if (best) put(task, best, "good");
     const text = best ? `${best.san} is a good move here.` : NO_ENGINE;
     answer.replaceChildren(make("p", {}, text));
+    others(task);
     buttons.replaceChildren(next());
+  }
+
+  /** Who else gets it wrong. Only afterwards, because before that it is a hint. */
+  function others(task: Task): void {
+    crowd.show(task.chance, false);
+    after.replaceChildren(crowd.element, make("p", { class: "soft" }, sentence(task.intro)));
   }
 
   function end() {
@@ -182,15 +244,16 @@ export function training(
           results.fill(undefined);
           at = 0;
           title.textContent = heading;
-          card.replaceChildren(pips, place, intro, board.element, answer, buttons);
+          inside[0].prepend(pips);
+          card.replaceChildren(...inside);
           ask();
         }),
-        button("Back", finish, true),
+        make("a", { class: "main", href: "#practice" }, "Done"),
       ),
     );
     title.focus();
   }
 
   ask();
-  return extra ? [title, extra, card] : [title, card];
+  return [title, card];
 }

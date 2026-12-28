@@ -76,9 +76,9 @@ few. Three changes follow:
 | 5 | Narrower themes, tested on players with hundreds of analysed games | [done](../reports/narrow-themes/README.md), 2 of 24 passed |
 | 6 | Explanations checked by the engine | [done](../reports/explanations/README.md), checked by machines only |
 | 7 | Browser app with your own report | [online](https://aymarri.github.io/BlunderSense/), see [how it is built](../app/README.md) |
-| 8 | Solid ground: more browsers, a self check, clear errors | see [progress](progress.md) |
-| 9 | Redesign, phone first | next |
-| 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | planned |
+| 8 | Solid ground: more browsers, a self check, clear errors | done |
+| 9 | Redesign, phone first | done |
+| 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | next |
 | 11 | chess.com names, with a rating conversion that is measured first | planned |
 | 12 | Saved games, a page for every game, and progress over time | planned |
 | 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | planned |

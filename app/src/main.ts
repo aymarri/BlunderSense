@@ -1,9 +1,11 @@
-import "@fontsource-variable/instrument-sans/wdth.css";
+import "@fontsource-variable/besley/wght.css";
+import "@fontsource-variable/instrument-sans/wght.css";
 import "./style.css";
-import { Board } from "./board.ts";
+import { boardColour } from "./board.ts";
 import { checkPage } from "./check.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
+import { findings } from "./findings.ts";
 import {
   analysedGames,
   batches,
@@ -14,32 +16,30 @@ import {
   validName,
   type Wait,
 } from "./games.ts";
-import { NEEDED } from "./habits.ts";
+import { contrast } from "./home.ts";
 import { file, Judges } from "./judge.ts";
 import { usualRating } from "./level.ts";
 import pieces from "./pieces.svg?raw";
-import { type Report, ownTasks, report, type Tools } from "./report.ts";
-import { Strip } from "./strip.ts";
-import { forLevel, fromOwn, LEVELS, nearest, training } from "./train.ts";
+import { legend, Pile } from "./pile.ts";
+import { chooser, forLevel, fromOwn, nearest, training } from "./practice.ts";
+import { ownTasks, type Report, report, type Tools } from "./report.ts";
 import type { Decision, Judged } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
-
-const THEMES =
-  "Many sites say you are weak at endgames, or at spotting forks. We tested 24 such weaknesses on " +
-  "1,177 players with at least 200 analysed games each. Only two lasted: putting a piece where it can " +
-  "be taken, and blundering with a capture. Your report shows those two once there are about " +
-  `${NEEDED} blunders to go by, and stays quiet about the rest.`;
 
 const TOO_OLD =
   "This browser is too old for BlunderSense. It needs one from 2023 or later. On an iPhone or iPad " +
   "that means iOS 16.4.";
 
-const VIEWS = ["home", "progress", "nothing", "report", "train", "check"] as const;
+const VIEWS = ["home", "reading", "nothing", "report", "practice", "findings", "check"] as const;
 type View = (typeof VIEWS)[number];
+/** Which tab is lit. Reading games ends in the report. */
+const TAB: Partial<Record<View, string>> = { reading: "report", nothing: "report" };
 
 let rust: Promise<Rust> | undefined;
 let engine: Engine | undefined;
+/** The report on show, or a player who has nothing to show. */
 let latest: Report | undefined;
+let empty: { player: string; rating: number | null } | undefined;
 
 const ready = (): Promise<Rust> => {
   rust ??= file("blundersense.wasm").then(Rust.start);
@@ -55,6 +55,7 @@ function check(): void {
 
 /** Back to the first page, with the reason. */
 function sorry(error: unknown, otherwise: string): void {
+  history.replaceState(null, "", "./");
   show("home");
   const known = error instanceof Problem;
   byId("problem").textContent = known ? error.message : otherwise;
@@ -69,44 +70,35 @@ async function tools(): Promise<Tools> {
   };
 }
 
-function show(view: View, step = true): void {
+function show(view: View): void {
   for (const name of VIEWS) byId(name).hidden = name !== view;
-  // Practising needs the whole screen.
-  const busy = ["train", "progress", "check"].includes(view);
-  for (const name of ["how", "how-link"]) byId(name).hidden = busy;
-  if (step) {
-    // Behind the # because that part of an address is never sent to a server.
-    const address = latest?.real && view !== "home" ? `#player=${latest.player}` : "./";
-    history[view === "progress" ? "replaceState" : "pushState"]({ view }, "", address);
+  const tab = TAB[view] ?? view;
+  const known = byId<HTMLAnchorElement>("report-tab");
+  known.hidden = !latest && !empty && tab !== "report";
+  if (latest) known.href = latest.real ? `#player=${latest.player}` : "#example";
+  else if (empty) known.href = `#player=${empty.player}`;
+  for (const link of document.querySelectorAll<HTMLElement>("[data-tab]")) {
+    if (link.dataset.tab === tab) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
   scrollTo(0, 0);
   byId(view).querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
-
-addEventListener("popstate", ({ state }) => {
-  // Without a state it is a link within the page, or an address typed by hand.
-  leave();
-  if (!state) return readAsked();
-  const view: View = state.view;
-  // Half finished work is not worth going back to.
-  show(view !== "progress" && byId(view).childElementCount ? view : "home", false);
-});
 
 /** Gives up on the games being read, because the visitor went somewhere else. */
 let leave = () => {};
 
 /** Starts a new reading. The answer says whether the visitor is still waiting for it. */
 function begin(title: string): () => boolean {
-  leave();
   let here = true;
   leave = () => {
     here = false;
     byId("enough").click();
   };
-  latest = undefined;
+  latest = empty = undefined;
   byId("problem").textContent = "";
-  byId("reading").textContent = title;
-  show("progress");
+  byId("reading-title").textContent = title;
+  show("reading");
   return () => here;
 }
 
@@ -141,7 +133,7 @@ const waiting =
       say();
     });
 
-/** Judges games as they arrive, and shows the dots while it does. */
+/** Judges games as they arrive, and piles up the blunders while it does. */
 async function judge(
   player: string,
   source: (signal: AbortSignal, wait: Wait) => AsyncIterable<string[]>,
@@ -151,20 +143,20 @@ async function judge(
   const stop = new AbortController();
   const stopped = new Promise<void>((done) => stop.signal.addEventListener("abort", () => done()));
   byId("enough").onclick = () => stop.abort();
-  const strip = new Strip(() => {});
-  strip.element.inert = true;
-  byId("live").replaceChildren(strip.element);
+  const pile = new Pile(() => {}, true);
+  pile.element.inert = true;
+  byId("live").replaceChildren(pile.element, legend());
   const judges = Judges.start();
   let trouble: string | undefined;
   let read = 0;
   let timer = 0;
   const say = () => {
     timer = 0;
-    const blunders = whole.decisions.filter((d) => d.blunder);
+    const blunders = whole.decisions.filter((d) => d.blunder).length;
     byId("so-far").textContent =
       `${count(read, "game")} judged, ${count(whole.decisions.length, "decision")} ` +
-      `looked at, ${count(blunders.length, "blunder")} found.`;
-    strip.fill(blunders);
+      `looked at, ${count(blunders, "blunder")} found.`;
+    pile.fill(whole.decisions);
   };
   say();
   const running = new Set<Promise<void>>();
@@ -213,45 +205,9 @@ async function judge(
 
 function present(found: Report, with_: Tools): void {
   latest = found;
-  byId("report").replaceChildren(...report(found, with_, (own) => void practise(own)));
+  byId("report").replaceChildren(...report(found, with_));
   show("report");
 }
-
-async function practise(own: boolean, level?: number): Promise<void> {
-  const decisions: Decision[] = latest?.judged.decisions ?? [];
-  const rating = usualRating(decisions) ?? fallback;
-  const chosen = level ?? nearest(rating ?? 1600);
-  const far = !level && rating && Math.abs(rating - chosen) > 100;
-  const tasks = own ? fromOwn(ownTasks(decisions.filter((d) => d.blunder))) : forLevel(chosen);
-  const again = byId("train").hidden === false;
-  const pick = make(
-    "select",
-    { id: "level", onchange: () => void practise(false, Number(pick.value)) },
-    ...LEVELS.map((l) => make("option", { value: l, selected: l === chosen }, l)),
-  );
-  const nearby = `There is no set for ${rating} yet. This is the nearest one.`;
-  const extra = own
-    ? null
-    : make(
-        "div",
-        {},
-        far && make("p", {}, nearby),
-        make("p", {}, make("label", { for: "level" }, "Rating "), pick),
-      );
-  const heading = own ? "Your own blunders, once more" : `Positions for ${chosen}`;
-  try {
-    const with_ = await tools();
-    byId("train").replaceChildren(
-      ...training(with_, tasks, heading, extra, () => history.back()),
-    );
-    if (!again) show("train");
-  } catch (error) {
-    sorry(error, "The practice page could not be loaded. Try again.");
-  }
-}
-
-/** The rating of a player without analysed games. */
-let fallback: number | null = null;
 
 async function read(player: string): Promise<void> {
   const here = begin(`Reading the games of ${player}`);
@@ -263,11 +219,12 @@ async function read(player: string): Promise<void> {
       if (!here()) return;
       present({ player, real: true, judged, trouble: judged.trouble }, with_);
     } else if (judged.stopped) {
+      history.replaceState(null, "", "./");
       return show("home");
     } else {
-      fallback = await lastRating(player);
+      const rating = await lastRating(player);
       if (!here()) return;
-      nothing(player);
+      nothing(player, rating);
     }
     try {
       localStorage.setItem(REMEMBER, player);
@@ -280,7 +237,8 @@ async function read(player: string): Promise<void> {
   }
 }
 
-function nothing(player: string): void {
+function nothing(player: string, rating: number | null): void {
+  empty = { player, rating };
   byId("nothing").replaceChildren(
     make("h1", { tabindex: "-1" }, `${player} has no analysed games yet.`),
     make(
@@ -300,15 +258,11 @@ function nothing(player: string): void {
       "div",
       { class: "row" },
       make(
-        "button",
-        { type: "button", class: "main", onclick: () => void practise(false) },
-        fallback ? "Practise positions for my rating" : "Practise positions",
+        "a",
+        { class: "main", href: "#practice=set" },
+        rating ? "Practise positions for my rating" : "Practise positions",
       ),
-      make(
-        "button",
-        { type: "button", class: "plain", onclick: () => void example() },
-        "See an example report",
-      ),
+      make("a", { class: "plain", href: "#example" }, "See an example report"),
     ),
   );
   show("nothing");
@@ -322,7 +276,10 @@ async function example(): Promise<void> {
     });
     const with_ = await tools();
     if (!here()) return;
-    if (!judged.games) return show("home");
+    if (!judged.games) {
+      history.replaceState(null, "", "./");
+      return show("home");
+    }
     present({ player: "Example", real: false, judged }, with_);
   } catch (error) {
     if (!here()) return;
@@ -330,70 +287,75 @@ async function example(): Promise<void> {
   }
 }
 
-/** Two real positions from the example games, to show what this is about. */
-function contrast(): void {
-  const cases = [
-    {
-      tone: "shared",
-      number: "50 in 100",
-      text: "players rated 1500 go wrong here. White took aim with Bf4 and allowed mate in one.",
-      fen: "r3r1k1/1bpp1ppp/pn6/2p1P3/2P5/1PN3Pq/P4P2/R1BQR1K1 w - - 1 17",
-      move: "c1f4",
-      white: true,
-    },
-    {
-      tone: "yours",
-      number: "1 in 200",
-      text: "go wrong here. Black walked into mate with Kh6, which nearly everyone avoids.",
-      fen: "2r5/R5kp/6p1/8/3P1pPP/5P2/2p2K2/8 b - - 3 43",
-      move: "g7h6",
-      white: false,
-    },
-  ];
-  byId("contrast").replaceChildren(
-    ...cases.map(({ tone, number, text, fen, move, white }) => {
-      const board = new Board();
-      board.show({ fen, white, move, arrow: "bad", label: `A position where ${number} blunder` });
-      return make(
-        "div",
-        { class: tone },
-        board.element,
-        make("p", {}, make("strong", {}, number), text),
-      );
-    }),
-  );
+/** The page to choose on, or a session: "own", "set" for the nearest rating, or a rating. */
+async function practise(what: string | null): Promise<void> {
+  const decisions: Decision[] = latest?.judged.decisions ?? [];
+  const rating = usualRating(decisions) ?? empty?.rating ?? null;
+  const own = ownTasks(decisions.filter((d) => d.blunder));
+  const wanted = what === "own" && own.length ? own : null;
+  if (!what || (what === "own" && !wanted)) {
+    byId("practice").replaceChildren(...chooser(own.length, rating, latest?.real === false));
+    return show("practice");
+  }
+  const level = nearest(Number(what) || (rating ?? 1500));
+  const tasks = wanted ? fromOwn(wanted) : forLevel(level);
+  const heading = wanted ? "Your own blunders, once more" : `Positions for ${level}`;
+  const asked = location.hash;
+  try {
+    const with_ = await tools();
+    if (location.hash !== asked) return;
+    byId("practice").replaceChildren(...training(with_, tasks, heading));
+    show("practice");
+  } catch (error) {
+    sorry(error, "The practice page could not be loaded. Try again.");
+  }
 }
 
+/**
+ * Everything after the # says which page this is. That part of an address is never sent to a server,
+ * so a name in it stays on the device.
+ */
+function route(): void {
+  const [page, value = null] = location.hash.slice(1).split("=");
+  leave();
+  leave = () => {};
+  if (page === "player" && value && validName(value)) {
+    byId<HTMLInputElement>("player").value = value;
+    if (latest?.real && latest.player === value) return show("report");
+    if (empty?.player === value) return show("nothing");
+    return void read(value);
+  }
+  if (page === "example") return latest?.real === false ? show("report") : void example();
+  if (page === "practice") return void practise(value);
+  if (page === "findings" || page === "check") {
+    byId(page).replaceChildren(...(page === "check" ? checkPage() : findings()));
+    return show(page);
+  }
+  show("home");
+}
+
+boardColour();
 byId("pieces").innerHTML = pieces;
 byId("pieces").hidden = false;
-byId("themes-note").textContent = THEMES;
-contrast();
-history.replaceState({ view: "home" }, "");
-byId("example").onclick = () => void example();
+byId("contrast").replaceChildren(...contrast());
 const box = byId<HTMLInputElement>("player");
 byId("ask").addEventListener("submit", (event) => {
   event.preventDefault();
   const player = nameIn(box.value);
-  if (validName(player)) void read(player);
-  else byId("problem").textContent = "Lichess names have 2 to 30 letters, digits, _ or -.";
+  if (!validName(player)) {
+    byId("problem").textContent = "Lichess names have 2 to 30 letters, digits, _ or -.";
+    return;
+  }
+  // Asking again means reading again, because there may be new games.
+  latest = empty = undefined;
+  const page = `#player=${player}`;
+  if (location.hash === page) route();
+  else location.hash = page;
 });
 try {
   box.value = localStorage.getItem(REMEMBER) ?? "";
 } catch {
   // Nothing remembered, nothing filled in.
 }
-
-/** Starts right away when the address names a player, or asks for the self check. */
-function readAsked(): void {
-  if (location.hash === "#check") {
-    history.replaceState({ view: "check" }, "");
-    byId("check").replaceChildren(...checkPage());
-    return show("check", false);
-  }
-  const asked = new URLSearchParams(location.hash.slice(1)).get("player");
-  if (!asked || !validName(asked)) return;
-  box.value = asked;
-  void read(asked);
-}
-readAsked();
-
+addEventListener("hashchange", route);
+route();
