@@ -33,6 +33,8 @@ how each could fail are in [plan.md](plan.md).
 - **The live download from Lichess.** Lichess refuses the machines this is built on. The tests answer in
   its place, with real games in the same format.
 - **Real iPhones.** WebKit, the engine inside Safari, is tested. Safari itself is not.
+- **One crash in Firefox.** In stage 8 one of 112 Firefox tests ended with "Page crashed" while the page
+  was loading. The same test passed when repeated. The cause is unknown.
 
 ## Stage 8: solid ground
 
