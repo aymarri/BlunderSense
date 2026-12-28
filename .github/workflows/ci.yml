@@ -69,5 +69,36 @@ jobs:
       - run: npm run wasm
       - run: npm run build
       - run: npm run unit
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app/dist
+          retention-days: 3
+
+  browsers:
+    name: App in ${{ matrix.browser }}
+    needs: app
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: app/dist
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run e2e
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}

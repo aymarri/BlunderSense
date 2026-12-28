@@ -51,6 +51,9 @@
       <section id="progress" hidden>
         <h1 tabindex="-1" id="reading"></h1>
         <p id="so-far" role="status"></p>
+        <p class="problem">
+          <span id="why" role="status"></span> <span id="countdown"></span>
+        </p>
         <div id="live"></div>
         <p><button type="button" id="enough" class="plain">Stop here and show the report</button></p>
       </section>
@@ -58,6 +61,7 @@
       <section id="nothing" hidden></section>
       <section id="report" hidden></section>
       <section id="train" hidden></section>
+      <section id="check" hidden></section>
     </main>
 
     <section id="how" aria-label="About BlunderSense">
@@ -86,6 +90,7 @@
       </p>
       <footer>
         <a href="https://github.com/aymarri/BlunderSense">Source code and studies</a>
+        <a href="#check">Does it work here?</a>
         <a href="engine/COPYING.txt">Stockfish 19 is included under the GPL</a>
       </footer>
     </section>

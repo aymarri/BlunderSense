@@ -96,6 +96,7 @@ h1:focus {
 
 #report h1,
 #train h1,
+#check h1,
 #progress h1,
 #nothing h1 {
   font-size: clamp(30px, 8.6vw, 42px);
@@ -629,6 +630,52 @@ select {
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   background: var(--ground);
+}
+
+/* The self check. Everything has to fit on one phone screen. */
+
+.checks {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.checks i {
+  width: 18px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.checks div {
+  flex: 1;
+}
+
+.checks strong {
+  margin-right: 8px;
+}
+
+.checks span,
+.checks small {
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.checks .fine i {
+  color: var(--good);
+}
+
+.checks .broken i,
+.checks .broken span {
+  color: var(--yours);
 }
 
 /* The end of the page */

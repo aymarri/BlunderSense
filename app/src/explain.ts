@@ -35,7 +35,7 @@ export async function reasonFor(
   if (!move) throw new Error(`${played} is not a legal move.`);
   const best = await engine.look(fen);
   const reply = move.over
-    ? { chance: move.check ? 0 : 0.5, line: [] }
+    ? { chance: move.check ? 0 : 0.5, line: [], nodes: 0 }
     : await engine.look(move.fen);
   const [before, after] = [best.chance, 1 - reply.chance];
   return {

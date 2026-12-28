@@ -1,9 +1,19 @@
 import "@fontsource-variable/instrument-sans/wdth.css";
 import "./style.css";
 import { Board } from "./board.ts";
+import { checkPage } from "./check.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
-import { analysedGames, batches, lastRating, nameIn, Problem, validName } from "./games.ts";
+import {
+  analysedGames,
+  batches,
+  lastRating,
+  nameIn,
+  Problem,
+  REMEMBER,
+  validName,
+  type Wait,
+} from "./games.ts";
 import { NEEDED } from "./habits.ts";
 import { file, Judges } from "./judge.ts";
 import { usualRating } from "./level.ts";
@@ -24,9 +34,8 @@ const TOO_OLD =
   "This browser is too old for BlunderSense. It needs one from 2023 or later. On an iPhone or iPad " +
   "that means iOS 16.4.";
 
-const VIEWS = ["home", "progress", "nothing", "report", "train"] as const;
+const VIEWS = ["home", "progress", "nothing", "report", "train", "check"] as const;
 type View = (typeof VIEWS)[number];
-const REMEMBER = "blundersense-player";
 
 let rust: Promise<Rust> | undefined;
 let engine: Engine | undefined;
@@ -63,7 +72,8 @@ async function tools(): Promise<Tools> {
 function show(view: View, step = true): void {
   for (const name of VIEWS) byId(name).hidden = name !== view;
   // Practising needs the whole screen.
-  for (const name of ["how", "how-link"]) byId(name).hidden = view === "train" || view === "progress";
+  const busy = ["train", "progress", "check"].includes(view);
+  for (const name of ["how", "how-link"]) byId(name).hidden = busy;
   if (step) {
     // Behind the # because that part of an address is never sent to a server.
     const address = latest?.real && view !== "home" ? `#player=${latest.player}` : "./";
@@ -75,8 +85,8 @@ function show(view: View, step = true): void {
 
 addEventListener("popstate", ({ state }) => {
   // Without a state it is a link within the page, or an address typed by hand.
-  if (!state) return readAsked();
   leave();
+  if (!state) return readAsked();
   const view: View = state.view;
   // Half finished work is not worth going back to.
   show(view !== "progress" && byId(view).childElementCount ? view : "home", false);
@@ -106,10 +116,35 @@ interface Reading extends Judged {
   trouble?: string;
 }
 
+/** Counts down on the page. Stopping ends the wait as well. */
+const waiting =
+  (signal: AbortSignal): Wait =>
+  (seconds, why) =>
+    new Promise((done, fail) => {
+      const until = Date.now() + seconds * 1000;
+      const end = (settle: () => void) => {
+        clearInterval(timer);
+        signal.removeEventListener("abort", stop);
+        for (const name of ["why", "countdown"]) byId(name).textContent = "";
+        settle();
+      };
+      const stop = () => end(() => fail(signal.reason));
+      const say = () => {
+        // By the clock, because a phone with its screen off does not keep counting.
+        const left = Math.ceil((until - Date.now()) / 1000);
+        if (left <= 0) return end(done);
+        byId("countdown").textContent = `Trying again in ${count(left, "second")}.`;
+      };
+      const timer = setInterval(say, 250);
+      signal.addEventListener("abort", stop);
+      byId("why").textContent = why;
+      say();
+    });
+
 /** Judges games as they arrive, and shows the dots while it does. */
 async function judge(
   player: string,
-  source: (signal: AbortSignal) => AsyncIterable<string[]>,
+  source: (signal: AbortSignal, wait: Wait) => AsyncIterable<string[]>,
 ): Promise<Reading> {
   check();
   const whole: Judged = { games: 0, decisions: [] };
@@ -145,7 +180,7 @@ async function judge(
   };
   const work = async () => {
     try {
-      for await (const games of source(stop.signal)) {
+      for await (const games of source(stop.signal, waiting(stop.signal))) {
         if (stop.signal.aborted) return;
         const one: Promise<void> = take(games)
           .catch((error) => void (failure ??= error))
@@ -219,19 +254,19 @@ async function practise(own: boolean, level?: number): Promise<void> {
 let fallback: number | null = null;
 
 async function read(player: string): Promise<void> {
-  const waiting = begin(`Reading the games of ${player}`);
+  const here = begin(`Reading the games of ${player}`);
   try {
-    const judged = await judge(player, (signal) => analysedGames(player, signal));
-    if (!waiting()) return;
+    const judged = await judge(player, (signal, wait) => analysedGames(player, signal, wait));
+    if (!here()) return;
     if (judged.games) {
       const with_ = await tools();
-      if (!waiting()) return;
+      if (!here()) return;
       present({ player, real: true, judged, trouble: judged.trouble }, with_);
     } else if (judged.stopped) {
       return show("home");
     } else {
       fallback = await lastRating(player);
-      if (!waiting()) return;
+      if (!here()) return;
       nothing(player);
     }
     try {
@@ -240,7 +275,7 @@ async function read(player: string): Promise<void> {
       // Private windows may refuse. Typing the name again is no disaster.
     }
   } catch (error) {
-    if (!waiting()) return;
+    if (!here()) return;
     sorry(error, "Something went wrong while judging your games.");
   }
 }
@@ -280,17 +315,17 @@ function nothing(player: string): void {
 }
 
 async function example(): Promise<void> {
-  const waiting = begin("Reading the example games");
+  const here = begin("Reading the example games");
   try {
     const judged = await judge("Example", async function* () {
       yield* batches(new Response(await file("example.pgn")), 6);
     });
     const with_ = await tools();
-    if (!waiting()) return;
+    if (!here()) return;
     if (!judged.games) return show("home");
     present({ player: "Example", real: false, judged }, with_);
   } catch (error) {
-    if (!waiting()) return;
+    if (!here()) return;
     sorry(error, "The example could not be loaded. Try again.");
   }
 }
@@ -348,8 +383,13 @@ try {
   // Nothing remembered, nothing filled in.
 }
 
-/** Starts right away when the address names a player. */
+/** Starts right away when the address names a player, or asks for the self check. */
 function readAsked(): void {
+  if (location.hash === "#check") {
+    history.replaceState({ view: "check" }, "");
+    byId("check").replaceChildren(...checkPage());
+    return show("check", false);
+  }
   const asked = new URLSearchParams(location.hash.slice(1)).get("player");
   if (!asked || !validName(asked)) return;
   box.value = asked;
