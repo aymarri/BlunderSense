@@ -20,8 +20,9 @@ const test = base.extend<{ quiet: void }>({
       const trouble: string[] = [];
       page.on("pageerror", (error) => trouble.push(error.message));
       page.on("console", (message) => {
-        // Chrome reports the failed requests that some tests cause on purpose.
-        if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+        // Browsers report the failed requests that some tests cause on purpose.
+        const onPurpose = /^Failed to load resource|Cross-Origin Request Blocked/;
+        if (message.type() === "error" && !onPurpose.test(message.text())) {
           trouble.push(message.text());
         }
       });
