@@ -79,6 +79,7 @@ jobs:
     name: App in ${{ matrix.browser }}
     needs: app
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -98,7 +99,16 @@ jobs:
           name: app
           path: app/dist
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ matrix.browser }}-${{ hashFiles('app/package-lock.json') }}
+      # The download sometimes hangs, so it gets three tries.
+      - run: |
+          for try in 1 2 3; do
+            timeout 180 npx playwright install --with-deps ${{ matrix.browser }} && exit 0
+          done
+          exit 1
       - run: npm run e2e
         env:
           E2E_BROWSER: ${{ matrix.browser }}
