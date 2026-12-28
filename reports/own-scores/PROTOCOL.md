@@ -1,0 +1,71 @@
+# Stage 10: the rules, written before looking
+
+Can the app score games itself, on a phone, well enough to use them in the report? This page fixes
+the data, the measurements and the pass marks. It was pushed before any result was seen. Anything
+that had to change later is listed at the bottom, with the reason.
+
+What was known before: 105 example games had been scored with Stockfish 16 at 30,000 nodes for each
+position. Lichess scores gave 380 blunders, the quick search 359, and 300 were the same.
+
+## The engine
+
+- The app's own file, `stockfish-19-lite-single`, one thread, 16 MB of memory. The study runs the
+  same file and the same app code (`app/src/score.ts`) in Node.
+- Every position gets a fixed number of nodes, not a fixed time. A slow phone then takes longer but
+  finds the same blunders. So the test does not depend on the computer it runs on.
+- A phone should finish a game in about ten seconds. With 150,000 nodes a second and 55 positions
+  that allows about 30,000 nodes for a position on average. No setting may cost more than that.
+
+## Data
+
+All games are from Lichess in 2026, rated, bullet to rapid, between two people. The model learned
+from October, so September and November are new to it. The three sets share no games.
+
+| Set | Where from | Used for |
+|---|---|---|
+| learning games | 2,000 random analysed games, November sample | choosing the setting, learning the correction |
+| test games | players with at least 16 analysed games in the first part of September | the pass marks below, once |
+| unasked games | 6,000 random games without scores, November sample | whether the model is right for games nobody had analysed |
+
+Test games: at most 16 games for each player, chosen by a stable draw. The games are dealt in turn
+into two halves. The app's engine scores one half. At least 2,000 different games must be scored
+this way. If fewer players than 150 reach 16 games, more of September is used.
+
+## Choosing the setting
+
+On the learning games only. Tried: different numbers of nodes, going through a game forwards or
+backwards, and a second, deeper look at moves that lose close to 20 points. The cheapest setting
+that passes every mark on the learning games is taken. The correction is a line in log odds,
+`a + b * log odds of the model's chance`, fitted to the blunders that the app's engine finds.
+
+## Pass marks on the test games
+
+**General level**, after the correction, on the same games scored both ways:
+
+1. **Shift.** Blunders divided by expected blunders, app's engine against Lichess: between 0.97 and
+   1.03 for all games together. Between 0.93 and 1.07 for every speed and every rating band (under
+   1200, 1200 to 1600, 1600 to 2000, over 2000) with at least 300 blunders.
+2. **Single players.** For at least 95% of players the two levels differ by less than half of the
+   distance from the middle to the end of the 90% range.
+3. **Range.** The 90% range from the half that the app scored holds for the other half, scored by
+   Lichess, for at least 87% of players. In the app today, with Lichess scores on both sides, it
+   holds for 88 to 90%.
+
+**Single blunders:**
+
+4. Of the blunders the app's engine finds, at least 95% lose 10 points or more by Lichess scores.
+5. Of the moves that lose 30 points or more by Lichess scores, the app calls at least 90% a blunder.
+
+How often both agree on the exact line of 20 points is published too, without a pass mark.
+
+If 1, 2 or 3 fails, the app does not work out a level from its own scores. If 4 or 5 fails, the app
+does not show single blunders from its own scores.
+
+## Pass marks for games that nobody had analysed
+
+The unasked games are split in two by a stable draw. On the first half we learn whether the chances
+need another shift, and only use it if it is clearly not zero (95% interval over games). On the
+second half, blunders divided by expected blunders must be between 0.97 and 1.03, and the chances
+within 1 point of what happened in every rating band, speed and band of time left.
+
+If this fails, the report says that levels from such games are not reliable, and shows no level.
