@@ -20,8 +20,9 @@ const test = base.extend<{ quiet: void }>({
       const trouble: string[] = [];
       page.on("pageerror", (error) => trouble.push(error.message));
       page.on("console", (message) => {
-        // Chrome reports the failed requests that some tests cause on purpose.
-        if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+        // Browsers report the failed requests that some tests cause on purpose.
+        const onPurpose = /^Failed to load resource|Cross-Origin Request Blocked/;
+        if (message.type() === "error" && !onPurpose.test(message.text())) {
           trouble.push(message.text());
         }
       });
@@ -243,13 +244,16 @@ test("problems are explained and can be tried again", async ({ page }) => {
   await ask(page, "Nobody");
   await expect(problem).toHaveText("Lichess has no player called Nobody. Check the spelling.");
   await page.unroute(LICHESS);
-  await answer(page, "", 429);
+  await answer(page, "", 500);
   await page.getByRole("button", { name: "Read my games" }).click();
-  await expect(problem).toContainText("Wait a minute");
+  await expect(problem).toHaveText("Lichess answered with error 500. Try again later.");
   await page.unroute(LICHESS);
   await page.route(LICHESS, (route) => route.abort());
   await page.getByRole("button", { name: "Read my games" }).click();
   await expect(problem).toContainText("Could not reach Lichess");
+  await page.evaluate(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(problem).toHaveText("You are offline. Connect to the internet and try again.");
   await page.getByLabel("Your Lichess name").fill("two words");
   await page.getByRole("button", { name: "Read my games" }).click();
   await expect(problem).toContainText("2 to 30 letters, digits");
@@ -258,6 +262,76 @@ test("problems are explained and can be tried again", async ({ page }) => {
   await page.getByLabel("Your Lichess name").fill("Tester");
   await page.getByRole("button", { name: "Read my games" }).click();
   await expect(page.locator("#report h1")).toBeVisible();
+});
+
+test("a busy Lichess is asked again after a countdown, and waiting can be stopped", async ({ page }) => {
+  let asked = 0;
+  await page.route(LICHESS, (route) => {
+    asked++;
+    const wait = { "retry-after": "2", "access-control-expose-headers": "retry-after" };
+    return asked === 1
+      ? route.fulfill({ status: 429, headers: { ...headers, ...wait }, body: "" })
+      : route.fulfill({ status: 200, headers, body: games(20) });
+  });
+  await ask(page, "Tester");
+  await expect(page.locator("#why")).toContainText("asks us to wait");
+  await expect(page.locator("#countdown")).toHaveText(/^Trying again in [12] seconds?\.$/);
+  await expect(page.locator("#report h1")).toBeVisible();
+  expect(asked).toBe(2);
+  // Without a time from Lichess it is a minute, and nobody has to sit through that.
+  await page.unroute(LICHESS);
+  await answer(page, "", 429);
+  await ask(page, "Tester");
+  await expect(page.locator("#countdown")).toContainText(/(60|5\d) seconds/);
+  await page.getByRole("button", { name: "Stop here" }).click();
+  await expect(page.locator("#home h1")).toBeVisible();
+  await expect(page.locator("#problem")).toBeEmpty();
+});
+
+/** Lichess and chess.com as the self check asks them. */
+async function sites(page: Page, lichess: number, chessCom: number) {
+  await page.route("https://lichess.org/**", (route) =>
+    route.fulfill({ status: lichess, headers, body: games(1) }),
+  );
+  await page.route("https://api.chess.com/**", (route) =>
+    route.fulfill({ status: chessCom, headers, body: '{"pgn":""}' }),
+  );
+}
+
+test("the self check tries every part, on one screen and without the name", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 660 });
+  await page.addInitScript(() => localStorage.setItem("blundersense-player", "Tester"));
+  await sites(page, 200, 200);
+  await page.goto("/#check");
+  await expect(page.locator("#check .lead")).toHaveText("All 6 parts work.");
+  await expect(page.locator("#check .fine")).toHaveCount(6);
+  await expect(page.locator("#check")).toContainText("thousand positions a second");
+  await expect(page.locator("#check")).toContainText("one of your games arrived");
+  await expect(page.locator("#check")).toContainText(/app version 20\d\d-\d\d-\d\d-\w{7}/);
+  await expect(page.locator("#check")).not.toContainText("Tester");
+  expect(page.url()).not.toContain("Tester");
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(tall).toBeLessThanOrEqual(660);
+});
+
+test("the self check says what is broken, and can be run again", async ({ page }) => {
+  await sites(page, 429, 503);
+  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("link", { name: "Does it work here?" }).click();
+  await expect(page.locator("#check .lead")).toHaveText("3 of 6 parts have a problem.");
+  await expect(page.locator("#check .broken")).toHaveCount(3);
+  await expect(page.locator("#check")).toContainText("Too many requests.");
+  await expect(page.locator("#check")).toContainText("It answered with error 503.");
+  await page.unroute("https://lichess.org/**");
+  await page.unroute("https://api.chess.com/**");
+  await page.unroute("**/engine/*.wasm");
+  await sites(page, 200, 200);
+  await page.getByRole("button", { name: "Run it again" }).click();
+  await expect(page.locator("#check .lead")).toHaveText("All 6 parts work.");
+  await expect(page.locator("#check")).toContainText("a game arrived with its analysis");
+  await page.goBack();
+  await expect(page.locator("#home h1")).toBeVisible();
 });
 
 test("the narrowest phones need no sideways scrolling", async ({ page }) => {
@@ -367,8 +441,10 @@ test("a download that breaks off keeps the games that arrived", async ({ page })
     };
   }, games(40));
   await ask(page, "Tester");
+  // It tries to fetch the rest three times first, a little longer apart each time.
+  await expect(page.locator("#countdown")).toContainText("Trying again in");
   await expect(page.locator("#report .problem")).toContainText("The download broke off");
-  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in (29|3\d) analysed/);
+  await expect(page.locator("#report .lead")).toContainText(/^Tester made \d+ blunders in 38 analysed/);
 });
 
 test("three hundred games of blunders stay inside the picture", async ({ page }) => {
@@ -467,5 +543,9 @@ test("every page passes the accessibility rules", async ({ page }) => {
   await check();
   await page.getByRole("button", { name: "Practise my own blunders" }).click();
   await expect(page.locator("#train .board button").first()).toBeVisible();
+  await check();
+  await sites(page, 200, 503);
+  await page.goto("/#check");
+  await expect(page.locator("#check .lead")).toHaveText("1 of 6 parts has a problem.");
   await check();
 });

@@ -9,8 +9,9 @@ too?* Whatever is left over is yours, and that is what is worth training.
 
 It is the idea behind expected goals in football, applied to blunders.
 
-> **Status:** the model, the studies and the app are built. The app has not yet been tried on a live
-> download from Lichess. See the [plan](docs/plan.md).
+> **Status:** the model, the studies and the app are built. The live download from Lichess could not be
+> tried from the machine where the app is built, because Lichess refuses it. What is done and what is
+> next is in [progress.md](docs/progress.md).
 
 ## The app
 
@@ -18,8 +19,10 @@ Type a Lichess name and see which of your blunders are unusual for your level, w
 blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
 no server and no account.
 
-It lives at **https://aymarri.github.io/BlunderSense/** as soon as GitHub Pages is switched on for
-this repository. Until then, [run it yourself](app/README.md#run-it).
+**Try it: https://aymarri.github.io/BlunderSense/**
+
+Something not working? [This page](https://aymarri.github.io/BlunderSense/#check) tries every part on
+your device and says what is wrong. It does not show your name.
 
 It only says what the studies below support. How its numbers were checked is
 [written up here](reports/app/README.md).
@@ -70,7 +73,8 @@ Full write ups: [predicting blunders](reports/first-results/README.md),
 ## Beat a 2250
 
 Two real positions, both played by a 1500. In which one did they blunder? The model has already
-answered 240 of these. [Play the same rounds](duel/README.md) and see who knows human players better.
+answered 240 of these. The test was dropped before anybody played it, so there is no result, but you
+can still [play the same rounds](duel/README.md).
 
 ## How it works
 
@@ -147,6 +151,7 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/export.py`, `level.py` | Hands the model to the app, and checks the app's range |
 | `docs/research.md` | What others have already done, with sources |
 | `docs/plan.md` | Goals, how each one could fail, and the roadmap |
+| `docs/progress.md` | What is done, what is next, and the choices made on the way |
 
 ## Tests
 

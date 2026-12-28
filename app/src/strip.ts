@@ -52,7 +52,13 @@ export class Strip {
     const svg = this.#svg as unknown as HTMLElement;
     svg.addEventListener("pointerdown", nearest);
     svg.addEventListener("pointermove", (event) => event.buttons && nearest(event));
-    new ResizeObserver(() => this.#paint()).observe(this.element);
+    // Drawing changes the height, so it waits for the next frame and only follows the width.
+    let drawn = 0;
+    new ResizeObserver(() => {
+      if (this.element.clientWidth === drawn) return;
+      drawn = this.element.clientWidth;
+      requestAnimationFrame(() => this.#paint());
+    }).observe(this.element);
   }
 
   get size(): number {

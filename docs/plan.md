@@ -30,7 +30,7 @@ Each goal has a test that can fail. If it fails, the result still gets published
 | 1 | **An honest probability.** Predict blunders from position, rating and clock across bullet, blitz and rapid. | On a later month: beats every simple baseline on log loss, and predicted rates match real ones within 1 point in every rating and clock band. | **Met.** Within 0.4 points. [Results](../reports/first-results/README.md) |
 | 2 | **Prove weaknesses exist.** Measure blunders over expected in half of a player's games and see if it predicts the other half. | Split-half correlation clearly above zero, and better than plain mistake counting. If a theme does not last, the app must not report it. | **Half met.** The general level lasts. Broad themes do not at 27 games per half. Of 24 narrow ones, two last with 200 games. [Broad](../reports/persistence/README.md), [narrow](../reports/narrow-themes/README.md) |
 | 3 | **Find what is worth training.** Pick positions you are likely to get wrong but someone 200 points higher gets right. | The predicted gap matches the real gap between rating groups on held out games. | **Met, on the second try.** Within 0.2 points in every group of positions. The gaps are real but small. [Results](../reports/trainable-positions/README.md) |
-| 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | **Open.** The test is built and the model's answers are fixed, but no human answers have been scored. [The test](../duel/README.md) |
+| 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | **Dropped.** The test is built and the model's answers are fixed, but nobody has played it and nobody is asked to. So there is no claim that the model beats a person. [The test](../duel/README.md) |
 | 5 | **Explain it.** Say what went wrong in plain English, building on Explain My Move. | Every claim is checked against an engine line, so a "fork" that wins nothing is never called a fork. | **Met.** 98% of claims are true, and two blunders in three get no claim. [Results](../reports/explanations/README.md) |
 | 6 | **Make it usable.** Type a Lichess name, get a report and a training set. Runs in the browser, so hosting costs nothing. | A stranger gets a useful report in under two minutes. | **Built, not proven.** 312 games are judged in 5 to 15 seconds, but the live download from Lichess has never been tried, and no stranger has either. [Results](../reports/app/README.md) |
 
@@ -63,8 +63,7 @@ few. Three changes follow:
 2. **Predicted gaps need the correction.** The model on its own promises too much in hard positions,
    which are exactly the ones a training set is made of.
 3. **Picking by gap is worth it, but only a little.** It beats picking the hardest positions by about
-   half a blunder in 100. A clear right answer probably matters more for a good exercise, and Ammar
-   can judge that.
+   half a blunder in 100. A clear right answer probably matters more for a good exercise.
 
 ## Roadmap
 
@@ -73,10 +72,22 @@ few. Three changes follow:
 | 1 | Data extractor, blunder model, honest evaluation | [done](../reports/first-results/README.md) |
 | 2 | Do weaknesses last? | [first answer](../reports/persistence/README.md) |
 | 3 | Trainable positions, using rating as a dial | [done](../reports/trainable-positions/README.md) |
-| 4 | The "beat a 2250" test page | [built](../duel/README.md), no human answers scored |
+| 4 | The "beat a 2250" test page | [built](../duel/README.md), then dropped: no human answers, so no result |
 | 5 | Narrower themes, tested on players with hundreds of analysed games | [done](../reports/narrow-themes/README.md), 2 of 24 passed |
 | 6 | Explanations checked by the engine | [done](../reports/explanations/README.md), checked by machines only |
-| 7 | Browser app with your own report | [built](../app/README.md), waiting for GitHub Pages and a first real user |
+| 7 | Browser app with your own report | [online](https://aymarri.github.io/BlunderSense/), see [how it is built](../app/README.md) |
+| 8 | Solid ground: more browsers, a self check, clear errors | see [progress](progress.md) |
+| 9 | Redesign, phone first | next |
+| 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | planned |
+| 11 | chess.com names, with a rating conversion that is measured first | planned |
+| 12 | Saved games, a page for every game, and progress over time | planned |
+| 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | planned |
+| 14 | More explanations, just as true | planned |
+| 15 | Second study: *when* do people go wrong? | planned |
+| 16 | A better model, only if it clearly wins | planned |
+| 17 | Findings in the app, sharing, offline use, and a last full review | planned |
+
+What is done, what is next and why things were decided is in [progress.md](progress.md).
 
 ## Technical choices
 

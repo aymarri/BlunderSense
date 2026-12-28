@@ -4,6 +4,9 @@ Two real positions, both played by someone rated 1400 to 1599. In exactly one of
 blundered. Which one? A strong human answers without seeing the model's choices, then both are
 scored on the same rounds.
 
+> **Dropped on 28 December 2026.** Nobody has played it, so there is no result and no claim that the
+> model beats a person. The page still works and the answers stay sealed.
+
 **To play:** download this folder and open `index.html` in any browser. It needs no internet.
 There are 240 rounds. You can finish from round 200, stop at any time and carry on later.
 

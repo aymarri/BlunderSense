@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
+import { SHOULD_BE } from "../src/check.ts";
 import { level } from "../src/level.ts";
 import { Rust } from "../src/wasm.ts";
 
@@ -32,6 +33,14 @@ test("every decision gets the same chance as in Python", async () => {
   }
   assert.equal(seen, Object.keys(expected).length);
   assert.ok(seen > 4000);
+});
+
+test("the self check compares with what Python says", async () => {
+  const expected: Record<string, [number]> = JSON.parse((await file("judged.json")).toString());
+  const ten = pgn.split(/\n(?=\[Event )/).slice(0, 10);
+  const { decisions } = rust.games("Example", ten.join("\n"));
+  const sum = decisions.reduce((all, d) => all + expected[`${d.game}/${d.ply}`][0], 0);
+  assert.ok(Math.abs(sum - SHOULD_BE) < 0.001, `SHOULD_BE in check.ts has to be ${sum}`);
 });
 
 test("both habits are the same as in Python for every blunder", async () => {

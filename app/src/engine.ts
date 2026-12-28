@@ -4,6 +4,8 @@ export interface Look {
   /** Winning chances of the side to move, 0 to 1. */
   chance: number;
   line: string[];
+  /** Positions looked at, which says how fast this device is. */
+  nodes: number;
 }
 
 /** Same curve as Lichess and as picks.py: centipawns to winning chances. A mate counts as 1000. */
@@ -17,7 +19,8 @@ export function readInfo(text: string): Look | null {
   const score = text.match(/^info .*\bscore (cp|mate) (-?\d+)/);
   if (!score || /\b(lower|upper)bound\b/.test(text)) return null;
   const line = text.match(/ pv (.+)$/)?.[1].trim().split(" ") ?? [];
-  return { chance: winning(score[1], Number(score[2])), line };
+  const nodes = Number(text.match(/ nodes (\d+)/)?.[1] ?? 0);
+  return { chance: winning(score[1], Number(score[2])), line, nodes };
 }
 
 export const NO_ENGINE =
@@ -63,6 +66,10 @@ export class Engine {
     }
   }
 
+  stop(): void {
+    this.#die();
+  }
+
   #die(): void {
     this.dead = true;
     this.#worker?.terminate();
@@ -99,7 +106,7 @@ export class Engine {
       const orders = ["ucinewgame", `position fen ${fen}`, `go depth ${depth} movetime ${PATIENCE}`];
       return this.#talk(orders, (line) => {
         last = readInfo(line) ?? last;
-        return line.startsWith("bestmove") ? (last ?? { chance: 0.5, line: [] }) : undefined;
+        return line.startsWith("bestmove") ? (last ?? { chance: 0.5, line: [], nodes: 0 }) : undefined;
       });
     });
     this.#queue = search.catch(() => {});

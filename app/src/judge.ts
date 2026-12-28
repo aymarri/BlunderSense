@@ -12,6 +12,10 @@ export class Judges {
   #waiting: ((worker: Worker) => void)[] = [];
   #all: Worker[] = [];
 
+  get size(): number {
+    return this.#all.length;
+  }
+
   static async start(): Promise<Judges> {
     const names = ["blundersense.wasm", "model.bin", "habits.bin"];
     const [wasm, model, habits] = await Promise.all(names.map(file));

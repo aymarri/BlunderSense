@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { browserIn } from "../src/check.ts";
 import { readInfo, winning } from "../src/engine.ts";
 import { costOf } from "../src/explain.ts";
-import { address, batches, nameIn, Problem, ratingIn, Splitter, validName } from "../src/games.ts";
+import {
+  address,
+  analysedGames,
+  batches,
+  beganAt,
+  BrokeOff,
+  nameIn,
+  ratingIn,
+  secondsToWait,
+  Splitter,
+  validName,
+} from "../src/games.ts";
 import { habits, NEEDED, sideOf } from "../src/habits.ts";
 import { inHundred, level, usualRating, verdict } from "../src/level.ts";
 import { rangeWords } from "../src/report.ts";
@@ -32,16 +44,101 @@ test("batches lose no game, even from an empty answer", async () => {
   assert.deepEqual(await read(""), []);
 });
 
-test("a download that breaks off is reported as that", async () => {
-  const broken = new ReadableStream({
-    start(control) {
-      control.enqueue(new TextEncoder().encode(game(1)));
-      control.error(new TypeError("network error"));
+const breaksAfter = (text: string) => {
+  let sent = false;
+  return new ReadableStream({
+    pull(control) {
+      if (sent) return control.error(new TypeError("network error"));
+      sent = true;
+      control.enqueue(new TextEncoder().encode(text));
     },
   });
+};
+
+test("a download that breaks off is reported as that, after the whole games it brought", async () => {
+  let count = 0;
   await assert.rejects(async () => {
-    for await (const _ of batches(new Response(broken), 2));
-  }, Problem);
+    const answer = new Response(breaksAfter(game(1) + game(2) + game(3).slice(0, 20)));
+    for await (const games of batches(answer, 6)) count += games.length;
+  }, BrokeOff);
+  assert.equal(count, 2);
+});
+
+/** Answers instead of Lichess, one after the other, and notes what was asked. */
+async function asking(answers: (() => Response)[]) {
+  const usual = globalThis.fetch;
+  const asked: URL[] = [];
+  const waits: [number, string][] = [];
+  const names: string[] = [];
+  globalThis.fetch = async (url) => {
+    asked.push(new URL(String(url)));
+    return answers.shift()!();
+  };
+  let error: unknown;
+  try {
+    const wait = async (seconds: number, why: string) => void waits.push([seconds, why]);
+    for await (const games of analysedGames("Tester", undefined, wait)) {
+      names.push(...games.map((g) => g.match(/lichess\.org\/(\w+)/)![1]));
+    }
+  } catch (caught) {
+    error = caught;
+  } finally {
+    globalThis.fetch = usual;
+  }
+  return { asked, waits, names, error };
+}
+
+/** A game that began this many minutes after noon. */
+const timed = (id: number, minute: number) =>
+  game(id).replace(
+    "\n\n",
+    `\n[UTCDate "2026.11.03"]\n[UTCTime "12:${String(minute).padStart(2, "0")}:00"]\n\n`,
+  );
+
+test("a download that breaks off goes on where it stopped, without games twice", async () => {
+  const { asked, waits, names, error } = await asking([
+    () => new Response(breaksAfter(timed(5, 50) + timed(4, 40) + timed(3, 30).slice(0, 30))),
+    () => new Response(timed(4, 40) + timed(3, 30) + timed(2, 20)),
+  ]);
+  assert.equal(error, undefined);
+  assert.deepEqual(names, ["g5", "g4", "g3", "g2"]);
+  assert.equal(asked[0].searchParams.get("until"), null);
+  assert.equal(asked[1].searchParams.get("until"), String(Date.UTC(2026, 10, 3, 12, 40, 1)));
+  assert.equal(asked[1].searchParams.get("max"), "298");
+  assert.deepEqual(waits, [[2, "The download broke off."]]);
+});
+
+test("a connection that keeps breaking is given up, and never asked for ever", async () => {
+  const { asked, error } = await asking(Array(9).fill(() => new Response(breaksAfter(""))));
+  assert.ok(error instanceof BrokeOff);
+  assert.equal(asked.length, 4);
+});
+
+test("a busy Lichess is asked again after as long as it wants", async () => {
+  const busy = (after?: string) => () =>
+    new Response("", { status: 429, headers: after ? { "retry-after": after } : {} });
+  const { waits, names } = await asking([busy("7"), busy(), () => new Response(game(1))]);
+  assert.deepEqual(
+    waits.map(([seconds]) => seconds),
+    [7, 60],
+  );
+  assert.deepEqual(names, ["g1"]);
+  const stubborn = await asking(Array(9).fill(busy("1")));
+  assert.equal(stubborn.asked.length, 4);
+  assert.match(String(stubborn.error), /busy/);
+});
+
+test("the time to wait can be seconds, a date, or missing", () => {
+  const now = Date.UTC(2026, 0, 1);
+  assert.equal(secondsToWait("90", now), 90);
+  assert.equal(secondsToWait(new Date(now + 30_000).toUTCString(), now), 30);
+  assert.equal(secondsToWait(new Date(now - 30_000).toUTCString(), now), 1);
+  for (const nothing of [null, "", "soon"]) assert.equal(secondsToWait(nothing, now), 60);
+});
+
+test("the start of a game is read in universal time", () => {
+  assert.equal(beganAt(timed(1, 5)), Date.UTC(2026, 10, 3, 12, 5));
+  assert.equal(beganAt(game(1)), null);
 });
 
 test("the request asks for rated, analysed games with scores and clocks", () => {
@@ -71,7 +168,9 @@ test("engine lines are read, and bounds are ignored", () => {
   assert.ok(Math.abs(readInfo(line)!.chance - 0.591) < 0.001);
   assert.equal(readInfo(line.replace("cp 100", "cp 100 lowerbound")), null);
   assert.equal(readInfo("info depth 5 currmove e2e4 currmovenumber 1"), null);
-  assert.deepEqual(readInfo("info depth 0 score mate 0"), { chance: winning("cp", -1000), line: [] });
+  assert.equal(readInfo(line)!.nodes, 4);
+  const mated = { chance: winning("cp", -1000), line: [], nodes: 0 };
+  assert.deepEqual(readInfo("info depth 0 score mate 0"), mated);
   assert.ok(winning("mate", 3) > 0.97 && winning("mate", -3) < 0.03);
 });
 
@@ -166,4 +265,19 @@ test("habits stay quiet until there is enough to go by, and then take a side onl
   // Pulled towards typical, because most players are near it.
   assert.ok(square.ratio > 1.2 && square.ratio < 72 / 40);
   assert.match(sideOf(habits(blunders(400, 14, 80))[0]), /less often/);
+});
+
+test("the browser and its version are named", () => {
+  const webkit = "AppleWebKit/605.1.15 (KHTML, like Gecko)";
+  const phone = `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) ${webkit}`;
+  const cases = {
+    [`${phone} Version/26.1 Mobile/15E148 Safari/604.1`]: "Safari 26.1 on iPhone, iOS 18.6",
+    [`${phone} CriOS/143.0.7499.40 Mobile/15E148 Safari/604.1`]: "Chrome 143.0 on iPhone, iOS 18.6",
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36":
+      "Chrome 143.0 on Android 10",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0":
+      "Firefox 146.0 on Windows",
+    "something else": "Unknown browser on an unknown system",
+  };
+  for (const [agent, name] of Object.entries(cases)) assert.equal(browserIn(agent), name);
 });
