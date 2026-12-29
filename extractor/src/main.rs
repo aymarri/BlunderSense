@@ -14,6 +14,7 @@ use blundersense_extractor::{
     game::{Options, Row, heading, player_id, players_of},
     judge::Judge,
     parse_game,
+    score::Scale,
     sink::Sink,
     split::{SplitStats, timed_games},
 };
@@ -37,6 +38,9 @@ struct Args {
     /// Also mark the narrow themes of stage 5.
     #[arg(long)]
     themes: bool,
+    /// Multiply Lichess's scores by this. `date` takes the factor of the time when a game was played.
+    #[arg(long, value_parser = read_scale)]
+    scale: Option<Scale>,
     /// Instead of rows, count analysed games per player. Writes "player,games" lines.
     #[arg(long)]
     count_players: bool,
@@ -89,6 +93,13 @@ fn at_levels(judge: &Judge, row: &Row, typical: f64) -> [f64; 2] {
             ..row.clone()
         })
     })
+}
+
+fn read_scale(text: &str) -> Result<Scale, String> {
+    match text {
+        "date" => Ok(Scale::ByDate),
+        _ => (text.parse().map(Scale::Times)).map_err(|_| "expected a number or `date`".into()),
+    }
 }
 
 /// Which games to keep when only some players matter.
@@ -178,6 +189,7 @@ fn main() -> Result<()> {
     let options = Options {
         min_ply: args.min_ply,
         themes: args.themes,
+        scale: args.scale.unwrap_or_default(),
     };
     let wanted = match &args.players {
         Some(path) => Some(Wanted::read(path, args.others)?),
