@@ -16,10 +16,6 @@ It is the idea behind expected goals in football, applied to blunders.
 ## The app
 
 Type a Lichess or chess.com name and see which of your blunders are unusual for your level, why they were
-blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
-no server and no account.
-
-Type a Lichess name and see which of your blunders are unusual for your level, why they were
 blunders, and which positions to practise. Every game has its own page, and with 60 games or more you
 see whether you are getting better. Everything runs in your browser, on a phone too. There is no server
 and no account, and your games are only kept on your device.
