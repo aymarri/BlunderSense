@@ -1,6 +1,6 @@
 /** What the studies found, and what they did not. The numbers are from the pages in reports/. */
 import { make } from "./dom.ts";
-import { rightChances, weaknesses } from "./studies.ts";
+import { rightChances, weaknesses, years } from "./studies.ts";
 
 const REPORTS = "https://github.com/aymarri/BlunderSense/blob/main/reports";
 
@@ -72,6 +72,16 @@ const FINDINGS: Finding[] = [
       "98% of 1,113 explanations survived a second check on the board and by a deeper search. The price: " +
       "two blunders in three get no explanation, because none could be proven.",
     source: "explanations",
+  },
+  {
+    state: "fails",
+    title: "“A blunder is a blunder, whatever the year”",
+    text:
+      "Lichess has changed its engine and its units several times. The same moves gave half as many " +
+      "blunders again in 2022 as in 2024. We only noticed because a test failed. Now older scores are " +
+      "converted before anything is counted.",
+    source: "own-scores",
+    chart: years,
   },
   {
     state: "open",

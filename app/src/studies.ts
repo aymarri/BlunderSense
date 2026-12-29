@@ -1,7 +1,8 @@
 /** Charts of what the studies found. The numbers come straight from the files that the studies wrote. */
 import chances from "../../reports/first-results/results.json";
 import themes from "../../reports/narrow-themes/results.json";
-import { plot, words } from "./chart.ts";
+import months from "../../reports/own-scores/months.json";
+import { line, plot, words } from "./chart.ts";
 import { draw, make } from "./dom.ts";
 
 type Row = (string | number)[];
@@ -125,3 +126,42 @@ export function weaknesses(): HTMLElement {
   );
 }
 
+
+/** The same kind of game, month after month. What changes is how Lichess scored it. */
+export function years(): HTMLElement {
+  const rows = Object.entries(months).map(([month, found]) => {
+    const [year, of] = month.split("-").map(Number);
+    return { month, at: year + (of - 1) / 12, n: found["blunders in 100 moves"] };
+  });
+  const [first, last] = [rows[0].at, rows[rows.length - 1].at];
+  const { element } = plot(200, (svg, { width, height }) => {
+    const [left, floor] = [26, height - 24];
+    const x = (at: number) => left + ((at - first) / (last - first)) * (width - left - 4);
+    const y = (n: number) => floor - (n / 10) * (floor - 12);
+    for (const n of [0, 5, 10]) {
+      across(svg, y(n), left, width);
+      svg.append(words(left - 8, y(n) + 4, String(n), "end"));
+    }
+    for (let year = 2018; year <= last; year += 2) {
+      svg.append(words(x(year), height - 6, String(year), "middle"));
+    }
+    svg.append(draw("path", { class: "line", d: line(rows.map(({ at, n }) => [x(at), y(n)])) }));
+  });
+  const byYear = new Map<string, number[]>();
+  for (const { month, n } of rows) {
+    const year = month.slice(0, 4);
+    byYear.set(year, [...(byYear.get(year) ?? []), n]);
+  }
+  return figure(
+    "Blunders in 100 moves of players rated 1400 to 1900, as Lichess scored them",
+    element,
+    numbers(
+      ["Year", "Lowest month", "Highest month"],
+      [...byYear].map(([year, all]) => [
+        year,
+        Math.min(...all).toFixed(1),
+        Math.max(...all).toFixed(1),
+      ]),
+    ),
+  );
+}
