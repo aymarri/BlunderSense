@@ -116,9 +116,34 @@ def test_games_are_picked_by_the_rules():
     assert set(by_player) == {player_id(name) for name in ("busy", "calm", "again")}
 
 
+def test_a_second_round_takes_new_players_only():
+    text = pgn(1, "old", "x") + pgn(2, "new", "old") + pgn(3, "new", "x")
+    text += pgn(4, "new", "y", time="60+0")
+    used = {player_id("old")}
+    found = ratings.pick(text, {player_id("new")}, 10, 0, speeds=["blitz"], used=used)
+    assert [place for place, *_ in found["who"]] == ["3"]
+
+
 def test_moving_ratings_changes_nothing_else():
     text = pgn(1, "a", "b", rating=900)
     other = ratings.moved(text, 200)
     assert '[WhiteElo "1100"]' in other and '[BlackElo "1107"]' in other
     assert ratings.moved(other, -200) == text
     assert '[WhiteElo "100"]' in ratings.moved(text, -2000)
+
+
+def test_a_second_round_with_a_curve():
+    single, dealt = players(2500, 2)
+    whole, again = players(100, 16, seed=5)
+    names = again["game_id"] + "w"
+    whole = (whole[0].with_columns(names.gather(whole[0]["game_id"].cast(pl.Int64))), whole[1])
+    again = again.with_columns(names.alias("game_id"), pl.col("player") + 100_000)
+    found = ratings.curve(single, whole, pl.concat([dealt, again]), tries=20)
+    assert len(found["line"]) == 3
+    assert found["lichess"]["1400"]["rating"] == pytest.approx(1730, abs=120)
+    rows, z = players(2500, 2, seed=9)[0]
+    blitz = ratings.speeds_of(rows) == "blitz"
+    rows, z = rows.filter(blitz), z[blitz]
+    fresh = ratings.again(rows, z, dealt, found["line"], tries=20)
+    assert fresh["test"]["ratio"] == pytest.approx(1, abs=0.06)
+    assert all(abs(band["points off"]) < 1.5 for band in fresh["bands"].values())
