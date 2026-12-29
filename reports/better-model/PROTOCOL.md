@@ -87,3 +87,8 @@ off, in log odds. This is done for the model that is used in the end, new or old
 same, so that rare ratings are not drowned by common ones. The made-up players take 200 draws for every step of
 ratings that has at least twice as many players as one of them needs. The share that has to hold is the average over those
 steps, for 300 and for 1,000 games on their own.
+
+**The bigger network is too slow, measured before any training.** With random numbers in it, it takes 2.6 times as long as the
+present model for the same 25 games in WebAssembly (4.04 against 1.57 seconds), and mark 4 allows 1.5. The network at its
+present size takes 1.09 times as long, new inputs included. So the bigger one can't be chosen. It is trained all the
+same, on the same decisions and for as many passes, to know what a phone is missing.
