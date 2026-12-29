@@ -33,7 +33,6 @@ from blundersense.own import correct
 EACH = 300
 PERIOD_MARK, WHOLE_MARK = 0.07, 0.03
 FACTORS = [0.8, 0.9, 1.0, 1.15, 1.3, 1.5]
-TODAY = "2026-10"
 SPEEDS = ["blitz", "rapid"]
 
 

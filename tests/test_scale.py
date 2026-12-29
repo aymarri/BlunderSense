@@ -63,7 +63,7 @@ def test_the_factor_that_was_put_in_is_found(tmp_path, monkeypatch):
 
     monkeypatch.setattr(scale, "table", table)
     monkeypatch.setattr(scale, "correct", lambda rows, _change: rows["typical"].to_numpy())
-    (tmp_path / "change.json").write_text("[0, 0, 0]")
+    (tmp_path / "change.json").write_text("[0, 0, 0, 0]")
     for name in ("games.txt", "own.pgn"):
         (tmp_path / name).write_text("\n\n".join(games) + "\n")
     lines = "\n".join(f"game{i:04} white" for i in range(len(games)))
