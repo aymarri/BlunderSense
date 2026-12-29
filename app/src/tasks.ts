@@ -31,8 +31,18 @@ function load<T>(name: string): Promise<T> {
 }
 
 export async function setFor(level: number): Promise<Find[]> {
-  const rows = await load<[string, string[], number][]>(String(level));
-  return rows.map(([fen, right, chance]) => ({ id: fen, kind: "set", fen, right, chance, level }));
+  const rows = await load<[string, string[], string, 0 | 1][]>(String(level));
+  return rows.map(([fen, right, played, blunder]) => ({
+    id: fen,
+    kind: "set",
+    fen,
+    right,
+    // The model is off by up to 10 points for these, see reports/practice.
+    chance: null,
+    played,
+    blunder: !!blunder,
+    level,
+  }));
 }
 
 export async function drillFor(kind: "safe" | "take", rating: number): Promise<Ask[]> {
