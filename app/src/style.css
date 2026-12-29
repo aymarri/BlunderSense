@@ -1111,6 +1111,7 @@ summary span {
 
 .key {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
   margin-bottom: 12px;
@@ -1182,6 +1183,11 @@ summary span {
   background: var(--yours);
 }
 
+.spots .apart,
+.key .apart {
+  background: var(--soft);
+}
+
 .keeping {
   max-width: 620px;
   margin-top: 30px;
@@ -1247,6 +1253,10 @@ figcaption {
   fill: var(--yours);
 }
 
+.plot .apart {
+  fill: var(--soft);
+}
+
 .plot .here {
   fill: var(--ink);
 }
@@ -1275,6 +1285,10 @@ figcaption {
 
 .jumps .yours:not([aria-pressed="true"]) {
   border-color: var(--yours);
+}
+
+.jumps .apart:not([aria-pressed="true"]) {
+  border-color: var(--soft);
 }
 
 .jumps .shared:not([aria-pressed="true"]) {

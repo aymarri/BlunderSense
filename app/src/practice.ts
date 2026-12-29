@@ -13,12 +13,12 @@ export interface Task {
   fen: string;
   /** Where the position is from, if there is something to say about it. */
   from?: string;
-  /** How common the blunder is, for after the answer. */
+  /** How common the blunder is, for after the answer. Empty when nobody knows. */
   intro: string;
   /** Moves known to be right. Empty when the engine has to judge. */
   right: string[];
   /** How likely a blunder is for the players the intro talks about. */
-  chance: number;
+  chance: number | null;
 }
 
 /** A deeper search found a second answer, or none that is clear, so these are left out. */
@@ -44,9 +44,9 @@ export const fromOwn = (blunders: Blunder[]): Task[] =>
   blunders.map((d) => ({
     fen: d.fen,
     right: [],
-    chance: d.chance,
+    chance: d.apart ? null : d.chance,
     from: `From your game on ${day(d.date)}.`,
-    intro: `${inHundred(d.chance)} players at your level go wrong here.`,
+    intro: d.apart ? "" : `${inHundred(d.chance)} players at your level go wrong here.`,
   }));
 
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -221,8 +221,11 @@ export function training({ rust, engine }: Tools, tasks: Task[], heading: string
 
   /** Who else gets it wrong. Only afterwards, because before that it is a hint. */
   function others(task: Task): void {
-    crowd.show(task.chance, false);
-    after.replaceChildren(crowd.element, make("p", { class: "soft" }, sentence(task.intro)));
+    after.replaceChildren();
+    if (task.chance !== null) {
+      crowd.show(task.chance, false);
+      after.append(crowd.element, make("p", { class: "soft" }, sentence(task.intro)));
+    }
   }
 
   function end() {

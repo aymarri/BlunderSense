@@ -508,8 +508,9 @@ test("the analysed games still count when Lichess refuses the second question", 
 });
 
 /** The example games, the way chess.com would hand them out. */
-const month = (count: number) =>
+const month = (count: number, seconds: number) =>
   games(count)
+    .replace(/^\[TimeControl .*$/gm, `[TimeControl "${seconds}+0"]`)
     .trim()
     .split(/\n\n(?=\[Event )/)
     .map((text, i) => ({
@@ -517,24 +518,30 @@ const month = (count: number) =>
       rules: "chess",
       rated: true,
       time_class: "blitz",
-      time_control: text.match(/^\[TimeControl "(.*)"\]/m)![1].replace("+0", ""),
+      time_control: String(seconds),
       pgn: text.replace(/\[%eval [^\]]*\] ?/g, "").replace(/^\[Site .*$/m, '[Site "Chess.com"]'),
     }));
 
-test("games from chess.com are scored on this device", async ({ page }) => {
+/** Answers instead of chess.com, asks for the games of Tester, and notes what the app asked. */
+async function onChessCom(page: Page, games: object[]): Promise<string[]> {
   const asked: string[] = [];
   await page.route(/^https:\/\/lichess\.org\//, (route) => route.abort());
   await page.route("https://api.chess.com/pub/player/**", (route) => {
     const url = route.request().url();
     asked.push(url.split("/pub/player/")[1]);
     const months = ["11", "12"].map((m) => `https://api.chess.com/pub/player/tester/games/2026/${m}`);
-    const json = url.endsWith("/archives") ? { archives: months } : { games: month(4) };
+    const json = url.endsWith("/archives") ? { archives: months } : { games };
     return route.fulfill({ status: 200, headers, json });
   });
   await page.goto("/");
   await page.getByText("chess.com", { exact: true }).click();
   await page.getByLabel("Your chess.com name").fill("Tester");
   await page.getByRole("button", { name: "Read my games" }).click();
+  return asked;
+}
+
+test("games from chess.com are scored on this device", async ({ page }) => {
+  const asked = await onChessCom(page, month(4, 600));
   await expect(page.locator("#scoring")).toContainText("chess.com does not hand out engine scores");
   await expect(page).toHaveURL(/#chesscom=Tester$/);
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
@@ -552,6 +559,28 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
   expect(await fits(page)).toBe(true);
+  await accessible(page);
+});
+
+test("blitz games from chess.com are shown without a comparison", async ({ page }) => {
+  await onChessCom(page, month(3, 300));
+  const report = page.locator("#report");
+  await expect(report.locator("h1")).toHaveText(/^\d+ blunders? in \d games\.$/, { timeout: 50_000 });
+  await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
+  await expect(report.getByText("in 100 players at your level")).toBeHidden();
+  await expect(report.locator(".crowd")).toBeHidden();
+  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  await page.getByRole("link", { name: "Games", exact: true }).click();
+  await expect(page.locator("#games .summary")).toHaveText(/^\d games with \d+ blunders?\.$/);
+  await expect(page.locator("#games .key")).toHaveText("Not compared.");
+  await expect(page.locator("#games")).not.toContainText("typical");
+  await accessible(page);
+  await page.locator("#games .games a").first().click();
+  await expect(page.locator("#game .summary")).toBeVisible();
+  await expect(page.locator("#game")).not.toContainText(/typical|at your level/i);
+  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
   await accessible(page);
 });
 

@@ -2,6 +2,7 @@
 import { byId, count } from "./dom.ts";
 import { idOf, Problem, type Wait } from "./games.ts";
 import { Judges } from "./judge.ts";
+import { comparable } from "./level.ts";
 import { judgedOf, type Kept, Library } from "./library.ts";
 import { legend, Pile } from "./pile.ts";
 
@@ -62,12 +63,13 @@ export async function judge({ player, start, source, ready }: Task): Promise<Rea
   let timer = 0;
   const say = () => {
     timer = 0;
-    const { decisions } = judgedOf(library.all());
+    const judged = judgedOf(library.all());
+    const { decisions } = judged;
     const blunders = decisions.filter((d) => d.blunder).length;
     byId("so-far").textContent =
       `${count(start.length + fresh, "game")} judged, ${count(decisions.length, "decision")} ` +
       `looked at, ${count(blunders, "blunder")} found.`;
-    pile.fill(decisions);
+    pile.fill(comparable(judged).decisions);
   };
   say();
   const running = new Set<Promise<void>>();
