@@ -1,8 +1,13 @@
 """The practice positions: which are clear, and that guessing does not work in the drills."""
 
+import json
+from contextlib import nullcontext
+
 import chess
+import chess.engine
 import numpy as np
 
+from blundersense import practice
 from blundersense.practice import (
     balanced,
     best_rule,
@@ -70,3 +75,30 @@ def test_yes_and_no_look_the_same():
     chosen = balanced(items, 300)
     assert len(chosen) == 300
     assert best_rule(chosen)["right"] == 0.5
+
+
+def test_a_full_level_is_not_searched_any_further(tmp_path, monkeypatch):
+    class Quiet:
+        def configure(self, _):
+            pass
+
+    monkeypatch.setattr(practice, "EACH", 5)
+    monkeypatch.setattr(chess.engine.SimpleEngine, "popen_uci", lambda _: nullcontext(Quiet()))
+    items = [{"id": f"{n}/{i}", "kind": "set", "level": n} for n in (800, 1000) for i in range(30)]
+    asked = []
+
+    def look(_, item):
+        asked.append(item["id"])
+        if len(asked) == 6:
+            raise KeyboardInterrupt
+        # Every second one is clear.
+        return {} if int(item["id"].split("/")[1]) % 2 else {"dropped": "quick"}
+
+    for _ in range(2):  # stopped in the middle, then started again
+        try:
+            practice.search(items, tmp_path, "set", look, "engine", 1)
+        except KeyboardInterrupt:
+            pass
+    lines = [json.loads(line) for line in (tmp_path / "set.jsonl").open()]
+    assert [line["id"] for line in lines] == [f"{n}/{i}" for n in (800, 1000) for i in range(10)]
+    assert len(asked) == 21
