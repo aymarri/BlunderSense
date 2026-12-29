@@ -95,3 +95,44 @@ Made after the result was known, so they can weaken the claim but not change the
 - **Is it one speed?** No. It is there in bullet (0.34), blitz (0.28) and rapid (0.30).
 - **Is it one of the two older habits?** No. Bad squares have nothing to do with it (−0.06). Players who blunder with captures do it a
   little less often (−0.18), perhaps because many missed gifts are captures that were not made.
+
+## Into the app
+
+Passing the study shows that players differ. Whether the app can tell *one* of them the right thing is another question,
+with [marks of its own](PROTOCOL.md#into-the-app-rules-for-the-theme-that-passed). How much players differ was learned
+from June and July and tested elsewhere, with the model in the app:
+
+| | Result | Mark |
+|---|---|---|
+| The 90% range from one half holds in the other, 496 players of August and September | 89.7% and 90.5% | at least 87% |
+| Typical is typical: 14,652 blunders after a mistake in November 2026, against other times | 0.96 | 0.95 to 1.05 |
+| The same in four rating bands | 0.91 to 0.98 | 0.90 to 1.10 |
+| Scores from the phone against Lichess's scores, same games | 7% apart | at most 10% |
+
+All three pass, two of them without much room. The model expects about 4% too many of these blunders today, so an
+average visitor looks 4% better here than they are. The range reaches about 10% to each side, so this is less than
+half of it.
+
+**What to expect.** The report shows it once somebody's own games count for at least as much as what is known about players in
+general. That takes somewhere between 100 and 200 analysed games. Even then, most people will read "about as often as
+typical". In the test, only one in ten was clearly on one side.
+
+## What this changes
+
+- **The report has a third habit**, after the two of the first study.
+- **The app says nothing about tilt, tiredness or haste.** In these games they could not be told apart from luck for
+  one person.
+
+## Limits
+
+- **Which games get analysed is a choice.** People may ask for analysis of the games where something odd happened.
+- These are very active players from 2017. Only "typical is typical" was checked on games of 2026.
+- **Sessions are guesses.** A break of an hour ends one, and games on other sites or without rating are not seen.
+- The simulated warning above stays: situations overlap, and a theme can borrow from another one that was not tested.
+- 13 themes were tested. The intervals are corrected for that.
+
+## Run it again
+
+The commands are at the top of [`when.py`](../../blundersense/when.py) and [`gifts.py`](../../blundersense/gifts.py). It
+needs four whole months of 2017, about 15 GB, and 16 GB of memory. The numbers are in [`results.json`](results.json),
+[`simulated.json`](simulated.json), [`fresh.json`](fresh.json), [`habits.json`](habits.json) and [`app.json`](app.json).
