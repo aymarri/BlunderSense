@@ -11,16 +11,14 @@ import argparse
 import json
 from pathlib import Path
 
-import lightgbm as lgb
 import numpy as np
 import polars as pl
 from sklearn.linear_model import LogisticRegression
 
-from blundersense import columns
 from blundersense.baselines import Trees
 from blundersense.data import load
 from blundersense.net import BlunderNet, predict
-from blundersense.train import restore
+from blundersense.train import read_trees, restore
 
 
 def log_odds(p: np.ndarray) -> np.ndarray:
@@ -56,10 +54,8 @@ class Judge:
 
     @classmethod
     def load(cls, folder: Path) -> Judge:
-        trees = Trees(columns.everything())
-        trees.model = lgb.Booster(model_file=folder / "trees.txt")
         weights = json.loads((folder / "blend.json").read_text())
-        return cls(trees, restore(folder / "net.pt"), weights)
+        return cls(read_trees(folder / "trees.txt"), restore(folder / "net.pt"), weights)
 
 
 def main() -> None:

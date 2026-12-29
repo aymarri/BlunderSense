@@ -28,13 +28,26 @@ from blundersense.net import BlunderNet, Seen, predict, seen_in, thin
 
 # Of the decisions without a blunder, the trees see one in four.
 TREES_KEEP = 0.25
+# From this many decisions on, a step of 200 in rating has enough of a month. Players from 1200 to
+# 2000 would otherwise be most of what there is to learn from.
+PLENTY = 250_000
 NEEDED = {"game_id", "board", "attacks", "last_from", "last_to", "blunder", *columns.everything()}
+
+
+def level_out(rows: pl.DataFrame, plenty: int = PLENTY, seed: int = 0) -> pl.DataFrame:
+    """Leaves out some decisions at the most common ratings. That bends nothing, because the rating
+    is an input."""
+    rows = rows.filter(pl.col("mover_rating").is_between(600, 2599))
+    size = pl.len().over(pl.col("mover_rating") // 200)
+    luck = pl.Series("luck", np.random.default_rng(seed).random(len(rows)))
+    return rows.with_columns(luck).filter(pl.col("luck") * size < plenty).drop("luck")
 
 
 def month(path: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Decisions to learn from, and the same few games held out every time."""
     rows = load(path)
-    return split_by_game(rows.select(c for c in rows.columns if c in NEEDED), 0.04)
+    train, held = split_by_game(rows.select(c for c in rows.columns if c in NEEDED), 0.04)
+    return level_out(train), level_out(held, PLENTY // 25)
 
 
 def fit_trees(
@@ -148,6 +161,13 @@ def restore(path: Path) -> BlunderNet:
     return model.eval()
 
 
+def read_trees(path: Path) -> Trees:
+    model = lgb.Booster(model_file=path)
+    trees = Trees(model.feature_name())
+    trees.model = model
+    return trees
+
+
 def for_trees(paths: Sequence[Path]) -> tuple[pl.DataFrame, pl.DataFrame]:
     train, held = [], []
     for path in paths:
@@ -178,6 +198,7 @@ def main() -> None:
     parser.add_argument("step", choices=["trees", "net"])
     parser.add_argument("--rows", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--old", action="store_true", help="trees: only the inputs of before")
     parser.add_argument("--leaves", type=int, default=63)
     parser.add_argument("--rate", type=float, default=0.06)
     parser.add_argument("--rounds", type=int, default=2000)
@@ -193,15 +214,13 @@ def main() -> None:
         train, valid = for_trees(args.rows)
         print(f"{len(train):,} decisions to learn from, {len(valid):,} held out", flush=True)
         offset = -float(np.log(TREES_KEEP))
-        trees = fit_trees(
-            train, valid, columns.everything(), offset, args.leaves, args.rate, args.rounds
-        )
+        names = columns.features() if args.old else columns.everything()
+        trees = fit_trees(train, valid, names, offset, args.leaves, args.rate, args.rounds)
         trees.model.save_model(args.out / f"{args.name or 'trees'}.txt")
         result = metrics.score(valid["blunder"].to_numpy(), trees.predict(valid))
         print(f"log loss {result.log_loss:.5f}  auc {result.auc:.4f}")
         return
-    trees = Trees(columns.everything())
-    trees.model = lgb.Booster(model_file=args.out / "trees.txt")
+    trees = read_trees(args.out / "trees.txt")
     seen, offset, label = for_net(args.rows, trees)
     valid = pl.concat([month(path)[1] for path in args.rows])
     print(f"{len(label):,} decisions to learn from, {len(valid):,} held out", flush=True)
