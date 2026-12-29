@@ -43,7 +43,7 @@ PROGRAM = Path(
     os.environ.get("BLUNDERSENSE_EXPLAIN", "extractor/target/release/blundersense-explain")
 )
 # Roughly what a phone manages in under a second per move.
-QUICK = 14
+QUICK = 16
 DEEP = 20
 # Endings with only pawns are cheap to search, and need it.
 PAWNS_DEEP = 26
@@ -146,6 +146,17 @@ def quick_lines(engine, item: dict) -> dict:
         out["before"] = win_chance(best["score"], us)
         out["after"] = win_chance(reply["score"], us)
     return out
+
+
+def second_look(engine, entry: tuple[dict, dict]) -> dict:
+    """The lines from the positions that the explainer wants to be sure about."""
+    question, wanted = entry
+    proof = dict(question.get("proof") or {})
+    for side, fen in wanted.items():
+        if fen:
+            found = search(engine, chess.Board(fen), QUICK)
+            proof[side] = [m.uci() for m in found.get("pv", [])]
+    return {**question, "proof": proof}
 
 
 def answers(questions: list[dict]) -> list[dict]:
@@ -261,7 +272,7 @@ def facts(board: chess.Board, played: chess.Move, claim: dict, side: str) -> lis
         except ValueError:
             check("the threat is not legal", False)
 
-    ends_before = only_pawns(board)
+    ends_before, taken = only_pawns(board), start.piece_type_at(first.to_square)
     seen, checks = [start.board_fen() + str(start.turn)], []
     promoted = None
     for i, san in enumerate(claim["line"]):
@@ -276,7 +287,7 @@ def facts(board: chess.Board, played: chess.Move, claim: dict, side: str) -> lis
         count = int(in_moves.group(1)) if in_moves else 1
         check("wrong count", len(claim["line"]) == 2 * count - 1)
     if kind == "pawn":
-        check("no pawn taken", board.piece_type_at(first.to_square) == chess.PAWN)
+        check("no pawn taken", taken == chess.PAWN)
     if kind in ("later", "threat") and (found := HAUL.search(text)):
         real = Counter()
         for piece in range(chess.PAWN, chess.KING):
@@ -426,8 +437,10 @@ def measure(args: argparse.Namespace) -> None:
         items = sample(args.games, args.count, args.seed, args.skip)
         print(f"{len(items)} random blunders", flush=True)
         asked = share_out(items, args.quick_engine or args.engine, args.workers, quick_lines)
-        if args.asked:
-            args.asked.write_text(json.dumps(asked))
+    looks = [(q, a["look"]) for q, a in zip(asked, answers(asked), strict=True)]
+    asked = share_out(looks, args.quick_engine or args.engine, args.workers, second_look)
+    if args.asked:
+        args.asked.write_text(json.dumps(asked))
     told = answers(asked)
     claims = [
         (question, side, answer[side])

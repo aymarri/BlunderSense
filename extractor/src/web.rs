@@ -4,9 +4,10 @@
 //! moves and explanations all happen here, in the same code the studies used.
 
 use serde::{Deserialize, Serialize};
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
+use shakmaty::{CastlingMode, Chess, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
+use crate::fen_of;
 use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
 use crate::split::{annotated_games, timed_games};
@@ -120,10 +121,6 @@ struct Legal {
     check: bool,
     /// Checkmate, stalemate or not enough pieces left.
     over: bool,
-}
-
-fn fen_of(pos: &Chess) -> String {
-    Fen::from_position(pos, EnPassantMode::Legal).to_string()
 }
 
 const TEN_MOVES: u16 = 20;
