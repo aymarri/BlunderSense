@@ -82,7 +82,11 @@ const FINDINGS: Finding[] = [
   {
     state: "open",
     title: "Does practising help?",
-    text: "Nobody has tested that here yet, so nothing in this app promises it.",
+    text:
+      "Nobody has shown that yet, so nothing in this app promises it. You can find out for yourself: the " +
+      "app draws one of its two drills, and 200 games later it compares that habit with the other one. " +
+      "On made-up players it was wrong at most one time in twenty.",
+    source: "training-test",
   },
 ];
 

@@ -31,7 +31,8 @@ const KINDS: Kind[] = [
     spread: 0.21,
   },
 ];
-const CLUSTER = 1.04;
+export const CLUSTER = 1.04;
+export const SPREADS = KINDS.map(({ spread }) => spread);
 
 export interface Habit extends Kind {
   times: number;
