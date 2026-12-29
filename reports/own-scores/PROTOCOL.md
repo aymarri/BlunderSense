@@ -158,3 +158,34 @@ points ahead" is the middle score, in pawns, of quiet positions with two points 
 | 6 September 2026 | 7.0 to 7.4 | 5.1 to 5.5 | |
 
 The model learned in the last period, so its factor is 1. It is tested like the others.
+
+## The second test failed too, narrowly
+
+29 December 2026. The numbers are in [`test-2.json`](test-2.json). Marks 2 to 5 passed: levels close enough for
+95.3% of 400 players, the range holds for 87.5%, single blunders 98.9% and 98.4%. **Mark 1 failed:** 1.037 for all games
+instead of at most 1.03, and 1.085 for bullet instead of at most 1.07.
+
+What was found afterwards, on games that had been used already:
+
+- **Bullet is different.** The small engine finds about 4% fewer blunders over expected than Lichess in blitz and
+  rapid, but as many in bullet. That was there in the learning games as well (1.040 for bullet after the correction). The
+  correction had no part for it.
+- **The learning games were few.** With 2,000 games the correction itself is only known to about 1%.
+- **One day is not a month.** All test games were from 1 November. Lichess's scores are not quite even: compared with the
+  app's engine, their size moves by up to 4% between the weeks of November.
+
+## The third test, the last one
+
+Written before any of its games were downloaded.
+
+- **The correction** gets a part for bullet: `a + b * z + c * (rating - 1500) / 400 + d * bullet`. It is learned
+  as before, on the learning games and the games of the second test together, 5,200 in all. The setting and the scale stay as
+  they are.
+- **Fresh games:** 900 MB from the middle of the November file. 600 players instead of 400, so that luck
+  counts for less, picked by the same program. None of the games used so far is among them.
+- **The marks stay the same.** If one of the first three fails again, there is no fourth test. The app then does not work
+  out a level from its own scores, as it says above, and the report tells people so.
+- **The games that nobody had analysed** get the part for bullet too. It is learned again on their first half and tested again on
+  their second half, with the same marks. That half was looked at once before, so
+  [the first result](unasked.json) is kept next to the new one.
+
