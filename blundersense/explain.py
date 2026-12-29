@@ -38,6 +38,7 @@ import zstandard
 from blundersense.data import BLUNDER
 from blundersense.picks import win_chance
 from blundersense.practice import exchange
+from blundersense.scale import factor_on
 
 PROGRAM = Path(
     os.environ.get("BLUNDERSENSE_EXPLAIN", "extractor/target/release/blundersense-explain")
@@ -75,12 +76,22 @@ def games_in(archive: Path, skip: int = 0) -> Iterator[str]:
                 continue  # an archive that is still being downloaded stops early
 
 
+def resized(score: chess.engine.PovScore | None, factor: float) -> chess.engine.PovScore | None:
+    """The same score on the scale that Lichess uses today."""
+    if score is None or score.is_mate():
+        return score
+    return chess.engine.PovScore(
+        chess.engine.Cp(round(score.relative.score() * factor)), score.turn
+    )
+
+
 def blunders_in(text: str) -> list[dict]:
     """Every blunder of a game, by the same rule as the rest of the project."""
     game = chess.pgn.read_game(io.StringIO(text))
+    factor = factor_on(int(game.headers["UTCDate"].replace(".", "")))
     found, before = [], None
     for ply, node in enumerate(game.mainline()):
-        score, side = node.eval(), not node.turn()
+        score, side = resized(node.eval(), factor), not node.turn()
         if score is None and not node.board().is_checkmate():
             break
         if before is not None and score is not None and ply >= 10:
