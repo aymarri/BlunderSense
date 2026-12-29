@@ -62,3 +62,23 @@ The test runs once. The result is published in any case.
 Everything that rests on the model is done again before it goes in: the range of the level, the two habits, the
 chances of the practice positions, the corrections for the app's own scores and for chess.com, and the test that Python
 and the browser give the same chances.
+
+## Added on 29 December 2026: the model's own error in the range of the level
+
+Added before any candidate was trained. While testing the app with a made-up player, mixed from 1,000 games of random
+people rated 1400 to 1650, the report said "about 6% more often than typical, between 2% and 10%". A mix of
+random people is typical by definition. On all games of that part of November, the present model expects 3% too few
+blunders, and 6% too few for these ratings. That is far within one blunder in 100 decisions, but with 1,000 games
+the range is so narrow that the model's error is blamed on the player.
+
+So the range gets a third part, next to the spread between players and the luck of the games: how far the model itself is
+off, in log odds. This is done for the model that is used in the end, new or old.
+
+- **Learning.** On the second half of the October sample, or for the present model on the first half of the November test
+  games by a stable draw: the decisions are split by rating (steps of 200) and speed. The part is the spread of the real
+  against the expected number between these groups, after taking out what luck explains, and it also counts the
+  shared shift.
+- **Test.** On the November test games, or on the other half of them for the present model: made-up players, each
+  mixed from random games of one rating step of 200, with 300 and with 1,000 games. The true level of such a player is
+  "typical". **The 90% range has to hold for at least 87% of them.** The old range is shown next to it.
+- If it fails, the app says so and rounds the level to "about typical" unless it is off by more than 10%.
