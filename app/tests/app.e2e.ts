@@ -45,6 +45,12 @@ const answer = (page: Page, body: string, status = 200) =>
     route.fulfill({ status, headers, contentType: "application/x-chess-pgn", body }),
   );
 
+/** Waits for the engine, because leaving a page while it loads counts as an error in WebKit. */
+async function explained(page: Page) {
+  const looking = page.getByText("Stockfish is looking for the reason.").filter({ visible: true });
+  await expect(looking).toHaveCount(0);
+}
+
 async function ask(page: Page, name: string) {
   await page.goto("/");
   await page.getByLabel("Your Lichess name").fill(name);
@@ -253,6 +259,7 @@ test("a link with a name starts right away, and the name is remembered", async (
   await answer(page, games(20));
   await page.goto("/#player=Tester");
   await expect(page.locator("#report h1")).toBeVisible();
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("Tester");
 });
@@ -340,6 +347,7 @@ test("games without an analysis are scored on this device, once", async ({ page 
   await page.getByRole("button", { name: "Delete everything" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
   await expect(page.locator("#findings")).toContainText("Nothing is kept here any more.");
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("");
   await ask(page, "Tester");
@@ -404,11 +412,13 @@ test("the next visit only asks for new games, and shows the old ones without Lic
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   expect(asked[0].searchParams.has("since")).toBe(false);
+  await explained(page);
   await page.reload();
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   const week = Date.now() - 7 * 24 * 60 * 60 * 1000;
   expect(Math.abs(Number(asked[1].searchParams.get("since")) - week)).toBeLessThan(60_000);
   up = false;
+  await explained(page);
   await page.reload();
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   await expect(page.locator("#report .problem")).toContainText("These are the games from last time.");
@@ -553,8 +563,7 @@ test("games from chess.com are scored on this device", async ({ page }) => {
     "href",
     /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
   );
-  // Leaving while the engine loads counts as an error in WebKit.
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   // The site is remembered together with the name.
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
@@ -569,7 +578,7 @@ test("blitz games from chess.com are shown without a comparison", async ({ page 
   await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
   await expect(report.getByText("in 100 players at your level")).toBeHidden();
   await expect(report.locator(".crowd")).toBeHidden();
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   expect(await fits(page)).toBe(true);
   await accessible(page);
   await page.getByRole("link", { name: "Games", exact: true }).click();
@@ -580,7 +589,7 @@ test("blitz games from chess.com are shown without a comparison", async ({ page 
   await page.locator("#games .games a").first().click();
   await expect(page.locator("#game .summary")).toBeVisible();
   await expect(page.locator("#game")).not.toContainText(/typical|at your level/i);
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   await accessible(page);
 });
 
