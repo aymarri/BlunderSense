@@ -302,7 +302,10 @@ mod tests {
     #[test]
     fn knows_openings_and_endgames() {
         let at = |fen: &str| -> Chess {
-            fen.parse::<Fen>().unwrap().into_position(CastlingMode::Standard).unwrap()
+            fen.parse::<Fen>()
+                .unwrap()
+                .into_position(CastlingMode::Standard)
+                .unwrap()
         };
         let start = at("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         assert_eq!((phase(12, &start), phase(30, &start)), (0, 1));

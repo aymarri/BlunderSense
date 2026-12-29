@@ -11,7 +11,7 @@ use clap::Parser;
 use rayon::prelude::*;
 
 use blundersense_extractor::{
-    game::{Options, heading, player_id, players_of},
+    game::{Options, Row, heading, player_id, players_of},
     judge::Judge,
     parse_game,
     sink::Sink,
@@ -58,6 +58,37 @@ struct Args {
     /// Add a column `typical` with what this model file says, for example app/public/model.bin.
     #[arg(long)]
     model: Option<PathBuf>,
+    /// With --model: also columns `here` and `above`, the chance for a player at the nearest of the
+    /// ratings 800, 1000 and so on, and for one 200 points higher. Only for decisions that could be
+    /// exercises: at least 30 seconds left, and at least 1 in 10 go wrong. Elsewhere they are 0.
+    #[arg(long, requires = "model")]
+    levels: bool,
+}
+
+/// How far the levels of practice positions are apart.
+const STEP: u16 = 200;
+const LOWEST: u16 = 800;
+const HIGHEST: u16 = 2400;
+/// With less time the answer is just "be faster".
+const TIME_TO_THINK: u16 = 30;
+const HARD: f64 = 0.1;
+
+/// The chances at the nearest level and one step above it. The opponent moves too, because Lichess
+/// pairs people with their equals.
+fn at_levels(judge: &Judge, row: &Row, typical: f64) -> [f64; 2] {
+    let level = (row.mover_rating + STEP / 2) / STEP * STEP;
+    let fits = (LOWEST..=HIGHEST).contains(&level) && row.clock_s >= TIME_TO_THINK;
+    if !fits || typical < HARD {
+        return [0.0; 2];
+    }
+    [level, level + STEP].map(|rating| {
+        let moved = i32::from(row.opp_rating) + i32::from(rating) - i32::from(row.mover_rating);
+        judge.chance(&Row {
+            mover_rating: rating,
+            opp_rating: moved.clamp(400, 4000) as u16,
+            ..row.clone()
+        })
+    })
 }
 
 /// Which games to keep when only some players matter.
@@ -222,8 +253,15 @@ fn main() -> Result<()> {
                 .collect();
             match &judge {
                 Some(judge) => {
-                    let typical = rows.par_iter().map(|row| judge.chance(row)).collect();
-                    sink.write_judged(&rows, typical)?;
+                    let typical: Vec<_> = rows.par_iter().map(|row| judge.chance(row)).collect();
+                    let mut more = vec![("typical", typical.clone())];
+                    if args.levels {
+                        let (here, above) = (rows.par_iter().zip(&typical))
+                            .map(|(row, &typical)| at_levels(judge, row, typical).into())
+                            .unzip();
+                        more.extend([("here", here), ("above", above)]);
+                    }
+                    sink.write_with(&rows, more)?;
                 }
                 None => sink.write(&rows)?,
             }

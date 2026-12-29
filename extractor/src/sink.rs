@@ -38,13 +38,15 @@ impl Sink {
         self.put(to_batch(rows)?)
     }
 
-    /// The same, with the chance of a typical player for every row.
-    pub fn write_judged(&mut self, rows: &[Row], typical: Vec<f64>) -> Result<()> {
+    /// The same, with more columns, for example the chance of a typical player for every row.
+    pub fn write_with(&mut self, rows: &[Row], more: Vec<(&str, Vec<f64>)>) -> Result<()> {
         let batch = to_batch(rows)?;
         let mut columns: Vec<_> = batch.schema().fields().iter().cloned().collect();
-        columns.push(Arc::new(Field::new("typical", DataType::Float64, false)));
         let mut values = batch.columns().to_vec();
-        values.push(Arc::new(Float64Array::from(typical)));
+        for (name, numbers) in more {
+            columns.push(Arc::new(Field::new(name, DataType::Float64, false)));
+            values.push(Arc::new(Float64Array::from(numbers)));
+        }
         let schema = Arc::new(Schema::new(columns));
         self.put(RecordBatch::try_new(schema, values)?)
     }
