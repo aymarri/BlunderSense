@@ -3,7 +3,7 @@ import { Board, START } from "./board.ts";
 import { Chances } from "./chances.ts";
 import { clock, count, day, make } from "./dom.ts";
 import type { Entry } from "./library.ts";
-import { commonly, fell, rare } from "./level.ts";
+import { commonly, fell, kindOf } from "./level.ts";
 import type { Site } from "./sites.ts";
 import { Told, type Tools } from "./told.ts";
 import type { Step } from "./types.ts";
@@ -51,7 +51,7 @@ export function gamePage(
   const jumps = blunders.map((b) =>
     make(
       "button",
-      { type: "button", class: rare(b) ? "yours" : "shared", onclick: () => go(b.ply + 1) },
+      { type: "button", class: kindOf(b), onclick: () => go(b.ply + 1) },
       numbered(b.ply, b.san),
     ),
   );
@@ -69,7 +69,7 @@ export function gamePage(
     facts.hidden = !blunder;
     if (blunder) {
       told.show(blunder);
-      facts.textContent = `${fell(blunder)} ${commonly(blunder.chance)}`;
+      facts.textContent = `${fell(blunder)} ${commonly(blunder)}`;
       return;
     }
     told.hide();
@@ -90,7 +90,8 @@ export function gamePage(
         "p",
         { class: "summary" },
         `${date ? `${day(date)}, ` : ""}${entry.speed}, ${entry.rating} against ${entry.against}` +
-          `${entry.opening && `, ${entry.opening}`}. Typical here: ${expected.toFixed(1)} blunders.`,
+          `${entry.opening && `, ${entry.opening}`}.` +
+          (expected === null ? "" : ` Typical here: ${expected.toFixed(1)} blunders.`),
       ),
       site &&
         make(

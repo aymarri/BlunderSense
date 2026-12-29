@@ -1,6 +1,6 @@
 /** The openings and stages of the game in which the blunders happened. Counts, and nothing more. */
 import { make } from "./dom.ts";
-import type { Entry } from "./library.ts";
+import type { Fair } from "./library.ts";
 import type { Decision } from "./types.ts";
 
 /** Fewer games in one opening say nothing at all. */
@@ -27,7 +27,7 @@ export function phases(decisions: Decision[]): Row[] {
 }
 
 /** The most played openings, one for each colour, because they are different games. */
-export function openings(entries: Entry[]): Row[] {
+export function openings(entries: Fair[]): Row[] {
   const found = new Map<string, Required<Row>>();
   for (const { opening, white, blunders, expected } of entries) {
     if (!opening) continue;
@@ -68,7 +68,7 @@ function table(title: string, rows: Row[]): HTMLElement {
   );
 }
 
-export function patterns(entries: Entry[]): HTMLElement[] {
+export function patterns(entries: Fair[]): HTMLElement[] {
   const often = openings(entries);
   return [
     table(

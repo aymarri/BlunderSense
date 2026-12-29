@@ -43,6 +43,12 @@ const answer = (page: Page, body: string, status = 200) =>
     route.fulfill({ status, headers, contentType: "application/x-chess-pgn", body }),
   );
 
+/** Waits for the engine, because leaving a page while it loads counts as an error in WebKit. */
+async function explained(page: Page) {
+  const looking = page.getByText("Stockfish is looking for the reason.").filter({ visible: true });
+  await expect(looking).toHaveCount(0);
+}
+
 async function ask(page: Page, name: string) {
   await page.goto("/");
   await page.getByLabel("Your Lichess name").fill(name);
@@ -261,6 +267,7 @@ test("a link with a name starts right away, and the name is remembered", async (
   await answer(page, games(20));
   await page.goto("/#player=Tester");
   await expect(page.locator("#report h1")).toBeVisible();
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("Tester");
 });
@@ -348,6 +355,7 @@ test("games without an analysis are scored on this device, once", async ({ page 
   await page.getByRole("button", { name: "Delete everything" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
   await expect(page.locator("#findings")).toContainText("Nothing is kept here any more.");
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("");
   await ask(page, "Tester");
@@ -412,11 +420,13 @@ test("the next visit only asks for new games, and shows the old ones without Lic
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   expect(asked[0].searchParams.has("since")).toBe(false);
+  await explained(page);
   await page.reload();
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   const week = Date.now() - 7 * 24 * 60 * 60 * 1000;
   expect(Math.abs(Number(asked[1].searchParams.get("since")) - week)).toBeLessThan(60_000);
   up = false;
+  await explained(page);
   await page.reload();
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
   await expect(page.locator("#report .problem")).toContainText("These are the games from last time.");
@@ -516,8 +526,9 @@ test("the analysed games still count when Lichess refuses the second question", 
 });
 
 /** The example games, the way chess.com would hand them out. */
-const month = (count: number) =>
+const month = (count: number, seconds: number) =>
   games(count)
+    .replace(/^\[TimeControl .*$/gm, `[TimeControl "${seconds}+0"]`)
     .trim()
     .split(/\n\n(?=\[Event )/)
     .map((text, i) => ({
@@ -525,24 +536,30 @@ const month = (count: number) =>
       rules: "chess",
       rated: true,
       time_class: "blitz",
-      time_control: text.match(/^\[TimeControl "(.*)"\]/m)![1].replace("+0", ""),
+      time_control: String(seconds),
       pgn: text.replace(/\[%eval [^\]]*\] ?/g, "").replace(/^\[Site .*$/m, '[Site "Chess.com"]'),
     }));
 
-test("games from chess.com are scored on this device", async ({ page }) => {
+/** Answers instead of chess.com, asks for the games of Tester, and notes what the app asked. */
+async function onChessCom(page: Page, games: object[]): Promise<string[]> {
   const asked: string[] = [];
   await page.route(/^https:\/\/lichess\.org\//, (route) => route.abort());
   await page.route("https://api.chess.com/pub/player/**", (route) => {
     const url = route.request().url();
     asked.push(url.split("/pub/player/")[1]);
     const months = ["11", "12"].map((m) => `https://api.chess.com/pub/player/tester/games/2026/${m}`);
-    const json = url.endsWith("/archives") ? { archives: months } : { games: month(4) };
+    const json = url.endsWith("/archives") ? { archives: months } : { games };
     return route.fulfill({ status: 200, headers, json });
   });
   await page.goto("/");
   await page.getByText("chess.com", { exact: true }).click();
   await page.getByLabel("Your chess.com name").fill("Tester");
   await page.getByRole("button", { name: "Read my games" }).click();
+  return asked;
+}
+
+test("games from chess.com are scored on this device", async ({ page }) => {
+  const asked = await onChessCom(page, month(4, 600));
   await expect(page.locator("#scoring")).toContainText("chess.com does not hand out engine scores");
   await expect(page).toHaveURL(/#chesscom=Tester$/);
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
@@ -554,13 +571,39 @@ test("games from chess.com are scored on this device", async ({ page }) => {
     "href",
     /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
   );
-  // Leaving while the engine loads counts as an error in WebKit.
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   // The site is remembered together with the name.
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
   expect(await fits(page)).toBe(true);
   await accessible(page);
+});
+
+test("blitz games from chess.com are shown without a comparison", async ({ page }) => {
+  await onChessCom(page, month(3, 300));
+  const report = page.locator("#report");
+  await expect(report.locator("h1")).toHaveText(/^\d+ blunders? in \d games\.$/, { timeout: 50_000 });
+  await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
+  await expect(report.getByText("in 100 players at your level")).toBeHidden();
+  await expect(report.locator(".crowd")).toBeHidden();
+  await explained(page);
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  await page.getByRole("link", { name: "Games", exact: true }).click();
+  await expect(page.locator("#games .summary")).toHaveText(/^\d games with \d+ blunders?\.$/);
+  await expect(page.locator("#games .key")).toHaveText("Not compared.");
+  await expect(page.locator("#games")).not.toContainText("typical");
+  await accessible(page);
+  await page.locator("#games .games a").first().click();
+  await expect(page.locator("#game .summary")).toBeVisible();
+  await expect(page.locator("#game")).not.toContainText(/typical|at your level/i);
+  await explained(page);
+  await accessible(page);
+  // They can still be played again, only without a word about others.
+  await page.goto("/#practice=own");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(page.locator("#practice")).not.toContainText("in 100");
+  await expect(page.locator("#practice .crowd")).toHaveCount(0);
 });
 
 test("a player without any games can still practise", async ({ page }) => {
