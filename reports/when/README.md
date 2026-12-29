@@ -94,7 +94,8 @@ Made after the result was known, so they can weaken the claim but not change the
 - **Is it rating, or playing much stronger or weaker opponents?** No. With rating, the gap to the opponents and speed taken
   out, the halves agree by 0.41 as before.
 - **Is it something about the games?** That would show in the opponents too. It doesn't: where a player misses more, the
-  opponents miss slightly less (−0.11, and −0.14 on the fresh months). We don't know why.
+  opponents miss slightly less (−0.11, and −0.14 on the fresh months). The first study saw the same for blunders in general
+  (−0.10). We don't know why.
 - **Is it one speed?** No. It is there in bullet (0.34), blitz (0.28) and rapid (0.30).
 - **Is it one of the two older habits?** No. Bad squares have nothing to do with it (−0.06). Players who blunder with captures do it a
   little less often (−0.18), perhaps because many missed gifts are captures that were not made.
