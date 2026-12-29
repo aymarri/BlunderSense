@@ -14,6 +14,11 @@ browser, so there is no server.
 | `src/engine.ts`, `src/explain.ts` | Stockfish, and what it proves about a blunder |
 | `src/main.ts` | Which page is on show, and reading games |
 | `src/home.ts`, `src/report.ts`, `src/practice.ts`, `src/findings.ts` | The pages |
+| `src/reading.ts`, `src/library.ts`, `src/store.ts` | Judges games as they arrive, and keeps them on the device |
+| `src/gamespage.ts`, `src/gamepage.ts`, `src/chances.ts` | The list of games, and one game with its winning chances |
+| `src/progress.ts`, `src/trend.ts` | Is the level changing? Checked in [reports/progress](../reports/progress/README.md) |
+| `src/patterns.ts` | Openings and stages of the game, as plain facts |
+| `src/keeping.ts` | Save a copy, open a copy, delete everything |
 | `src/board.ts` | The board: drag, tap or keyboard, smooth moves, four colours |
 | `src/pile.ts`, `src/crowd.ts` | Blunders piled up as dots, and the hundred pawns |
 | `src/check.ts` | The page at `#check`, which tries every part on the visitor's device |
@@ -84,6 +89,13 @@ out what a real device makes of it.
   shows a countdown. After three waits it gives up.
 - **The connection breaks:** it asks for the games that are still missing, up to three times. After
   that the report is made from the games that arrived, and says so.
+
+## What is kept
+
+Everything stays in IndexedDB on the device: the games, what was found in them, and when each player was
+last read. Results carry a stamp of the model and the chess code. When either changes, the games are
+judged again without a new download. If a browser refuses to store anything, the app works as before and
+just forgets.
 
 ## Publish it
 
