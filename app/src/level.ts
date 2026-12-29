@@ -110,3 +110,15 @@ export function usualRating(decisions: Decision[]): number | null {
   const ratings = [...byGame.values()].sort((a, b) => a - b);
   return ratings.length ? ratings[ratings.length >> 1] : null;
 }
+
+/** "About 3 in 100 players at your level go wrong here.", never "0 in 100". */
+export function commonly(chance: number): string {
+  const said = inHundred(chance);
+  const start = /^\d/.test(said) ? `About ${said}` : said[0].toUpperCase() + said.slice(1);
+  return `${start} players at your level go wrong here.`;
+}
+
+export function fell({ before, lost }: Pick<Decision, "before" | "lost">): string {
+  const [from, to] = [before, Math.max(0, before - lost)].map((c) => Math.round(100 * c));
+  return `Your winning chances fell from ${from}% to ${to}%.`;
+}

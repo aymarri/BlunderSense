@@ -17,17 +17,26 @@ export interface Decision {
   /** Chance that a typical player of this rating blunders here. */
   chance: number;
   blunder: boolean;
+  /** 0 for the first ten moves, 2 for endgames, 1 for everything between. */
+  phase: 0 | 1 | 2;
   /** The scores come from the engine on this device, not from Lichess. */
   own?: boolean;
+}
+
+/** Only blunders are looked at again, so only they come with their position. */
+export interface Blunder extends Decision {
+  blunder: true;
   /**
-   * Only for blunders, the two themes that passed stage 5: a bad square, and a wrong capture. How
-   * likely each was in this position, and whether it happened.
+   * The two themes that passed stage 5: a bad square, and a wrong capture. How likely each was in
+   * this position, and whether it happened.
    */
   habits?: [number, boolean][];
   fen: string;
   played: string;
   san: string;
 }
+
+export const isBlunder = (d: Decision): d is Blunder => d.blunder;
 
 export interface Judged {
   games: number;
@@ -40,6 +49,17 @@ export interface Legal {
   fen: string;
   check: boolean;
   over: boolean;
+}
+
+/** One half move of a game that is looked through. */
+export interface Step {
+  uci: string;
+  san: string;
+  /** The position after it. */
+  fen: string;
+  /** White's winning chances after it, and seconds left. */
+  win: number | null;
+  clock: number | null;
 }
 
 export interface Claim {

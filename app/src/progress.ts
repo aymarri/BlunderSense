@@ -26,9 +26,17 @@ export interface Change {
   ratio: number;
   low: number;
   high: number;
-  /** The level at the start, in the middle and at the end, compared with typical. */
-  line: [number, number, number];
+  /** The level against a typical player at five places from start to end, each with its 90% range. */
+  line: Level[];
 }
+
+export interface Level {
+  ratio: number;
+  low: number;
+  high: number;
+}
+
+const PLACES = [-1, -0.5, 0, 0.5, 1];
 
 const odds = (p: number) => Math.log(p / (1 - p));
 const chance = (z: number) => 1 / (1 + Math.exp(-z));
@@ -77,7 +85,11 @@ export function change(sittings: Sitting[]): Change {
   const all = games.flatMap(({ base }) => base);
   const typical = all.reduce((sum, z) => sum + chance(z), 0) || 1;
   const against = (shift: number) => all.reduce((sum, z) => sum + chance(z + shift), 0) / typical;
-  const line: [number, number, number] = [against(a - b), against(a), against(a + b)];
+  const line = PLACES.map((at) => {
+    const spread = NINETY * Math.sqrt((r - 2 * q * at + p * at * at) / (p * r - q * q));
+    const shift = a + b * at;
+    return { ratio: against(shift), low: against(shift - spread), high: against(shift + spread) };
+  });
   /** The end compared with the start, both around the same middle. */
   const step = (half: number) => against(a + half) / against(a - half);
   return { ratio: step(b), low: step(b - wide), high: step(b + wide), line };

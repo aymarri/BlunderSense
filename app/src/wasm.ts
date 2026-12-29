@@ -1,5 +1,5 @@
 import type { Bare } from "./score.ts";
-import type { Explained, Judged, Legal } from "./types.ts";
+import type { Explained, Judged, Legal, Step } from "./types.ts";
 
 interface Door {
   memory: WebAssembly.Memory;
@@ -61,6 +61,11 @@ export class Rust {
   /** Games without engine scores, as moves for the engine. */
   bare(pgn: string): Bare[] {
     return this.#ask({ do: "bare", pgn });
+  }
+
+  /** Every move of one game. */
+  replay(pgn: string): Step[] {
+    return this.#ask<Step[] | null>({ do: "replay", pgn }) ?? [];
   }
 
   moves(fen: string): Legal[] {

@@ -69,16 +69,10 @@ const FINDINGS: Finding[] = [
 
 const STATES = { holds: "Holds up", fails: "Does not hold up", open: "Not known" };
 
-/** `forget` deletes everything that is kept on this device. */
-export function findings(forget: () => Promise<void>): HTMLElement[] {
+/** `kept` is about what is stored on this device. */
+export function findings(kept: HTMLElement): HTMLElement[] {
   const outside = (href: string, text: string) =>
     make("a", { href, target: "_blank", rel: "noopener" }, text);
-  const gone = make("p", { role: "status" });
-  const clear = () =>
-    forget().then(
-      () => (gone.textContent = "Done. Nothing is kept here any more."),
-      () => (gone.textContent = "This browser did not allow it. Its own settings can delete it."),
-    );
   return [
     make("h1", { tabindex: "-1" }, "What we found, and what we did not"),
     make(
@@ -122,17 +116,10 @@ export function findings(forget: () => Promise<void>): HTMLElement[] {
     make(
       "p",
       {},
-      "Your games go straight from Lichess to this browser and are judged here. There is no server and " +
-        "no account, and nobody else sees your name or your games.",
+      "Your games go straight from the chess site to this browser and are judged here. There is no " +
+        "server and no account, and nobody else sees your name or your games.",
     ),
-    make(
-      "p",
-      {},
-      "Your name, your board colour and the games that were scored here are kept in this browser, so " +
-        "that it does not have to score them twice.",
-    ),
-    make("button", { type: "button", class: "plain", onclick: clear }, "Delete all of that"),
-    gone,
+    kept,
     make(
       "footer",
       {},

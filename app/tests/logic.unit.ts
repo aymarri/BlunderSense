@@ -13,7 +13,7 @@ import { address, batches, gamesOf } from "../src/lichess.ts";
 import { EDGES, pileOf, typical } from "../src/pile.ts";
 import { rangeWords, shortRange } from "../src/report.ts";
 import { CHESS_COM, LICHESS, readWho, valid, whoIn, written } from "../src/sites.ts";
-import type { Decision } from "../src/types.ts";
+import type { Blunder, Decision } from "../src/types.ts";
 
 const game = (id: number) => `[Event "Rated game"]\n[Site "https://lichess.org/g${id}"]\n\n1. e4 *\n\n`;
 
@@ -138,12 +138,13 @@ test("the start of a game is read in universal time", () => {
 });
 
 test("the request asks for rated, analysed games with scores and clocks", () => {
-  const url = new URL(address("Some_One"));
+  const url = new URL(address("Some_One", { analysed: true, most: 300, since: 5000 }));
   assert.equal(url.origin + url.pathname, "https://lichess.org/api/games/user/Some_One");
   for (const name of ["rated", "analysed", "evals", "clocks"]) {
     assert.equal(url.searchParams.get(name), "true", name);
   }
   assert.equal(url.searchParams.get("perfType"), "bullet,blitz,rapid");
+  assert.equal(url.searchParams.get("since"), "5000");
 });
 
 test("only names that a site allows are sent to it", () => {
@@ -270,7 +271,7 @@ test("habits stay quiet until there is enough to go by, and then take a side onl
         [0.1, i < bad],
         [0.2, i < taken],
       ],
-    })) as unknown as Decision[];
+    })) as unknown as Blunder[];
   assert.deepEqual(habits(blunders(NEEDED - 1, 100, 100)), []);
   const [square, capture] = habits(blunders(400, 72, 82));
   assert.match(sideOf(square), /^about \d+% more often than typical$/);

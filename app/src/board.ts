@@ -94,6 +94,8 @@ export function boardColour(chosen?: string): string {
   return colour;
 }
 
+export const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 export interface View {
   fen: string;
   /** Whose side is at the bottom. */

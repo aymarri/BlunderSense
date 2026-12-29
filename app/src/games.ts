@@ -15,6 +15,9 @@ export interface Wish {
   /** Only games that the site has analysed. */
   analysed: boolean;
   most: number;
+  /** Only games that began after or before this, in milliseconds. */
+  since?: number;
+  until?: number;
   signal?: AbortSignal;
   wait?: Wait;
   size?: number;

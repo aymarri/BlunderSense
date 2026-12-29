@@ -5,7 +5,7 @@
  */
 import { draw, make } from "./dom.ts";
 import { RARE } from "./level.ts";
-import type { Decision } from "./types.ts";
+import { type Blunder, type Decision, isBlunder } from "./types.ts";
 
 /** Where one pile ends and the next begins. One edge is `RARE`, so each pile is rare or common. */
 export const EDGES = [0.02, 0.04, 0.07, RARE, 0.15, 0.2, 0.3];
@@ -29,7 +29,7 @@ export class Pile {
   readonly element: HTMLElement;
   #svg = draw("svg", { class: "dots", "aria-hidden": "true" });
   #slider: HTMLInputElement;
-  #sorted: Decision[] = [];
+  #sorted: Blunder[] = [];
   #typical: number[] = [];
   #spots: { x: number; y: number }[] = [];
   #radius = 5;
@@ -37,11 +37,11 @@ export class Pile {
   #ring?: SVGElement;
   #chosen = -1;
   #growing: boolean;
-  #pick: (blunder: Decision, place: number, of: number, byHand: boolean) => void;
+  #pick: (blunder: Blunder, place: number, of: number, byHand: boolean) => void;
 
   /** `growing` keeps the full height from the start, so that nothing below it jumps. */
   constructor(
-    pick: (blunder: Decision, place: number, of: number, byHand: boolean) => void,
+    pick: (blunder: Blunder, place: number, of: number, byHand: boolean) => void,
     growing = false,
   ) {
     this.#pick = pick;
@@ -85,7 +85,7 @@ export class Pile {
   /** Puts in everything found so far, keeping the chosen blunder chosen. */
   fill(decisions: Decision[]): void {
     const chosen = this.#sorted[this.#chosen];
-    this.#sorted = decisions.filter((d) => d.blunder).sort((a, b) => a.chance - b.chance);
+    this.#sorted = decisions.filter(isBlunder).sort((a, b) => a.chance - b.chance);
     this.#typical = typical(decisions);
     this.#chosen = chosen ? this.#sorted.indexOf(chosen) : -1;
     this.#slider.max = String(Math.max(0, this.#sorted.length - 1));

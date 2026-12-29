@@ -11,7 +11,7 @@ use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
 use crate::split::{annotated_games, timed_games};
 use crate::themes::{self, WAYS};
-use crate::{bare_game, parse_game};
+use crate::{bare_game, parse_game, replay_game};
 
 /// A blunder throws away at least this much winning chances. Same as in data.py.
 pub const BLUNDER: f32 = 0.20;
@@ -26,6 +26,10 @@ enum Request {
     },
     /// The games in `pgn` that have no engine scores yet, as moves for an engine.
     Bare {
+        pgn: String,
+    },
+    /// Every move of the game in `pgn`, for looking through it.
+    Replay {
         pgn: String,
     },
     /// Every legal move, with the position it leads to.
@@ -85,14 +89,20 @@ struct Decision {
     /// Chance that a typical player of this rating blunders here.
     chance: f64,
     blunder: bool,
+    /// 0 for the first ten moves, 2 for endgames, 1 for everything between.
+    phase: u8,
     /// The scores come from the app's own engine.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     own: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     habits: Option<Habits>,
-    fen: String,
-    played: String,
-    san: String,
+    /// Only blunders are ever looked at again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fen: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    played: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    san: Option<String>,
 }
 
 #[derive(Default, Serialize)]
@@ -116,6 +126,20 @@ fn fen_of(pos: &Chess) -> String {
     Fen::from_position(pos, EnPassantMode::Legal).to_string()
 }
 
+const TEN_MOVES: u16 = 20;
+/// Lichess draws the same line: this many pieces, not counting kings and pawns.
+const ENDGAME: usize = 6;
+
+fn phase(ply: u16, pos: &Chess) -> u8 {
+    let board = pos.board();
+    let pieces = board.occupied() ^ board.pawns() ^ board.kings();
+    match pieces.count() {
+        0..=ENDGAME => 2,
+        _ if ply < TEN_MOVES => 0,
+        _ => 1,
+    }
+}
+
 fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
     let options = Options::default();
@@ -129,11 +153,10 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
             if row.mover_id != me || !usable || row.win_before < BLUNDER {
                 continue;
             }
+            let blunder = row.after_drop >= BLUNDER;
             found.decisions.push(Decision {
                 chance: chance(judge, &row),
-                habits: (row.after_drop >= BLUNDER)
-                    .then(|| habits(judge, &row))
-                    .flatten(),
+                habits: blunder.then(|| habits(judge, &row)).flatten(),
                 game: row.game_id,
                 date: row.date,
                 ply: row.ply,
@@ -143,11 +166,12 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 clock: row.clock_s,
                 before: row.win_before,
                 lost: row.after_drop,
-                blunder: row.after_drop >= BLUNDER,
+                blunder,
+                phase: phase(row.ply, &row.pos),
                 own: row.own_scores,
-                fen: fen_of(&row.pos),
-                played: row.chosen.to_uci(CastlingMode::Standard).to_string(),
-                san: SanPlus::from_move(row.pos, row.chosen).to_string(),
+                fen: blunder.then(|| fen_of(&row.pos)),
+                played: blunder.then(|| row.chosen.to_uci(CastlingMode::Standard).to_string()),
+                san: blunder.then(|| SanPlus::from_move(row.pos, row.chosen).to_string()),
             });
         }
         found.games += usize::from(found.decisions.len() > before);
@@ -209,6 +233,7 @@ pub fn answer(judge: Option<&Judge>, request: &str) -> String {
             serde_json::to_string(&games(judge, &player, &pgn))
         }
         (Ok(Request::Bare { pgn }), _) => serde_json::to_string(&bare(&pgn)),
+        (Ok(Request::Replay { pgn }), _) => serde_json::to_string(&replay_game(pgn.as_bytes())),
         (Ok(Request::Moves { fen }), _) => serde_json::to_string(&moves(&fen)),
         (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain(&question)),
         _ => Ok("null".into()),
@@ -250,6 +275,39 @@ mod tests {
         assert_eq!(game["moves"][0], "e2e4");
         assert_eq!(game["over"], true, "it ended in checkmate");
         assert!(found.iter().all(|g| g["id"] != "bbbbbbbb"), "casual game");
+    }
+
+    #[test]
+    fn replays_a_game_with_its_winning_chances() {
+        let pgn = include_str!("../tests/data/sample.pgn");
+        let found = ask(serde_json::json!({"do": "replay", "pgn": pgn}));
+        let steps = found.as_array().unwrap();
+        assert_eq!(steps.len(), 7);
+        assert_eq!(
+            (&steps[0]["san"], &steps[0]["uci"]),
+            (&"e4".into(), &"e2e4".into())
+        );
+        assert!(steps[0]["fen"].as_str().unwrap().contains(" b KQkq "));
+        assert_eq!(steps[6]["win"], 1.0, "White gave checkmate");
+        let bare = without(pgn, "[%eval ");
+        let found = ask(serde_json::json!({"do": "replay", "pgn": bare}));
+        assert_eq!(found[0]["win"], Value::Null);
+        assert_eq!(found[6]["win"], 1.0);
+        assert_eq!(
+            ask(serde_json::json!({"do": "replay", "pgn": "no game"})),
+            Value::Null
+        );
+    }
+
+    #[test]
+    fn knows_openings_and_endgames() {
+        let at = |fen: &str| -> Chess {
+            fen.parse::<Fen>().unwrap().into_position(CastlingMode::Standard).unwrap()
+        };
+        let start = at("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        assert_eq!((phase(12, &start), phase(30, &start)), (0, 1));
+        let rooks = at("2r1r1k1/ppp2ppp/8/8/8/8/PPP2PPP/2R1R1K1 w - - 0 25");
+        assert_eq!(phase(50, &rooks), 2);
     }
 
     /// Cuts every command that starts like this out of the comments.
