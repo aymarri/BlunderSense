@@ -40,3 +40,6 @@ node app/tools/progress-check.ts chances.json result.json
   stay typical, you did get better. The app shows both.
 - Real players differ from made-up ones. Nobody has followed real players here to see whether a change
   that the app reports goes on.
+- In 2021 and 2022, all players blundered about 8% more often than players with the same rating do now
+  ([measured in stage 10](../own-scores/README.md)). Somebody with games from then and from now seems to get
+  better by as much without doing anything. The app says so in that case.

@@ -103,6 +103,8 @@ async function using<T>(
       transaction.oncomplete = () => done();
       transaction.onabort = transaction.onerror = () => fail(transaction.error);
     });
+    // The work below fails first and says so. This keeps the same news from counting twice.
+    ended.catch(() => {});
     const found = await work((name) => transaction.objectStore(name));
     await ended;
     return found;
