@@ -244,12 +244,15 @@ export async function putBack(text: string): Promise<number> {
   );
   const days = (found.diary?.days ?? []).filter(Number.isInteger);
   const now = await diary();
+  // What was practised here stays as it is, because the file may be older.
+  const here = new Set((await cards()).map(({ id }) => id));
+  const fresh = (found.cards ?? []).filter((card) => fineCard(card) && !here.has(card.id));
   const added = await using(
     "readwrite",
     (store) => {
       for (const { player, id, pgn } of games) store(GAMES).put({ player, id, pgn });
       for (const { player, asked, more } of visits) store(PLAYERS).put({ player, asked, more: !!more });
-      for (const card of (found.cards ?? []).filter(fineCard)) store(CARDS).put(card);
+      for (const card of fresh) store(CARDS).put(card);
       const all = [...new Set([...now.days, ...days])].sort((a, b) => a - b);
       const trial = now.trial ?? fineTrial(found.diary?.trial);
       store(DIARY).put({ ...now, days: all, trial } satisfies Diary, THE_DIARY);
