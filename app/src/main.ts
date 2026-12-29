@@ -6,27 +6,30 @@ import { checkPage } from "./check.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
 import { findings } from "./findings.ts";
-import {
-  batches,
-  colourOf,
-  gamesOf,
-  idOf,
-  MOST_GAMES,
-  nameIn,
-  Problem,
-  REMEMBER,
-  validName,
-  type Wait,
-} from "./games.ts";
+import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { contrast } from "./home.ts";
 import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { level, usualRating } from "./level.ts";
+import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
 import { chooser, forLevel, fromOwn, nearest, training } from "./practice.ts";
 import { ownTasks, type Report, report, type Tools } from "./report.ts";
 import type { Waiting } from "./scorer.ts";
+import {
+  LICHESS,
+  readWho,
+  remember,
+  remembered,
+  same,
+  type Site,
+  SITES,
+  valid,
+  type Who,
+  whoIn,
+  written,
+} from "./sites.ts";
 import { forgetAll, savedGames } from "./store.ts";
 import type { Decision, Judged } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
@@ -57,7 +60,7 @@ let rust: Promise<Rust> | undefined;
 let engine: Engine | undefined;
 /** The report on show, or a player who has nothing to show. */
 let latest: Report | undefined;
-let empty: { player: string } | undefined;
+let empty: Who | undefined;
 /** Games being scored on this device. It goes on while the visitor looks at other pages. */
 let job: Job | undefined;
 const MISSING = "The download broke off, so some games may be missing.";
@@ -98,8 +101,8 @@ function show(view: View): void {
   const tab = TAB[view] ?? view;
   const known = byId<HTMLAnchorElement>("report-tab");
   known.hidden = !latest && !empty && !job && tab !== "report";
-  if (latest) known.href = latest.real ? `#player=${latest.player}` : "#example";
-  else if (empty ?? job) known.href = `#player=${(empty ?? job)!.player}`;
+  const who = latest ? latest.who : (empty ?? job?.who);
+  if (who || latest) known.href = who ? `#${written(who)}` : "#example";
   for (const link of document.querySelectorAll<HTMLElement>("[data-tab]")) {
     if (link.dataset.tab === tab) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -235,95 +238,98 @@ function display(found: Report, with_: Tools): void {
 }
 
 /** Analysed games first, because they cost nothing. This device scores more when they are too few. */
-async function read(player: string): Promise<void> {
-  const here = begin(`Reading the games of ${player}`);
+async function read(who: Who): Promise<void> {
+  const here = begin(`Reading the games of ${who.name}`);
   try {
-    const kept = await savedGames(player);
-    const judged = await judge(player, async function* (signal, wait) {
+    const kept = await savedGames(who);
+    const judged = await judge(who.name, async function* (signal, wait) {
       const seen = new Set<string>();
-      for await (const games of gamesOf(player, { analysed: true, most: MOST_GAMES, signal, wait })) {
-        for (const game of games) seen.add(idOf(game));
-        yield games;
+      if (who.site.scores) {
+        const wish = { analysed: true, most: MOST_GAMES, signal, wait };
+        for await (const games of who.site.games(who.name, wish)) {
+          for (const game of games) seen.add(idOf(game));
+          yield games;
+        }
       }
-      // Lichess may have analysed a game since it was scored here. Then its scores count.
+      // The site may have analysed a game since it was scored here. Then its scores count.
       const own = kept.filter(({ id }) => !seen.has(id));
       if (own.length) yield own.map(({ pgn }) => pgn);
     });
     if (!here()) return;
-    remember(player);
     const enough = level(judged.decisions, judged.games).enough;
-    if (enough || (judged.stopped && judged.games)) return await present(player, judged, here);
+    if (enough || (judged.stopped && judged.games)) return await present(who, judged, here);
     if (judged.stopped) {
       history.replaceState(null, "", "./");
       return show("home");
     }
-    await scoreMore(player, judged, here);
+    await scoreMore(who, judged, here);
   } catch (error) {
     if (!here()) return;
     sorry(error, "Something went wrong while judging your games.");
   }
 }
 
-function remember(player: string): void {
-  try {
-    localStorage.setItem(REMEMBER, player);
-  } catch {
-    // Private windows may refuse. Typing the name again is no disaster.
-  }
-}
-
-async function present(player: string, judged: Judged & { trouble?: string }, here = () => true) {
+async function present(who: Who, judged: Judged & { trouble?: string }, here = () => true) {
   const with_ = await tools();
   if (!here()) return;
+  remember(who);
   const more = () => {
-    const still = begin(`Looking for more games of ${player}`);
-    scoreMore(player, judged, still).catch((error) => {
+    const still = begin(`Looking for more games of ${who.name}`);
+    scoreMore(who, judged, still).catch((error) => {
       if (still()) sorry(error, "Something went wrong while looking for more games.");
     });
   };
-  display({ player, real: true, judged, trouble: judged.trouble, more }, with_);
+  display({ who, judged, trouble: judged.trouble, more }, with_);
 }
 
 /** The newest games without scores, until there are enough for one go. */
-async function unscored(player: string, known: Set<string>, signal: AbortSignal, wait: Wait) {
+async function unscored({ site, name }: Who, known: Set<string>, signal: AbortSignal, wait: Wait) {
   const { rust } = await tools();
   const found: Waiting[] = [];
-  for await (const games of gamesOf(player, { analysed: false, most: MOST_GAMES, signal, wait })) {
+  const wish = { analysed: false, most: MOST_GAMES, signal, wait };
+  for await (const games of site.games(name, wish)) {
     for (const pgn of games) {
       if (known.has(idOf(pgn))) continue;
+      known.add(idOf(pgn));
       const [bare] = rust.bare(pgn);
-      const side = colourOf(pgn, player);
+      const side = colourOf(pgn, name);
       if (bare && worth(bare)) found.push({ pgn, bare, side });
       if (found.length === A_GO) return found;
     }
+    byId("so-far").textContent = `${count(found.length, "game")} to score so far.`;
   }
   return found;
 }
 
 /** Scores the next games here and shows how it goes, until the visitor asks for the report. */
-async function scoreMore(player: string, judged: Judged, here: () => boolean): Promise<void> {
+async function scoreMore(who: Who, judged: Judged, here: () => boolean): Promise<void> {
+  const { title, scores } = who.site;
   const stop = new AbortController();
   byId("enough").onclick = () => stop.abort();
-  byId("so-far").textContent = "Looking for games that nobody has analysed yet.";
-  const saved = (await savedGames(player)).map(({ id }) => id);
+  byId("so-far").textContent = "Looking for games without engine scores.";
+  const saved = (await savedGames(who)).map(({ id }) => id);
   const known = new Set([...saved, ...judged.decisions.map(({ game }) => game)]);
   let trouble: string | undefined;
-  const games = await unscored(player, known, stop.signal, waiting(stop.signal)).catch((error) => {
+  const games = await unscored(who, known, stop.signal, waiting(stop.signal)).catch((error) => {
     if (stop.signal.aborted) return [];
     // Without more games, the ones that are there still make a report.
     if (!judged.games || !(error instanceof Problem)) throw error;
-    trouble = "Lichess did not hand over more games just now. Try again in a few minutes.";
+    trouble = `${title} did not hand over more games just now. Try again in a few minutes.`;
     return [];
   });
   if (!here()) return;
   if (!games.length) {
-    if (judged.games) return present(player, { ...judged, trouble }, here);
-    return nothing(player);
+    if (judged.games) return present(who, { ...judged, trouble }, here);
+    return nothing(who);
   }
+  remember(who);
   const pile = new Pile(() => {}, true);
   pile.element.inert = true;
   byId("growing").replaceChildren(pile.element, legend());
-  const mine = new Job(player, judged, Judges.start(1), (now) => {
+  byId("why-here").textContent = scores
+    ? "Nobody asked Lichess to analyse these, so Stockfish does it here, newest first."
+    : `${title} does not hand out engine scores, so Stockfish works them out here, newest first.`;
+  const mine = new Job(who, judged, Judges.start(1), (now) => {
     if (job !== now) return;
     pile.fill(now.judged.decisions);
     byId("status").textContent = status(now);
@@ -332,12 +338,12 @@ async function scoreMore(player: string, judged: Judged, here: () => boolean): P
     tellJob();
     if (now.over && !byId("scoring").hidden) {
       job = undefined;
-      if (now.judged.games) void present(player, { ...now.judged, trouble: now.trouble });
+      if (now.judged.games) void present(who, { ...now.judged, trouble: now.trouble });
       else sorry(new Problem(now.trouble ?? "No game could be scored."), "");
     }
   });
   job = mine;
-  byId("look").onclick = () => void present(player, snapshot(mine));
+  byId("look").onclick = () => void present(who, snapshot(mine));
   byId("pause").onclick = mine.pause;
   show("scoring");
   void mine.run(games);
@@ -360,7 +366,7 @@ function endJob(): void {
 async function forget(): Promise<void> {
   endJob();
   await forgetAll();
-  byId<HTMLInputElement>("player").value = "";
+  fill({ site: LICHESS, name: "" });
   boardColour();
 }
 
@@ -370,19 +376,19 @@ function tellJob(): void {
   const running = job;
   box.hidden = !running || !byId("scoring").hidden || !byId("reading").hidden;
   if (!running || box.hidden) return;
-  const renew = () => void present(running.player, snapshot(running));
+  const renew = () => void present(running.who, snapshot(running));
   box.replaceChildren(...strip(running, latest?.judged.games ?? 0, renew, endJob));
 }
 
-function nothing(player: string): void {
-  empty = { player };
+function nothing(who: Who): void {
+  empty = who;
   byId("nothing").replaceChildren(
-    make("h1", { tabindex: "-1" }, `${player} has no games to read yet.`),
+    make("h1", { tabindex: "-1" }, `${who.name} has no games to read yet.`),
     make(
       "p",
       { class: "lead" },
-      "BlunderSense reads rated bullet, blitz and rapid games on Lichess. After about 15 of them, come " +
-        "back for a first answer.",
+      `BlunderSense reads rated bullet, blitz and rapid games on ${who.site.title}. After about 15 of ` +
+        "them, come back for a first answer.",
     ),
     make("p", {}, "You can practise already. These positions are picked by rating, not by your games."),
     make(
@@ -407,7 +413,7 @@ async function example(): Promise<void> {
       history.replaceState(null, "", "./");
       return show("home");
     }
-    display({ player: "Example", real: false, judged }, with_);
+    display({ judged }, with_);
   } catch (error) {
     if (!here()) return;
     sorry(error, "The example could not be loaded. Try again.");
@@ -421,7 +427,7 @@ async function practise(what: string | null): Promise<void> {
   const own = ownTasks(decisions.filter((d) => d.blunder));
   const wanted = what === "own" && own.length ? own : null;
   if (!what || (what === "own" && !wanted)) {
-    byId("practice").replaceChildren(...chooser(own.length, rating, latest?.real === false));
+    byId("practice").replaceChildren(...chooser(own.length, rating, (!!latest && !latest.who)));
     return show("practice");
   }
   const level = nearest(Number(what) || (rating ?? 1500));
@@ -438,6 +444,18 @@ async function practise(what: string | null): Promise<void> {
   }
 }
 
+const chosenSite = (): Site =>
+  SITES.find(({ key }) => byId<HTMLInputElement>(`site-${key}`).checked) ?? LICHESS;
+
+const askFor = (site: Site) => (byId("whose").textContent = `Your ${site.title} name`);
+
+/** Puts a name in the form on the first page. */
+function fill({ site, name }: Who): void {
+  byId<HTMLInputElement>(`site-${site.key}`).checked = true;
+  byId<HTMLInputElement>("player").value = name;
+  askFor(site);
+}
+
 /**
  * Everything after the # says which page this is. That part of an address is never sent to a server,
  * so a name in it stays on the device.
@@ -446,14 +464,15 @@ function route(): void {
   const [page, value = null] = location.hash.slice(1).split("=");
   leave();
   leave = () => {};
-  if (page === "player" && value && validName(value)) {
-    byId<HTMLInputElement>("player").value = value;
-    if (latest?.real && latest.player === value) return show("report");
-    if (empty?.player === value) return show("nothing");
-    if (job?.player === value && !job.over) return show("scoring");
-    return void read(value);
+  const who = value === null ? undefined : readWho(`${page}=${value}`);
+  if (who) {
+    fill(who);
+    if (same(latest?.who, who)) return show("report");
+    if (same(empty, who)) return show("nothing");
+    if (same(job?.who, who) && !job?.over) return show("scoring");
+    return void read(who);
   }
-  if (page === "example") return latest?.real === false ? show("report") : void example();
+  if (page === "example") return (!!latest && !latest.who) ? show("report") : void example();
   if (page === "practice") return void practise(value);
   if (page === "findings" || page === "check") {
     byId(page).replaceChildren(...(page === "check" ? checkPage() : findings(forget)));
@@ -469,21 +488,18 @@ byId("contrast").replaceChildren(...contrast());
 const box = byId<HTMLInputElement>("player");
 byId("ask").addEventListener("submit", (event) => {
   event.preventDefault();
-  const player = nameIn(box.value);
-  if (!validName(player)) {
-    byId("problem").textContent = "Lichess names have 2 to 30 letters, digits, _ or -.";
+  const who = whoIn(box.value, chosenSite());
+  if (!valid(who)) {
+    byId("problem").textContent = who.site.rule;
     return;
   }
   // Asking again means reading again, because there may be new games.
   latest = empty = undefined;
-  const page = `#player=${player}`;
+  const page = `#${written(who)}`;
   if (location.hash === page) route();
   else location.hash = page;
 });
-try {
-  box.value = localStorage.getItem(REMEMBER) ?? "";
-} catch {
-  // Nothing remembered, nothing filled in.
-}
+for (const site of SITES) byId(`site-${site.key}`).addEventListener("change", () => askFor(site));
+fill(remembered() ?? { site: LICHESS, name: "" });
 addEventListener("hashchange", route);
 route();

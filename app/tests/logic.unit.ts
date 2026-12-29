@@ -6,22 +6,13 @@ import { fallen } from "../src/crowd.ts";
 import { readInfo } from "../src/engine.ts";
 import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
-import {
-  address,
-  batches,
-  beganAt,
-  BrokeOff,
-  colourOf,
-  gamesOf,
-  nameIn,
-  secondsToWait,
-  Splitter,
-  validName,
-} from "../src/games.ts";
+import { beganAt, BrokeOff, colourOf, secondsToWait, Splitter } from "../src/games.ts";
 import { habits, NEEDED, sideOf } from "../src/habits.ts";
 import { inHundred, level, rare, usualRating, verdict } from "../src/level.ts";
+import { address, batches, gamesOf } from "../src/lichess.ts";
 import { EDGES, pileOf, typical } from "../src/pile.ts";
 import { rangeWords, shortRange } from "../src/report.ts";
+import { CHESS_COM, LICHESS, readWho, valid, whoIn, written } from "../src/sites.ts";
 import type { Decision } from "../src/types.ts";
 
 const game = (id: number) => `[Event "Rated game"]\n[Site "https://lichess.org/g${id}"]\n\n1. e4 *\n\n`;
@@ -155,9 +146,22 @@ test("the request asks for rated, analysed games with scores and clocks", () => 
   assert.equal(url.searchParams.get("perfType"), "bullet,blitz,rapid");
 });
 
-test("only names that Lichess allows are sent to it", () => {
-  for (const good of ["ab", "Some-One_9"]) assert.ok(validName(good), good);
-  for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!validName(bad), bad);
+test("only names that a site allows are sent to it", () => {
+  const fine = (site: typeof LICHESS, name: string) => valid({ site, name });
+  for (const site of [LICHESS, CHESS_COM]) {
+    for (const good of ["abc", "Some-One_9"]) assert.ok(fine(site, good), good);
+    for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!fine(site, bad), bad);
+  }
+});
+
+test("addresses and memory say who somebody is, and on which site", () => {
+  for (const who of [{ site: LICHESS, name: "Anna" }, { site: CHESS_COM, name: "Anna" }]) {
+    assert.deepEqual(readWho(written(who)), who);
+  }
+  assert.equal(written({ site: CHESS_COM, name: "Anna" }), "chesscom=Anna");
+  // What older versions of the app remembered.
+  assert.deepEqual(readWho("Anna"), { site: LICHESS, name: "Anna" });
+  for (const bad of ["", "practice=own", "chesscom=a b", "player="]) assert.equal(readWho(bad), undefined);
 });
 
 test("the player's side is found whatever the capitals", () => {
@@ -234,10 +238,16 @@ test("rare chances are never shown as zero", () => {
   assert.equal(inHundred(0.304), "30 in 100");
 });
 
-test("a name is found in whatever was pasted", () => {
-  const links = ["https://lichess.org/@/Some_Name", "lichess.org/@/Some_Name/all?page=2", "@Some_Name"];
-  for (const text of [...links, "  Some_Name "]) assert.equal(nameIn(text), "Some_Name");
-  assert.equal(validName(nameIn("https://lichess.org/abcdefgh")), false);
+test("a name is found in whatever was pasted, and a link says which site it is", () => {
+  const on = (site: typeof LICHESS, name: string) => ({ site, name });
+  const links = ["https://lichess.org/@/Some_Name", "lichess.org/@/Some_Name/all?page=2"];
+  for (const text of links) assert.deepEqual(whoIn(text, CHESS_COM), on(LICHESS, "Some_Name"));
+  const others = ["https://www.chess.com/member/Some_Name", "chess.com/stats/live/rapid/Some_Name/0"];
+  for (const text of others) assert.deepEqual(whoIn(text, LICHESS), on(CHESS_COM, "Some_Name"));
+  for (const text of ["@Some_Name", "  Some_Name "]) {
+    assert.deepEqual(whoIn(text, CHESS_COM), on(CHESS_COM, "Some_Name"));
+  }
+  assert.equal(valid(whoIn("https://lichess.org/abcdefgh", LICHESS)), false);
 });
 
 test("the range reads well, also when one end is exactly typical", () => {

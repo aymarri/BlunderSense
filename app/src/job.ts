@@ -8,6 +8,7 @@ import { idOf } from "./games.ts";
 import type { Judges } from "./judge.ts";
 import type { Bare } from "./score.ts";
 import { type Progress, Scorer, type Waiting } from "./scorer.ts";
+import type { Who } from "./sites.ts";
 import { save } from "./store.ts";
 import type { Judged } from "./types.ts";
 
@@ -17,7 +18,7 @@ const SHORTEST = 12;
 export const worth = ({ moves }: Bare): boolean => moves.length >= SHORTEST;
 
 export class Job {
-  readonly player: string;
+  readonly who: Who;
   /** Grows while the job runs: the games it began with and every new one. */
   readonly judged: Judged;
   progress: Progress = { done: 0, total: 0, left: null, paused: false };
@@ -27,8 +28,8 @@ export class Job {
   #judges: Promise<Judges>;
   #change: (job: Job) => void;
 
-  constructor(player: string, judged: Judged, judges: Promise<Judges>, change: (job: Job) => void) {
-    this.player = player;
+  constructor(who: Who, judged: Judged, judges: Promise<Judges>, change: (job: Job) => void) {
+    this.who = who;
     this.judged = { games: judged.games, decisions: [...judged.decisions] };
     this.#judges = judges;
     this.#change = change;
@@ -36,8 +37,8 @@ export class Job {
 
   async run(games: Waiting[]): Promise<void> {
     const ready = async (pgn: string) => {
-      await save(this.player, idOf(pgn), pgn);
-      const { games, decisions } = await (await this.#judges).judge(this.player, pgn);
+      await save(this.who, idOf(pgn), pgn);
+      const { games, decisions } = await (await this.#judges).judge(this.who.name, pgn);
       this.judged.games += games;
       this.judged.decisions.push(...decisions);
     };

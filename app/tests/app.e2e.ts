@@ -353,6 +353,50 @@ test("the analysed games still count when Lichess refuses the second question", 
   await expect(page.locator("#report .problem")).toContainText("did not hand over more games");
 });
 
+/** The example games, the way chess.com would hand them out. */
+const month = (count: number) =>
+  games(count)
+    .trim()
+    .split(/\n\n(?=\[Event )/)
+    .map((text, i) => ({
+      url: `https://www.chess.com/game/live/${1000 + i}`,
+      rules: "chess",
+      rated: true,
+      time_class: "blitz",
+      time_control: text.match(/^\[TimeControl "(.*)"\]/m)![1].replace("+0", ""),
+      pgn: text.replace(/\[%eval [^\]]*\] ?/g, "").replace(/^\[Site .*$/m, '[Site "Chess.com"]'),
+    }));
+
+test("games from chess.com are scored on this device", async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(/^https:\/\/lichess\.org\//, (route) => route.abort());
+  await page.route("https://api.chess.com/pub/player/**", (route) => {
+    const url = route.request().url();
+    asked.push(url.split("/pub/player/")[1]);
+    const months = ["11", "12"].map((m) => `https://api.chess.com/pub/player/tester/games/2026/${m}`);
+    const json = url.endsWith("/archives") ? { archives: months } : { games: month(4) };
+    return route.fulfill({ status: 200, headers, json });
+  });
+  await page.goto("/");
+  await page.getByText("chess.com", { exact: true }).click();
+  await page.getByLabel("Your chess.com name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.locator("#scoring")).toContainText("chess.com does not hand out engine scores");
+  await expect(page).toHaveURL(/#chesscom=Tester$/);
+  await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
+  // The same four games in both months, but nothing is counted twice.
+  expect(asked).toEqual(["tester/games/archives", "tester/games/2026/12", "tester/games/2026/11"]);
+  await expect(page.getByRole("link", { name: "Open the game" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
+  );
+  // The site is remembered together with the name.
+  await page.goto("/");
+  await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+});
+
 test("a player without any games can still practise", async ({ page }) => {
   await answer(page, "");
   await ask(page, "Tester");

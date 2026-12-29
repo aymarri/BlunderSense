@@ -7,12 +7,12 @@ import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import { inHundred, type Level, level, rare, usualRating, verdict } from "./level.ts";
 import { legend, Pile } from "./pile.ts";
 import type { Decision, Judged } from "./types.ts";
+import type { Site, Who } from "./sites.ts";
 import type { Rust } from "./wasm.ts";
 
 export interface Report {
-  player: string;
-  /** False for the example, whose games cannot be opened on Lichess. */
-  real: boolean;
+  /** Nobody for the example, whose games cannot be opened anywhere. */
+  who?: Who;
   judged: Judged;
   /** Why some games are missing, if they are. */
   trouble?: string;
@@ -25,12 +25,12 @@ export interface Tools {
   engine: () => Engine;
 }
 
-export function report({ player, real, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+export function report({ who, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
   const { decisions, games } = judged;
   const found = level(decisions, games);
   const blunders = decisions.filter((d) => d.blunder);
   const rating = usualRating(decisions);
-  const panel = blunderPanel(tools, real);
+  const panel = blunderPanel(tools, who?.site);
   const pile = new Pile((blunder, place, of, byHand) => {
     panel.show(blunder, place, of);
     // On a phone the blunder is further down, so a tapped dot brings it up.
@@ -50,10 +50,10 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
     make(
       "div",
       { class: "message" },
-      make("h1", { tabindex: "-1" }, `${verdict(found, real)}.`),
+      make("h1", { tabindex: "-1" }, `${verdict(found, !!who)}.`),
       trouble && make("p", { class: "problem" }, trouble),
       ...(blunders.length ? [pile.element, legend()] : []),
-      make("p", { class: "summary" }, summary(found, player, real, rating)),
+      make("p", { class: "summary" }, summary(found, who, rating)),
       make(
         "p",
         { class: "next" },
@@ -99,7 +99,7 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
           habit.length ? "Two habits" : "Too early",
           ...ways(blunders, habit),
         ),
-      more("What this is based on", count(games, "game"), ...basis(judged, real)),
+      more("What this is based on", count(games, "game"), ...basis(judged, who)),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -118,8 +118,8 @@ const more = (
     make("div", {}, ...inside),
   );
 
-function summary(found: Level, player: string, real: boolean, rating: number | null): string {
-  const who = real ? player : "The example player";
+function summary(found: Level, player: Who | undefined, rating: number | null): string {
+  const who = player ? player.name : "The example player";
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
     `${where}. The lines mark a typical player rated ${rating && Math.round(rating / 10) * 10}: about ` +
@@ -127,7 +127,7 @@ function summary(found: Level, player: string, real: boolean, rating: number | n
   );
 }
 
-function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
+function basis({ decisions, games }: Judged, who?: Who): HTMLElement[] {
   const speeds = ["bullet", "blitz", "rapid"].flatMap((speed) => {
     const some = new Set(decisions.filter((d) => d.speed === speed).map((d) => d.game)).size;
     return some ? [`${some} ${speed}`] : [];
@@ -142,7 +142,7 @@ function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
       `${count(games, "game")} ${dates.length ? when : ""}: ${speeds.join(", ")}. That is ` +
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
-    real
+    who
       ? sources(decisions, games)
       : make(
           "p",
@@ -282,7 +282,7 @@ interface Panel {
 }
 
 /** One blunder: the board, how common it is, and why it was bad. */
-function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
+function blunderPanel({ rust, engine }: Tools, site?: Site): Panel {
   const board = new Board();
   const crowd = new Crowd();
   const place = make("p", { class: "soft" });
@@ -391,10 +391,9 @@ function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
       facts.replaceChildren(
         `You had ${clock(blunder.clock)} left. Your winning chances fell from ${from}% to ${to}%. `,
       );
-      if (real) {
-        const side = blunder.white ? "" : "/black";
-        const link = `https://lichess.org/${blunder.game}${side}#${blunder.ply + 1}`;
-        facts.append(make("a", { href: link, target: "_blank", rel: "noopener" }, "Open the game"));
+      if (site) {
+        const href = site.link(blunder);
+        facts.append(make("a", { href, target: "_blank", rel: "noopener" }, "Open the game"));
       }
       back.disabled = at === 0;
       on.disabled = at === of - 1;

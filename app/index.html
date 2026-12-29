@@ -6,7 +6,7 @@
     <title>BlunderSense: which of your chess blunders are really yours?</title>
     <meta
       name="description"
-      content="Type your Lichess name. BlunderSense tells apart the positions everybody gets wrong and the ones hardly anyone does, and gives you a set to practise on."
+      content="Type your Lichess or chess.com name. BlunderSense tells apart the positions everybody gets wrong and the ones hardly anyone does, and gives you a set to practise on."
     />
     <meta name="theme-color" content="#f7f8fd" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1536" media="(prefers-color-scheme: dark)" />
@@ -47,7 +47,13 @@
             tells the two apart.
           </p>
           <form id="ask">
-            <label for="player">Your Lichess name</label>
+            <div class="switch sites" role="radiogroup" aria-label="Where you play">
+              <input type="radio" name="site" id="site-player" checked />
+              <label for="site-player">Lichess</label>
+              <input type="radio" name="site" id="site-chesscom" />
+              <label for="site-chesscom">chess.com</label>
+            </div>
+            <label for="player" id="whose">Your Lichess name</label>
             <div class="field">
               <input
                 id="player"
@@ -81,8 +87,7 @@
       <section id="scoring" hidden>
         <h1 tabindex="-1">Your device is scoring your latest games.</h1>
         <p>
-          Nobody asked Lichess to analyse these, so Stockfish does it here, newest first. Games that
-          are done are kept on this device.
+          <span id="why-here"></span> Games that are done are kept on this device.
         </p>
         <p id="status" class="lead"></p>
         <div id="growing"></div>
