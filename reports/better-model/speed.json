@@ -1,0 +1,6 @@
+{
+  "what": "milliseconds to judge both sides of the first 25 example games in Chromium, slowed down 4 times, in turn",
+  "present": [9125, 8994, 9121, 8966, 9107, 9002, 8800, 8843, 8973],
+  "new": [8216, 8109, 7985, 7989, 8115, 7991, 7792, 7852, 7785],
+  "times as long": 0.89
+}

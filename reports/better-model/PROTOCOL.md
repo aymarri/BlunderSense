@@ -92,3 +92,9 @@ steps, for 300 and for 1,000 games on their own.
 present model for the same 25 games in WebAssembly (4.04 against 1.57 seconds), and mark 4 allows 1.5. The network at its
 present size takes 1.09 times as long, new inputs included. So the bigger one can't be chosen. It is trained all the
 same, on the same decisions and for as many passes, to know what a phone is missing.
+
+**After the choice, before the test.** The blend of the trees with all inputs and the network at its present size had the
+lowest log loss on the choosing games ([choose.json](choose.json)). Its file has 2.5 MB, and it takes 0.89 times as long as
+the present model in Chromium ([speed.json](speed.json)), so marks 3 and 4 are met and it goes to the test. The chances of
+the present model for the test games are computed in Python from the app's own file, because the reader in Rust would
+need more than three hours. On the example games the two never differ by more than 0.0000001.

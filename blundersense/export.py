@@ -14,6 +14,7 @@ trees first, then the network with each batch normalisation folded into its conv
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import struct
@@ -99,9 +100,28 @@ def model_bytes(judge: Judge) -> bytes:
     return head + b"".join(trees) + net_bytes(judge.net.eval())
 
 
+def as_stored(net: BlunderNet) -> BlunderNet:
+    """The same network with the rounded numbers of the file, so that the app can be held to them."""
+    net = copy.deepcopy(net).eval()
+
+    with torch.no_grad():
+        for block in net.blocks:
+            for conv, norm in ((block.first, block.first_norm), (block.second, block.second_norm)):
+                scale = norm.weight / torch.sqrt(norm.running_var + norm.eps)
+                norm.bias -= norm.running_mean * scale
+                conv.weight *= scale[:, None, None, None]
+                norm.running_mean.zero_()
+                norm.running_var.fill_(1 - norm.eps)
+                norm.weight.fill_(1)
+        for values in net.parameters():
+            values.copy_(values.half())
+    return net
+
+
 def expected(judge: Judge, path: Path) -> str:
     """Every decision's chance and whether it was a blunder, for the app to reproduce."""
     rows = load(path)
+    judge.net = as_stored(judge.net)
     keys = rows.select("game_id", "ply", "white_to_move", "blunder").iter_rows()
     found = {
         f"{game}/{ply}": [round(float(chance), 6), white, blunder]
