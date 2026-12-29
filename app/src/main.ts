@@ -10,7 +10,7 @@ import { gamePage } from "./gamepage.ts";
 import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { gamesPage } from "./gamespage.ts";
 import { contrast } from "./home.ts";
-import { Job, status, strip, worth } from "./job.ts";
+import { Job, status, Strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { keeping } from "./keeping.ts";
 import { level, strength } from "./level.ts";
@@ -359,14 +359,15 @@ function renewed(): void {
   tellTabs();
 }
 
+const strip = new Strip(byId("job"), (now) => void present(now.who, now.kept), endJob);
+
 /** The strip at the edge of every page, except where the job has the page to itself. */
 function tellJob(): void {
   const box = byId("job");
   const running = job;
   box.hidden = !running || !byId("scoring").hidden || !byId("reading").hidden;
   if (!running || box.hidden) return;
-  const renew = () => void present(running.who, running.kept);
-  box.replaceChildren(...strip(running, judgedOf(latest?.kept ?? []).games, renew, endJob));
+  strip.tell(running, judgedOf(latest?.kept ?? []).games);
 }
 
 function nothing(who: Who): void {

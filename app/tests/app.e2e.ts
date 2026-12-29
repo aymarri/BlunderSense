@@ -478,8 +478,11 @@ test("scoring can be paused, looked at half way and stopped", async ({ page }) =
   await accessible(page);
   await page.locator("#job").getByRole("button", { name: "Go on" }).click();
   await page.getByRole("link", { name: "Practice" }).click();
+  // The same button all the time. A new one in the middle of a tap would swallow the tap.
+  const stop = await page.locator("#job").getByRole("button", { name: "Stop" }).elementHandle();
   await page.getByRole("button", { name: /^Add \d+ to the report$/ }).click({ timeout: 40_000 });
   await expect(page.locator("#report h1")).toBeVisible();
+  expect(await stop!.evaluate((button) => button.isConnected)).toBe(true);
   await page.locator("#job").getByRole("button", { name: "Stop" }).click();
   await expect(page.locator("#job")).toContainText("Stopped.");
   await page.locator("#job").getByRole("button", { name: "Close" }).click();
