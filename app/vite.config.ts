@@ -21,10 +21,11 @@ function judge(): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   // GitHub Pages serves the app from a folder, so every address in it is relative.
   base: "./",
   build: { target: "es2022", assetsInlineLimit: 0 },
   worker: { format: "es" },
-  define: { __BUILD__: JSON.stringify(build()), __JUDGE__: JSON.stringify(judge()) },
-});
+  // The preview shows what is built already, on a machine that may not have the parts.
+  define: isPreview ? {} : { __BUILD__: JSON.stringify(build()), __JUDGE__: JSON.stringify(judge()) },
+}));
