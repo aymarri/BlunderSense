@@ -36,9 +36,9 @@ enum Request {
 }
 
 /// The app's own engine finds slightly other blunders than Lichess, and nobody asked to have these
-/// games analysed. Both change how likely a blunder is: `a + b * log odds`. Learned and tested in
-/// reports/own-scores, which has to say the same.
-pub const OWN_LINE: [f64; 2] = [0.0, 1.0];
+/// games analysed. Both change how likely a blunder is. This is added to the log odds z of the
+/// model: `a + b * z + c * (rating - 1500) / 400`. Learned and tested in reports/own-scores.
+pub const OWN_CHANGE: [f64; 3] = [0.0, 0.0, 0.0];
 
 /// Chance of a blunder for a typical player, whoever scored the game.
 fn chance(judge: &Judge, row: &Row) -> f64 {
@@ -46,9 +46,10 @@ fn chance(judge: &Judge, row: &Row) -> f64 {
     if !row.own_scores {
         return chance;
     }
-    let [a, b] = OWN_LINE;
-    let z = a + b * (chance / (1.0 - chance)).ln();
-    1.0 / (1.0 + (-z).exp())
+    let [a, b, c] = OWN_CHANGE;
+    let z = (chance / (1.0 - chance)).ln();
+    let changed = z + a + b * z + c * (f64::from(row.mover_rating) - 1500.0) / 400.0;
+    1.0 / (1.0 + (-changed).exp())
 }
 
 /// The two themes that passed stage 5, in the order of `Judge::habits`.

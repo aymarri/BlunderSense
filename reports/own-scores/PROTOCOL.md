@@ -80,3 +80,23 @@ All of these were made while looking at the learning games only, before any test
 2. **Test games.** The first 900 MB of September have 1,493 players with at least 16 analysed games. 800
    of them are drawn at random, then 400 of those with 16 games from bullet to rapid that are not
    against each other. That gives 6,400 games, of which the app scores 3,200.
+3. **The rule for the setting.** It said: the cheapest setting that passes every mark on the learning
+   games. A plain 10,000 nodes passed mark 4 with 95.2% on 500 games, which could be luck. The rule is
+   now that a mark has to be passed with its whole 95% interval. Tried on 500 games, all with the scale:
+
+   | Nodes, and a second look | Nodes for a position, on average | Mark 4 | Mark 5 | Blunders the same |
+   |---|---|---|---|---|
+   | 10,000 | 10,000 | 95.2% | 95.8% | 1,426 of 1,769 |
+   | 20,000 | 19,800 | 96.8% | 96.9% | 1,473 |
+   | 10,000, then 60,000 for losses of 8 to 40 points | 16,900 | 98.4% | 98.5% | 1,535 |
+   | 10,000, then 80,000 for losses of 10 to 35 points | 17,400 | 98.6% | 98.4% | 1,536 |
+
+   Going through a game forwards instead of backwards changed nothing that matters. The second look is
+   only for the moves of the player whose report it is, and the averages count it that way. 30,000
+   nodes were not tried to the end, because something cheaper already passed. The third row is chosen.
+4. **The correction.** It was a line fitted to the blunders of the app's engine alone. But the model is a
+   little off in November with Lichess scores too, and that is not the engine's fault. And in every
+   setting the small engine found slightly too many blunders at low ratings and too few at high ones.
+   So the correction is now `a + b * z + c * (rating - 1500) / 400`, added to the log odds z, and it is
+   the difference between two fits on the same games: one to the app's scores, one to Lichess's. For
+   the unasked games the same form is used, on top of it.

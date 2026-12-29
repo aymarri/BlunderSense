@@ -33,19 +33,41 @@ ENOUGH = 300
 TRIES = 1000
 
 
-def fit_line(chance: np.ndarray, blunder: np.ndarray) -> tuple[float, float]:
-    """The a and b in `log odds = a + b * log odds of chance` that explain the blunders best."""
-    inputs = np.column_stack([np.ones(len(chance)), log_odds(chance)])
-    weights = np.array([0.0, 1.0])
+# What to add to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400`.
+Change = tuple[float, float, float]
+NONE: Change = (0.0, 0.0, 0.0)
+
+
+def inputs(rows: pl.DataFrame, change: Change = NONE) -> np.ndarray:
+    """One, the log odds after this change, and the rating."""
+    z = log_odds(rows["typical"].to_numpy())
+    rating = (rows["mover_rating"].to_numpy().astype(float) - 1500) / 400
+    z = z + change[0] + change[1] * z + change[2] * rating
+    return np.column_stack([np.ones(len(z)), z, rating])
+
+
+def fit(rows: pl.DataFrame, change: Change = NONE) -> Change:
+    """The change, on top of the one given, that explains the blunders in these rows best."""
+    x, y = inputs(rows, change), rows["blunder"].to_numpy().astype(float)
+    weights = np.array([0.0, 1.0, 0.0])
     for _ in range(25):
-        p = probability(inputs @ weights)
-        curve = (inputs * (p * (1 - p))[:, None]).T @ inputs
-        weights += np.linalg.solve(curve, inputs.T @ (blunder - p))
-    return float(weights[0]), float(weights[1])
+        p = probability(x @ weights)
+        weights += np.linalg.solve((x * (p * (1 - p))[:, None]).T @ x, x.T @ (y - p))
+    return float(weights[0]), float(weights[1] - 1), float(weights[2])
 
 
-def correct(chance: np.ndarray, line: tuple[float, float]) -> np.ndarray:
-    return probability(line[0] + line[1] * log_odds(chance))
+def both(first: Change, then: Change) -> Change:
+    """Two changes, one after the other, as one."""
+    slope = 1 + then[1]
+    return (
+        slope * first[0] + then[0],
+        slope * (1 + first[1]) - 1,
+        slope * first[2] + then[2],
+    )
+
+
+def correct(rows: pl.DataFrame, change: Change) -> np.ndarray:
+    return probability(inputs(rows, change)[:, 1])
 
 
 def bands(rows: pl.DataFrame) -> dict[str, pl.Series]:
@@ -102,9 +124,7 @@ def same_moves(lichess: pl.DataFrame, own: pl.DataFrame) -> dict[str, float]:
     }
 
 
-def shifts(
-    lichess: pl.DataFrame, own: pl.DataFrame, line: tuple[float, float]
-) -> dict[str, dict[str, float]]:
+def shifts(lichess: pl.DataFrame, own: pl.DataFrame, change: Change) -> dict[str, dict[str, float]]:
     """Blunders over expected, the app's engine against Lichess, in every band."""
     out = {}
     left, right = bands(lichess), bands(own)
@@ -113,7 +133,7 @@ def shifts(
             continue
         a, b = lichess.filter(left[name]), own.filter(right[name])
         theirs = a["blunder"].sum() / a["typical"].sum()
-        ours = b["blunder"].sum() / correct(b["typical"].to_numpy(), line).sum()
+        ours = b["blunder"].sum() / correct(b, change).sum()
         out[name] = {
             "blunders": int(a["blunder"].sum()),
             "lichess": float(theirs),
@@ -126,7 +146,7 @@ def shifts(
 def players(
     lichess: pl.DataFrame,
     own: pl.DataFrame,
-    line: tuple[float, float],
+    change: Change,
     spread: float = SPREAD,
     cluster: float = CLUSTER,
 ) -> dict:
@@ -137,13 +157,13 @@ def players(
     ids = np.unique(second["mover_id"].to_numpy())
     ids = np.intersect1d(ids, own["mover_id"].to_numpy())
 
-    def columns(rows: pl.DataFrame, line=(0.0, 1.0)):
+    def columns(rows: pl.DataFrame, change=NONE):
         rows = rows.filter(pl.col("mover_id").is_in(ids))
-        z = line[0] + line[1] * log_odds(rows["typical"].to_numpy())
+        z = inputs(rows, change)[:, 1]
         who = np.searchsorted(ids, rows["mover_id"].to_numpy())
         return z, rows["blunder"].to_numpy().astype(float), who
 
-    a, b, c = columns(own, line), columns(first), columns(second)
+    a, b, c = columns(own, change), columns(first), columns(second)
     ours, error = estimate(*a, len(ids), spread, cluster)
     theirs, _ = estimate(*b, len(ids), spread, cluster)
 
@@ -183,23 +203,20 @@ def calibration(rows: pl.DataFrame, chance: np.ndarray) -> dict[str, dict[str, f
     return out
 
 
-def unasked(rows: pl.DataFrame, line: tuple[float, float]) -> dict:
-    """Learns a shift on half of the games and tests on the other half."""
-    chance = correct(rows["typical"].to_numpy(), line)
-    first = (rows["game_id"].hash(seed=3) % 2 == 0).to_numpy()
+def unasked(rows: pl.DataFrame, change: Change) -> dict:
+    """Learns another change on half of the games and tests it on the other half."""
+    first = rows["game_id"].hash(seed=3) % 2 == 0
     learn, test = rows.filter(first), rows.filter(~first)
-    before = ratio(learn, chance[first])
+    before = ratio(learn, correct(learn, change))
     clear = before["low"] > 1 or before["high"] < 1
-    extra = (0.0, 1.0)
-    if clear:
-        extra = fit_line(chance[first], learn["blunder"].to_numpy().astype(float))
+    whole = both(change, fit(learn, change)) if clear else change
     return {
         "games": rows["game_id"].n_unique(),
         "first half before": before,
         "shift is clearly not zero": bool(clear),
-        "line": list(extra),
-        "test half without a shift": calibration(test, chance[~first]),
-        "test half": calibration(test, correct(chance[~first], extra)),
+        "change": whole,
+        "test half without it": calibration(test, correct(test, change)),
+        "test half": calibration(test, correct(test, whole)),
     }
 
 
@@ -257,22 +274,21 @@ def main() -> None:
             (args.out / f"{name}.txt").write_text(gap.join(lines) + "\n")
             print(f"{len(lines)} {name}")
         return
-    line_file = args.out / "line.json"
+    change_file = args.out / "change.json"
     own = load(args.own)
     if args.step == "learn":
         lichess = load(args.lichess)
-        line = fit_line(own["typical"].to_numpy(), own["blunder"].to_numpy().astype(float))
-        there = fit_line(lichess["typical"].to_numpy(), lichess["blunder"].to_numpy().astype(float))
+        # The model is a little off in any month. Only the difference is the engine's.
+        change = tuple(ours - theirs for ours, theirs in zip(fit(own), fit(lichess), strict=True))
         found = {
-            "line": line,
-            "line for Lichess scores": there,
+            "change": change,
             "single moves": same_moves(everything(args.lichess), everything(args.own)),
-            "shift": shifts(lichess, own, line),
-            "without the line": ratio(own, own["typical"].to_numpy()),
+            "shift": shifts(lichess, own, change),
+            "shift without the change": shifts(lichess, own, NONE),
         }
-        line_file.write_text(json.dumps(line) + "\n")
+        change_file.write_text(json.dumps([round(part, 3) for part in change]) + "\n")
     elif args.step == "test":
-        line = tuple(json.loads(line_file.read_text()))
+        change = tuple(json.loads(change_file.read_text()))
         sides = pl.read_csv(
             args.sides, separator=" ", has_header=False, new_columns=["game_id", "side"]
         ).with_columns((pl.col("side") == "white").alias("white_to_move"))
@@ -289,11 +305,11 @@ def main() -> None:
                 everything(args.lichess).join(moves, on=["game_id", "ply"], how="semi"),
                 everything(args.own),
             ),
-            "shift": shifts(half, own, line),
-            "players": players(same, own, line),
+            "shift": shifts(half, own, change),
+            "players": players(same, own, change),
         }
     else:
-        found = unasked(own, tuple(json.loads(line_file.read_text())))
+        found = unasked(own, tuple(json.loads(change_file.read_text())))
     text = json.dumps(found, indent=2)
     print(text)
     (args.out / f"{args.name or args.step}.json").write_text(text + "\n")

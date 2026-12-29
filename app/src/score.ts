@@ -46,9 +46,9 @@ export interface Setting {
 /** Chosen in reports/own-scores: the cheapest that is close enough to Lichess. */
 export const SETTING: Setting = {
   nodes: 10_000,
-  again: 80_000,
-  low: 0.1,
-  high: 0.35,
+  again: 60_000,
+  low: 0.08,
+  high: 0.4,
   backwards: true,
   scale: 1.17,
 };
