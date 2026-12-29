@@ -140,6 +140,9 @@ def test(args: argparse.Namespace) -> dict:
     rows = between(load(args.rows)).join(now, on=["game_id", "ply"], how="inner")
     y, old = rows["blunder"].to_numpy(), rows["typical"].to_numpy()
     new = Judge.load(args.folder).predict(rows)
+    if args.keep:
+        kept = rows.with_columns(pl.Series("typical", new)).drop("speed", "clock_share", "blunder")
+        kept.write_parquet(args.keep)
     better, bands_new = gain(rows, new, old), honest(rows, new)
     off = [abs(one["points off"]) for kind in bands_new.values() for one in kind]
     return {
@@ -220,6 +223,7 @@ def main() -> None:
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--now", type=Path)
     parser.add_argument("--test", type=Path, help="range: other games to test it on")
+    parser.add_argument("--keep", type=Path, help="test: where to keep the new model's chances")
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--trees", nargs="+", default=["trees"], help="choose: names of the trees")
     parser.add_argument("--nets", nargs="*", default=["net"], help="choose: names of the networks")

@@ -101,7 +101,7 @@ def model_bytes(judge: Judge) -> bytes:
 
 
 def as_stored(net: BlunderNet) -> BlunderNet:
-    """The same network with the rounded numbers of the file, so that the app can be held to them."""
+    """The same network with the rounded numbers of the file. The app is held to those."""
     net = copy.deepcopy(net).eval()
 
     with torch.no_grad():
