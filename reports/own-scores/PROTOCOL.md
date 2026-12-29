@@ -139,3 +139,22 @@ with before anything else.
   0.93 and 1.07 in every period, and between 0.97 and 1.03 for all periods together.
 - A period that fails gets no levels from Lichess's scores. The app then scores these games itself, or says that it
   can't judge them.
+
+### The periods
+
+Read off `months.json`, and off more samples of the days around each change. Fixed before the app's engine scored
+a single game for this step. "Blunders" is for every 100 moves of players rated 1400 to 1900 in blitz and rapid. "Two
+points ahead" is the middle score, in pawns, of quiet positions with two points of material more.
+
+| From | Blunders | Two points ahead | What fits in time |
+|---|---:|---:|---|
+| April 2017 | 5.4 to 6.5, rising slowly | 3.2 to 4.1 | |
+| January 2019 | 6.4 to 7.7 | 4.2 to 4.7 | |
+| December 2020 | 7.7 to 8.6 | 4.9 to 5.5 | |
+| June 2021 | 8.0 to 9.4 | 5.7 to 6.6 | |
+| 5 December 2022 | 5.9 to 7.3 | 4.0 to 5.1 | Stockfish 15.1, which gave its scores a new unit |
+| March 2024 | 5.3 to 6.3 | 3.8 to 4.3 | |
+| 26 July 2026 | 6.2 to 7.0 | 4.4 to 5.0 | |
+| 6 September 2026 | 7.0 to 7.4 | 5.1 to 5.5 | |
+
+The model learned in the last period, so its factor is 1. It is tested like the others.
