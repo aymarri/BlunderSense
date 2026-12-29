@@ -4,6 +4,7 @@ import ratings from "../../reports/chess-com/conversion.json";
 import chances from "../../reports/first-results/results.json";
 import themes from "../../reports/narrow-themes/results.json";
 import months from "../../reports/own-scores/months.json";
+import moments from "../../reports/when/results.json";
 import { line, plot, words } from "./chart.ts";
 import { draw, make } from "./dom.ts";
 
@@ -81,10 +82,16 @@ interface Agreement {
   high?: number;
 }
 
-/** Every weakness that was tested, with its range and the mark it had to reach. */
-export function weaknesses(): HTMLElement {
+/** Every weakness that a study tested, with its range and the mark it had to reach. */
+function lasting(
+  study: {
+    themes: Record<string, { verdict: string; alternating: object; "in time order": object }>;
+  },
+  title: string,
+  sure: string,
+): HTMLElement {
   const PASS = 0.33;
-  const rows = Object.entries(themes.themes)
+  const rows = Object.entries(study.themes)
     .flatMap(([name, theme]) => {
       const { own_agreement: first, low, high } = theme.alternating as Agreement;
       const second = (theme["in time order"] as Agreement).own_agreement;
@@ -114,10 +121,10 @@ export function weaknesses(): HTMLElement {
     }
   });
   return figure(
-    "Does a weakness in half of the games show up in the other half?",
+    title,
     element,
     numbers(
-      ["Weakness", "Agreement", "95% range", "Split by time"],
+      ["Weakness", "Agreement", `${sure} range`, "Split by time"],
       rows.map(({ name, first, second, low, high }) => [
         name,
         first.toFixed(2),
@@ -127,6 +134,16 @@ export function weaknesses(): HTMLElement {
     ),
   );
 }
+
+export const weaknesses = () =>
+  lasting(themes, "Does a weakness in half of the games show up in the other half?", "95%");
+
+export const occasions = () =>
+  lasting(
+    moments,
+    "Does going wrong at such moments in half of the games show up in the other half?",
+    "99.6%",
+  );
 
 /** The same number means more on chess.com. */
 export function elsewhere(): HTMLElement {

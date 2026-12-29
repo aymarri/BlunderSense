@@ -1,6 +1,6 @@
 /** What the studies found, and what they did not. The numbers are from the pages in reports/. */
 import { make } from "./dom.ts";
-import { elsewhere, rightChances, weaknesses, years } from "./studies.ts";
+import { elsewhere, occasions, rightChances, weaknesses, years } from "./studies.ts";
 
 const REPORTS = "https://github.com/aymarri/BlunderSense/blob/main/reports";
 
@@ -66,6 +66,7 @@ const FINDINGS: Finding[] = [
       "of these moments. But even with 200 games, nobody can tell from them that one player suffers more " +
       "from it than the next.",
     source: "when",
+    chart: occasions,
   },
   {
     state: "holds",
