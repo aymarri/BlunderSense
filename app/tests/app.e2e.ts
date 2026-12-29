@@ -13,8 +13,11 @@ const games = (count: number, name = "Tester") =>
     .join("\n")
     .replaceAll('"Example"', `"${name}"`);
 
-/** What WebKit says when a download ends because its page was left. */
-const CUT_OFF = /due to access control checks|TypeError: Load failed/;
+/** What some browsers say when a download ends because its page was left. */
+const CUT_OFF: Record<string, RegExp> = {
+  webkit: /due to access control checks|TypeError: Load failed/,
+  firefox: /NS_BINDING_ABORTED/,
+};
 
 /** Any error on the page fails the test. */
 const test = base.extend<{ quiet: void }>({
@@ -32,8 +35,7 @@ const test = base.extend<{ quiet: void }>({
       });
       await use();
       const leaving = ({ text, at }: (typeof trouble)[0]) =>
-        browserName === "webkit" &&
-        CUT_OFF.test(text) &&
+        CUT_OFF[browserName]?.test(text) &&
         loaded.some((next) => next > at - 500 && next < at + 5000);
       expect(trouble.filter((one) => !leaving(one)).map(({ text }) => text)).toEqual([]);
     },
