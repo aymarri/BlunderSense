@@ -8,6 +8,8 @@ export interface Reason {
   before: number;
   after: number;
   best: Legal | undefined;
+  /** How the opponent goes on after the move played. */
+  reply: string[];
   words: Explained | null;
 }
 
@@ -42,6 +44,7 @@ export async function reasonFor(
     before,
     after,
     best: legal.find((m) => m.uci === best.line[0]),
+    reply: reply.line,
     words: rust.explain({ fen, played, best: best.line, reply: reply.line, before, after }),
   };
 }

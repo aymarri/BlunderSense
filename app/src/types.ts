@@ -77,13 +77,3 @@ export interface Explained {
   missed?: Claim | null;
   cure?: string | null;
 }
-
-/** One of the stage 3 positions. */
-export interface Position {
-  level: number;
-  fen: string;
-  chance_here: number;
-  right: string[];
-  line: string;
-  winning_chance: number;
-}

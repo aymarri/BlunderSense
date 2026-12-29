@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import axe from "axe-core";
 import { expect, type Page, test as base } from "@playwright/test";
-import deeper from "../../reports/trainable-positions/deeper-check.json" with { type: "json" };
-import positions from "../../reports/trainable-positions/positions.json" with { type: "json" };
 
 const LICHESS = "https://lichess.org/api/games/user/**";
 const pgn = readFileSync(new URL("../public/example.pgn", import.meta.url), "utf8");
@@ -50,6 +48,15 @@ async function ask(page: Page, name: string) {
   await page.getByLabel("Your Lichess name").fill(name);
   await page.getByRole("button", { name: "Read my games" }).click();
 }
+
+type Row = [string, string[], number];
+const rowsOf = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../public/practice/${name}.json`, import.meta.url), "utf8"));
+/** Only these positions, so that a test knows what it will see. */
+const serve = (page: Page, name: string, rows: unknown[]) =>
+  page.route(`**/practice/${name}.json`, (route) => route.fulfill({ json: rows }));
+
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 async function accessible(page: Page) {
   await page.evaluate(`${axe.source};0`);
@@ -132,9 +139,9 @@ test("own blunders can be played again", async ({ page }) => {
     await expect(page.locator(".answer")).toContainText("is a good move here.");
   }
   await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page.locator("#practice h1")).toHaveText("You found 0 of 10 on the first try.");
+  await expect(page.locator("#practice h1")).toHaveText("You got 0 of 10 on the first try.");
   await page.getByRole("link", { name: "Done" }).click();
-  await expect(page.locator("#practice h1")).toHaveText("Practise");
+  await expect(page.locator("#practice h1")).toHaveText("Done for today.");
   await page.getByRole("link", { name: "Report" }).click();
   await expect(page.locator("#report h1")).toBeVisible();
   await expect(page.locator("#practice")).toBeHidden();
@@ -202,6 +209,7 @@ test("pieces can be dragged, and go back when dropped on a wrong square", async 
 });
 
 test("the board turns, and its colour is remembered", async ({ page }) => {
+  await serve(page, "1400", [[START, ["e2e4"], 0.3]]);
   await page.goto("/#practice=1400");
   const corner = page.locator("#practice .squares > :first-child");
   await expect(corner).toHaveAttribute("data-square", "a8");
@@ -532,53 +540,132 @@ test("a player without any games can still practise", async ({ page }) => {
   await ask(page, "Tester");
   await expect(page.locator("#nothing h1")).toHaveText("Tester has no games to read yet.");
   expect(await fits(page)).toBe(true);
-  await page.getByRole("link", { name: "Practise positions" }).click();
-  await expect(page.locator("#practice h1")).toHaveText("Positions for 1400");
-  await page.getByRole("link", { name: "Practice" }).click();
+  await page.getByRole("link", { name: "Practise" }).click();
+  await expect(page.locator("#practice")).toContainText("new ones for a rating of 1400");
   await page.getByLabel("Rating").selectOption("1600");
-  await page.getByRole("link", { name: "Start" }).click();
-  await expect(page.locator("#practice h1")).toHaveText("Positions for 1600");
-});
-
-test("a strong player is told that there is no set for their rating", async ({ page }) => {
-  await answer(page, games(20).replace(/^\[(White|Black)Elo ".*"\]/gm, '[$1Elo "2250"]'));
-  await ask(page, "Tester");
-  await expect(page.locator("#report .summary")).toContainText("a typical player rated 2250");
-  await page.getByRole("link", { name: "Practice" }).click();
-  await expect(page.locator("#practice")).toContainText("There is no set for 2250 yet. 2000 is the nearest.");
   await page.getByRole("link", { name: "Start" }).last().click();
-  await expect(page.locator("#practice h1")).toHaveText("Positions for 2000");
+  await expect(page.locator("#practice h1")).toHaveText("Positions for 1600");
+  // The rating is remembered for the daily practice.
+  await page.getByRole("link", { name: "Practice" }).click();
+  await expect(page.locator("#practice")).toContainText("new ones for a rating of 1600");
 });
 
 test("the known right moves of every level are accepted", async ({ page }) => {
-  const doubtful = new Set(deeper.doubtful.map((d) => d.fen));
   await page.goto("/");
-  for (const level of [1000, 1200, 1400, 1600, 1800, 2000]) {
+  for (let level = 800; level <= 2400; level += 200) {
+    const [first]: Row[] = rowsOf(String(level));
+    await serve(page, String(level), [first]);
     await page.getByRole("link", { name: "Practice" }).click();
     await page.getByLabel("Rating").selectOption(String(level));
-    await page.getByRole("link", { name: "Start" }).click();
+    await page.getByRole("link", { name: "Start" }).last().click();
     await expect(page.locator("#practice h1")).toHaveText(`Positions for ${level}`);
-    const left = positions.positions.filter((p) => p.level === level && !doubtful.has(p.fen));
-    const [first] = left;
-    await expect(page.locator("#practice h2")).toContainText(`Position 1 of ${left.length}:`);
-    const uci = await page.evaluate(
-      async ([fen, san]) => {
-        const { instance } = await WebAssembly.instantiateStreaming(fetch("blundersense.wasm"));
-        const door = instance.exports as any;
-        const bytes = new TextEncoder().encode(JSON.stringify({ do: "moves", fen }));
-        const room = door.room(bytes.length);
-        new Uint8Array(door.memory.buffer, room, bytes.length).set(bytes);
-        const at = door.ask(room, bytes.length);
-        const length = new DataView(door.memory.buffer).getUint32(at, true);
-        const text = new TextDecoder().decode(new Uint8Array(door.memory.buffer, at + 4, length));
-        return JSON.parse(text).find((m: any) => m.san === san).uci as string;
-      },
-      [first.fen, first.right[0]],
-    );
+    await expect(page.locator("#practice h2")).toContainText("Position 1 of 1:");
+    const [uci] = first[1];
     await play(page, uci);
-    if (uci.length > 4) await page.locator(".promote button").first().click();
-    await expect(page.locator(".answer")).toContainText(`${first.right[0]} is right.`);
+    if (uci.length > 4) {
+      const piece = { q: "queen", r: "rook", b: "bishop", n: "knight" }[uci[4]]!;
+      await page.locator(".promote").getByRole("button", { name: piece }).click();
+    }
+    await expect(page.locator(".answer")).toContainText("is right.");
+    await expect(page.locator(".others")).toContainText(`players rated ${level} blunder here.`);
   }
+});
+
+const UNSAFE = ["4k3/8/2p5/8/4P3/2N5/8/4K3 w - - 0 1", "c3d5", false, ["c6d5", "e4d5"]];
+const SAFE = ["4k3/8/2p5/8/4P3/2NQ4/8/4K3 w - - 0 1", "d3d6", true, ["e8f7"]];
+
+test("a drill asks for yes or no, and a mistake can be punished", async ({ page }) => {
+  for (const group of [0, 1, 2]) await serve(page, `safe-${group}`, [UNSAFE]);
+  await page.goto("/#practice");
+  await page.getByRole("link", { name: "Start" }).nth(1).click();
+  await expect(page.locator("#practice h1")).toHaveText("Is this piece safe there?");
+  await expect(page.locator(".answer")).toHaveText("Nd5: is this piece safe there?");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  await page.getByRole("button", { name: "Yes, it is safe" }).click();
+  await expect(page.locator(".answer")).toHaveText("No. Nd5 is not safe. The answer is cxd5.");
+  await page.getByRole("button", { name: "Punish it yourself" }).click();
+  await expect(page.locator("#practice h2")).toHaveText("You are Black now");
+  await play(page, "e8d7");
+  await expect(page.locator(".answer")).toHaveText("Kd7 lets it slip. There is something stronger.");
+  await play(page, "c6d5");
+  await expect(page.locator(".answer")).toContainText(/They play .* Go on\.|That is how it is punished\./);
+  await page.getByRole("button", { name: "Back to the exercise" }).click();
+  await expect(page.locator("#practice h2")).toHaveText("Position 1 of 1: White to move");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.locator("#practice h1")).toHaveText("You got 0 of 1 on the first try.");
+  await expect(page.locator("#practice")).toContainText("1 for tomorrow so far.");
+});
+
+test("the right answer of a drill is not always no", async ({ page }) => {
+  for (const group of [0, 1, 2]) await serve(page, `safe-${group}`, [SAFE]);
+  await page.goto("/#practice=safe");
+  await page.getByRole("button", { name: "Yes, it is safe" }).click();
+  await expect(page.locator(".answer")).toContainText("Right. Qd6 is safe.");
+  await expect(page.getByRole("button", { name: "Punish it yourself" })).toHaveCount(0);
+});
+
+test("what was missed comes back the next day", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
+  const [row]: Row[] = rowsOf("1400");
+  await serve(page, "1400", [row]);
+  await page.goto("/#practice=1400");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.locator("#practice")).toContainText("1 for tomorrow so far.");
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(page.locator("#practice h1")).toHaveText("Done for today.");
+
+  await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
+  await page.reload();
+  await expect(page.locator("#practice h1")).toHaveText("Today's practice");
+  await expect(page.locator("#practice .lead")).toContainText("1 that you missed before");
+  await page.getByRole("link", { name: "Start" }).first().click();
+  await expect(page.locator("#practice .task h2")).toContainText("Position 1 of");
+  await play(page, row[1][0]);
+  if (row[1][0].length > 4) await page.locator(".promote button").first().click();
+  await expect(page.locator(".answer")).toContainText("is right.");
+});
+
+/** Gives every position up, and leaves. */
+async function surrender(page: Page) {
+  const next = page.getByRole("button", { name: /Next position|Finish/ });
+  const give = page.getByRole("button", { name: /Show me|^Yes/ });
+  for (let left = true; left; ) {
+    await give.click();
+    left = (await next.textContent()) !== "Finish";
+    await next.click();
+  }
+  await page.getByRole("link", { name: "Done" }).click();
+}
+
+test("the test of the training trains one habit only, for five days", async ({ page }) => {
+  test.slow();
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
+  await answer(page, games(105));
+  await ask(page, "Tester");
+  await expect(page.locator("#report h1")).toBeVisible();
+  await page.getByRole("link", { name: "Practice" }).click();
+  const box = page.locator(".offer", { hasText: "Does it help you?" });
+  await expect(box).toContainText("this app doesn't claim it");
+  await box.getByRole("button", { name: "Start the test" }).click();
+  await expect(box).toContainText("0 of 5 sessions are done");
+  const drills = page.locator(".offer h2", { hasText: /piece safe|you take/ });
+  await expect(drills).toHaveCount(1);
+  const drawn = (await drills.textContent())!;
+  await expect(box).toContainText(`The app drew "${drawn}" for you`);
+  await accessible(page);
+  for (let day = 1; day <= 5; day++) {
+    await page.clock.setFixedTime(new Date(2026, 11, day, 13));
+    await page.goto("/#practice=today");
+    await page.reload();
+    await expect(page.locator("#practice h1")).toHaveText("Today's practice");
+    await surrender(page);
+    if (day < 5) await expect(box).toContainText(`${day} of 5 sessions are done`);
+  }
+  await expect(box).toContainText("All 5 sessions are done. 0 of 200 games since then");
+  await box.getByRole("button", { name: "Stop the test" }).click();
+  await expect(drills).toHaveCount(2);
 });
 
 test("problems are explained and can be tried again", async ({ page }) => {

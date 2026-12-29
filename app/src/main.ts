@@ -13,13 +13,13 @@ import { contrast } from "./home.ts";
 import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { keeping } from "./keeping.ts";
-import { level, usualRating } from "./level.ts";
+import { level } from "./level.ts";
 import { began, EXAMPLE, isOwn, judgedOf, type Kept } from "./library.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
 import { judge, waiting } from "./reading.ts";
-import { entriesOf, ownTasks, type Report, report } from "./report.ts";
+import { entriesOf, type Report, report } from "./report.ts";
 import type { Waiting } from "./scorer.ts";
 import {
   LICHESS,
@@ -36,7 +36,6 @@ import {
 } from "./sites.ts";
 import { forgetAll, lastVisit, save, savedGames, visited } from "./store.ts";
 import type { Tools } from "./told.ts";
-import { type Decision, isBlunder } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 const TOO_OLD =
@@ -383,7 +382,7 @@ function nothing(who: Who): void {
     make(
       "div",
       { class: "row" },
-      make("a", { class: "main", href: "#practice=set" }, "Practise positions"),
+      make("a", { class: "main", href: "#practice" }, "Practise"),
       make("a", { class: "plain", href: "#example" }, "See an example report"),
     ),
   );
@@ -433,30 +432,20 @@ async function lookAt(what: string | null): Promise<void> {
   show("game");
 }
 
-/** The page to choose on, or a session: "own", "set" for the nearest rating, or a rating. */
+/** Where practising starts, or one of its sessions, like "today" or a rating. */
 async function practise(what: string | null): Promise<void> {
   const asked = location.hash;
   try {
-    // The positions are only loaded by those who want them.
-    const { chooser, forLevel, fromOwn, nearest, training } = await import("./practice.ts");
-    const decisions: Decision[] = judgedOf(latest?.kept ?? []).decisions;
-    const rating = usualRating(decisions);
-    const own = ownTasks(decisions.filter(isBlunder));
-    const wanted = what === "own" && own.length ? own : null;
-    let page: HTMLElement[];
-    if (!what || (what === "own" && !wanted)) {
-      page = chooser(own.length, rating, !!latest && !latest.who);
-    } else {
-      const level = nearest(Number(what) || (rating ?? 1500));
-      const tasks = wanted ? fromOwn(wanted) : forLevel(level);
-      const heading = wanted ? "Your own blunders, once more" : `Positions for ${level}`;
-      page = training(await tools(), tasks, heading);
-    }
+    // Only loaded by those who want it.
+    const { practising } = await import("./practising.ts");
+    const visitor = latest ? { who: latest.who, kept: latest.kept } : { who: job?.who ?? remembered() };
+    const again = () => void (location.hash === asked && practise(what));
+    const page = await practising(what, visitor, tools, again);
     if (location.hash !== asked) return;
     byId("practice").replaceChildren(...page);
     show("practice");
   } catch (error) {
-    sorry(error, "The practice page could not be loaded. Try again.");
+    if (location.hash === asked) sorry(error, "The practice page could not be loaded. Try again.");
   }
 }
 

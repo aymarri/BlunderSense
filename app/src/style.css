@@ -611,6 +611,11 @@ form label {
   stroke: #17734a;
 }
 
+.arrow.asked {
+  fill: #2f48c8;
+  stroke: #2f48c8;
+}
+
 .arrow path {
   stroke: none;
 }

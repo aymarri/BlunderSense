@@ -103,7 +103,7 @@ export interface View {
   /** A move to mark, like "e2e4". */
   move?: string;
   /** Draws the move as an arrow too. */
-  arrow?: "bad" | "good";
+  arrow?: "bad" | "good" | "asked";
   /** Says what the board shows, for people who cannot see it. */
   label: string;
 }

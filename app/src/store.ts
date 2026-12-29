@@ -6,12 +6,27 @@
  */
 import { idOf } from "./games.ts";
 import type { Kept } from "./library.ts";
+import type { Card } from "./memory.ts";
 import { LICHESS, type Who } from "./sites.ts";
+import type { Trial } from "./trial.ts";
 import type { Decision } from "./types.ts";
 
 const NAME = "blundersense";
 const GAMES = "games";
 const PLAYERS = "players";
+const CARDS = "cards";
+const DIARY = "diary";
+const STORES = [GAMES, PLAYERS, CARDS, DIARY];
+/** The diary is one single thing, kept under its own name. */
+const THE_DIARY = "diary";
+
+/** The days on which somebody practised, and the test of the training if one is running. */
+export interface Diary {
+  days: number[];
+  trial?: Trial;
+  /** The rating of the last set, for those whose games are not here. */
+  level?: number;
+}
 
 interface Saved {
   /** See `keyOf`. */
@@ -49,11 +64,15 @@ let opening: Promise<IDBDatabase> | undefined;
 
 function database(): Promise<IDBDatabase> {
   opening ??= new Promise<IDBDatabase>((done, fail) => {
-    const request = indexedDB.open(NAME, 2);
+    const request = indexedDB.open(NAME, 3);
     request.onupgradeneeded = ({ oldVersion }) => {
       const { result } = request;
       if (oldVersion < 1) result.createObjectStore(GAMES, { keyPath: ["player", "id"] });
       if (oldVersion < 2) result.createObjectStore(PLAYERS, { keyPath: "player" });
+      if (oldVersion < 3) {
+        result.createObjectStore(CARDS, { keyPath: "id" });
+        result.createObjectStore(DIARY);
+      }
     };
     request.onsuccess = () => {
       const found = request.result;
@@ -72,19 +91,19 @@ function database(): Promise<IDBDatabase> {
   return opening;
 }
 
-/** Runs one transaction over both stores, or gives `otherwise` when this browser refuses. */
+/** Runs one transaction over everything, or gives `otherwise` when this browser refuses. */
 async function using<T>(
   mode: IDBTransactionMode,
-  work: (games: IDBObjectStore, players: IDBObjectStore) => Promise<T> | T,
+  work: (store: (name: string) => IDBObjectStore) => Promise<T> | T,
   otherwise: T,
 ): Promise<T> {
   try {
-    const transaction = (await database()).transaction([GAMES, PLAYERS], mode);
+    const transaction = (await database()).transaction(STORES, mode);
     const ended = new Promise<void>((done, fail) => {
       transaction.oncomplete = () => done();
       transaction.onabort = transaction.onerror = () => fail(transaction.error);
     });
-    const found = await work(transaction.objectStore(GAMES), transaction.objectStore(PLAYERS));
+    const found = await work((name) => transaction.objectStore(name));
     await ended;
     return found;
   } catch {
@@ -100,9 +119,9 @@ export async function save(who: Who, kept: Kept[]): Promise<void> {
   const player = keyOf(who);
   await using(
     "readwrite",
-    (games) => {
+    (store) => {
       for (const { id, pgn, decisions } of kept) {
-        games.put({ player, id, pgn, decisions, by: __JUDGE__ } satisfies Saved);
+        store(GAMES).put({ player, id, pgn, decisions, by: __JUDGE__ } satisfies Saved);
       }
     },
     undefined,
@@ -113,7 +132,7 @@ export async function save(who: Who, kept: Kept[]): Promise<void> {
 export async function savedGames(who: Who): Promise<(Omit<Kept, "decisions"> & Partial<Kept>)[]> {
   const found = await using(
     "readonly",
-    (games) => settled<Saved[]>(games.getAll(all(keyOf(who)))),
+    (store) => settled<Saved[]>(store(GAMES).getAll(all(keyOf(who)))),
     [],
   );
   return found.map(({ id, pgn, decisions, by }) => ({
@@ -126,23 +145,38 @@ export async function savedGames(who: Who): Promise<(Omit<Kept, "decisions"> & P
 export const lastVisit = (who: Who): Promise<Visit | undefined> =>
   using(
     "readonly",
-    (_, players) => settled<Visited | undefined>(players.get(keyOf(who))),
+    (store) => settled<Visited | undefined>(store(PLAYERS).get(keyOf(who))),
     undefined,
   );
 
 export const visited = (who: Who, { asked, more }: Visit): Promise<void> =>
   using(
     "readwrite",
-    (_, players) => void players.put({ player: keyOf(who), asked, more } satisfies Visited),
+    (store) => void store(PLAYERS).put({ player: keyOf(who), asked, more } satisfies Visited),
     undefined,
   );
+
+export const cards = (): Promise<Card[]> =>
+  using("readonly", (store) => settled<Card[]>(store(CARDS).getAll()), []);
+
+export const saveCard = (card: Card): Promise<void> =>
+  using("readwrite", (store) => void store(CARDS).put(card), undefined);
+
+export const diary = async (): Promise<Diary> =>
+  (await using(
+    "readonly",
+    (store) => settled<Diary | undefined>(store(DIARY).get(THE_DIARY)),
+    undefined,
+  )) ?? { days: [] };
+
+export const saveDiary = (now: Diary): Promise<void> =>
+  using("readwrite", (store) => void store(DIARY).put(now, THE_DIARY), undefined);
 
 /** Removes everything this app ever stored here. */
 export async function forgetAll(): Promise<void> {
   try {
-    const transaction = (await database()).transaction([GAMES, PLAYERS], "readwrite");
-    await settled(transaction.objectStore(GAMES).clear());
-    await settled(transaction.objectStore(PLAYERS).clear());
+    const transaction = (await database()).transaction(STORES, "readwrite");
+    await Promise.all(STORES.map((name) => settled(transaction.objectStore(name).clear())));
   } finally {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(NAME)) localStorage.removeItem(key);
@@ -150,39 +184,74 @@ export async function forgetAll(): Promise<void> {
   }
 }
 
-/** Everything that is kept here, as a file for the visitor. */
-export async function copy(): Promise<{ text: string; games: number }> {
-  const [games, players] = await using(
-    "readonly",
-    async (games, players) => [
-      await settled<Saved[]>(games.getAll()),
-      await settled<Visited[]>(players.getAll()),
-    ],
-    [[], []] as [Saved[], Visited[]],
-  );
-  // What was found in the games takes far more room than the games, and can be found again.
-  const short = games.map(({ player, id, pgn }) => ({ player, id, pgn }));
-  const text = JSON.stringify({ app: "BlunderSense", version: 1, games: short, players });
-  return { text, games: games.length };
+interface Copy {
+  app: string;
+  version: number;
+  games: Pick<Saved, "player" | "id" | "pgn">[];
+  players?: Visited[];
+  cards?: Card[];
+  diary?: Diary;
 }
 
-/** Adds the games of such a file. Fails when it is something else. The answer is how many. */
+/** Everything that is kept here, as a file for the visitor. */
+export async function copy(): Promise<{ text: string; games: number; cards: number }> {
+  const none = { games: [] as Saved[], players: [] as Visited[], cards: [] as Card[] };
+  const found = await using(
+    "readonly",
+    async (store) => ({
+      games: await settled<Saved[]>(store(GAMES).getAll()),
+      players: await settled<Visited[]>(store(PLAYERS).getAll()),
+      cards: await settled<Card[]>(store(CARDS).getAll()),
+      diary: await settled<Diary | undefined>(store(DIARY).get(THE_DIARY)),
+    }),
+    none,
+  );
+  // What was found in the games takes far more room than the games, and can be found again.
+  const games = found.games.map(({ player, id, pgn }) => ({ player, id, pgn }));
+  const text = JSON.stringify({ app: "BlunderSense", version: 2, ...found, games } satisfies Copy);
+  return { text, games: games.length, cards: found.cards.length };
+}
+
+const fineCard = (card: Card): boolean =>
+  typeof card?.id === "string" &&
+  card.task?.id === card.id &&
+  typeof card.task.fen === "string" &&
+  Number.isFinite(card.step) &&
+  (card.due === null || Number.isFinite(card.due));
+
+const fineTrial = (trial?: Trial): Trial | undefined =>
+  trial &&
+  typeof trial.player === "string" &&
+  (trial.drill === 0 || trial.drill === 1) &&
+  [trial.started, trial.sessions, trial.trained ?? 0].every(Number.isFinite)
+    ? trial
+    : undefined;
+
+/** Adds what is in such a file. Fails when it is something else. The answer is how many games. */
 export async function putBack(text: string): Promise<number> {
-  const { app, games, players = [] } = JSON.parse(text);
-  if (app !== "BlunderSense" || !Array.isArray(games)) throw new Error("Not one of our files.");
-  const fine = games.filter(
-    ({ player, id, pgn }: Saved) =>
+  const found: Copy = JSON.parse(text);
+  if (found.app !== "BlunderSense" || !Array.isArray(found.games)) {
+    throw new Error("Not one of our files.");
+  }
+  const games = found.games.filter(
+    ({ player, id, pgn }) =>
       typeof player === "string" && typeof pgn === "string" && id && idOf(pgn) === id,
   );
-  const visits = (players as Visited[]).filter(
+  const visits = (found.players ?? []).filter(
     ({ player, asked }) => typeof player === "string" && Number.isFinite(asked),
   );
+  const days = (found.diary?.days ?? []).filter(Number.isInteger);
+  const now = await diary();
   const added = await using(
     "readwrite",
-    (store, visited) => {
-      for (const { player, id, pgn } of fine) store.put({ player, id, pgn });
-      for (const { player, asked, more } of visits) visited.put({ player, asked, more: !!more });
-      return fine.length;
+    (store) => {
+      for (const { player, id, pgn } of games) store(GAMES).put({ player, id, pgn });
+      for (const { player, asked, more } of visits) store(PLAYERS).put({ player, asked, more: !!more });
+      for (const card of (found.cards ?? []).filter(fineCard)) store(CARDS).put(card);
+      const all = [...new Set([...now.days, ...days])].sort((a, b) => a - b);
+      const trial = now.trial ?? fineTrial(found.diary?.trial);
+      store(DIARY).put({ ...now, days: all, trial } satisfies Diary, THE_DIARY);
+      return games.length;
     },
     -1,
   );

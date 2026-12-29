@@ -1,0 +1,226 @@
+{
+  "seed": 13,
+  "checks": [
+    {
+      "games": 50,
+      "effect": 1,
+      "drift": 0,
+      "helped": 0.0465,
+      "harmed": 0.035,
+      "true value in range": 0.9185
+    },
+    {
+      "games": 50,
+      "effect": 1,
+      "drift": 0.3,
+      "helped": 0.049,
+      "harmed": 0.03,
+      "true value in range": 0.921
+    },
+    {
+      "games": 50,
+      "effect": 0.8,
+      "drift": 0,
+      "helped": 0.128,
+      "harmed": 0.0105,
+      "true value in range": 0.9295
+    },
+    {
+      "games": 50,
+      "effect": 0.5,
+      "drift": 0,
+      "helped": 0.3735,
+      "harmed": 0.0005,
+      "true value in range": 0.948
+    },
+    {
+      "games": 200,
+      "effect": 1,
+      "drift": 0,
+      "helped": 0.0455,
+      "harmed": 0.048,
+      "true value in range": 0.9065
+    },
+    {
+      "games": 200,
+      "effect": 1,
+      "drift": 0.3,
+      "helped": 0.04,
+      "harmed": 0.039,
+      "true value in range": 0.921
+    },
+    {
+      "games": 200,
+      "effect": 0.8,
+      "drift": 0,
+      "helped": 0.209,
+      "harmed": 0.005,
+      "true value in range": 0.9255
+    },
+    {
+      "games": 200,
+      "effect": 0.5,
+      "drift": 0,
+      "helped": 0.8055,
+      "harmed": 0,
+      "true value in range": 0.929
+    },
+    {
+      "games": 800,
+      "effect": 1,
+      "drift": 0,
+      "helped": 0.0495,
+      "harmed": 0.046,
+      "true value in range": 0.9045
+    },
+    {
+      "games": 800,
+      "effect": 1,
+      "drift": 0.3,
+      "helped": 0.0495,
+      "harmed": 0.0465,
+      "true value in range": 0.904
+    },
+    {
+      "games": 800,
+      "effect": 0.8,
+      "drift": 0,
+      "helped": 0.5435,
+      "harmed": 0.0005,
+      "true value in range": 0.921
+    },
+    {
+      "games": 800,
+      "effect": 0.5,
+      "drift": 0,
+      "helped": 0.9975,
+      "harmed": 0,
+      "true value in range": 0.934
+    }
+  ],
+  "power": [
+    {
+      "effect": 0.7,
+      "noticed": [
+        {
+          "games": 50,
+          "share": 0.1505
+        },
+        {
+          "games": 100,
+          "share": 0.2575
+        },
+        {
+          "games": 150,
+          "share": 0.335
+        },
+        {
+          "games": 200,
+          "share": 0.3935
+        },
+        {
+          "games": 300,
+          "share": 0.514
+        },
+        {
+          "games": 400,
+          "share": 0.6345
+        },
+        {
+          "games": 600,
+          "share": 0.7665
+        },
+        {
+          "games": 800,
+          "share": 0.8575
+        },
+        {
+          "games": 1200,
+          "share": 0.937
+        }
+      ]
+    },
+    {
+      "effect": 0.5,
+      "noticed": [
+        {
+          "games": 50,
+          "share": 0.371
+        },
+        {
+          "games": 100,
+          "share": 0.5775
+        },
+        {
+          "games": 150,
+          "share": 0.721
+        },
+        {
+          "games": 200,
+          "share": 0.8075
+        },
+        {
+          "games": 300,
+          "share": 0.9175
+        },
+        {
+          "games": 400,
+          "share": 0.9655
+        },
+        {
+          "games": 600,
+          "share": 0.9905
+        },
+        {
+          "games": 800,
+          "share": 0.9985
+        },
+        {
+          "games": 1200,
+          "share": 1
+        }
+      ]
+    },
+    {
+      "effect": 0.3,
+      "noticed": [
+        {
+          "games": 50,
+          "share": 0.6435
+        },
+        {
+          "games": 100,
+          "share": 0.858
+        },
+        {
+          "games": 150,
+          "share": 0.9645
+        },
+        {
+          "games": 200,
+          "share": 0.9865
+        },
+        {
+          "games": 300,
+          "share": 0.9985
+        },
+        {
+          "games": 400,
+          "share": 1
+        },
+        {
+          "games": 600,
+          "share": 1
+        },
+        {
+          "games": 800,
+          "share": 1
+        },
+        {
+          "games": 1200,
+          "share": 1
+        }
+      ]
+    }
+  ]
+}
