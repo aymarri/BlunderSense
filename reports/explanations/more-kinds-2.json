@@ -1,0 +1,123 @@
+{
+  "blunders": 3000,
+  "explained": 1249,
+  "claims": {
+    "all": {
+      "claims": 1320,
+      "right": 1262,
+      "percent": 95.6
+    },
+    "wrong": {
+      "claims": 972,
+      "right": 931,
+      "percent": 95.8
+    },
+    "hanging_piece": {
+      "claims": 483,
+      "right": 469,
+      "percent": 97.1
+    },
+    "missed": {
+      "claims": 348,
+      "right": 331,
+      "percent": 95.1
+    },
+    "later": {
+      "claims": 255,
+      "right": 239,
+      "percent": 93.7
+    },
+    "pawn": {
+      "claims": 138,
+      "right": 127,
+      "percent": 92.0
+    },
+    "mate": {
+      "claims": 130,
+      "right": 130,
+      "percent": 100.0
+    },
+    "fork": {
+      "claims": 106,
+      "right": 100,
+      "percent": 94.3
+    },
+    "threat": {
+      "claims": 93,
+      "right": 88,
+      "percent": 94.6
+    },
+    "discovered_attack": {
+      "claims": 32,
+      "right": 28,
+      "percent": 87.5
+    },
+    "trapped_piece": {
+      "claims": 25,
+      "right": 25,
+      "percent": 100.0
+    },
+    "back_rank_mate": {
+      "claims": 18,
+      "right": 18,
+      "percent": 100.0
+    },
+    "pin": {
+      "claims": 16,
+      "right": 15,
+      "percent": 93.8
+    },
+    "skewer": {
+      "claims": 8,
+      "right": 7,
+      "percent": 87.5
+    },
+    "removed_defender": {
+      "claims": 8,
+      "right": 8,
+      "percent": 100.0
+    },
+    "stalemate": {
+      "claims": 5,
+      "right": 5,
+      "percent": 100.0
+    },
+    "pinned_defender": {
+      "claims": 3,
+      "right": 3,
+      "percent": 100.0
+    }
+  },
+  "better moves": {
+    "all": {
+      "claims": 289,
+      "right": 289,
+      "percent": 100.0
+    },
+    "better move: to safety": {
+      "claims": 89,
+      "right": 89,
+      "percent": 100.0
+    },
+    "better move: would lose": {
+      "claims": 72,
+      "right": 72,
+      "percent": 100.0
+    },
+    "better move: takes the": {
+      "claims": 71,
+      "right": 71,
+      "percent": 100.0
+    },
+    "better move: blocks the way": {
+      "claims": 36,
+      "right": 36,
+      "percent": 100.0
+    },
+    "better move: protects": {
+      "claims": 21,
+      "right": 21,
+      "percent": 100.0
+    }
+  }
+}

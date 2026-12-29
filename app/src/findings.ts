@@ -88,8 +88,9 @@ const FINDINGS: Finding[] = [
     state: "holds",
     title: "The explanations are true",
     text:
-      "98% of 1,113 explanations survived a second check on the board and by a deeper search. The price: " +
-      "two blunders in three get no explanation, because none could be proven.",
+      "96% of 1,320 explanations survived a second check on the board and by a deeper search. That was the " +
+      "second try, the first one failed at 94.5%. The price: three blunders in five get no explanation, " +
+      "because none could be proven.",
     source: "explanations",
   },
   {

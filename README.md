@@ -67,7 +67,8 @@ predicted were real. Even in the best chosen positions, though, those 200 points
 
 **4. Explanations can be checked too.** BlunderSense says in plain English what went wrong, such as
 "This allows Nxc7+, a fork", and only when an engine line proves it. On 3,000 random blunders it spoke
-up about a third of the time, and 98% of its 1,113 claims were true.
+up for two in five, and 96% of its claims were true. A first version that said more failed its test, and
+stayed out of the app.
 
 **5. The app can score games itself, and that test found a mistake.** Most games on Lichess were never
 analysed, so Stockfish runs on your device and fills the gap. The first test failed: Lichess has changed
