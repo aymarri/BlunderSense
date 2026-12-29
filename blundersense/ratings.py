@@ -23,8 +23,8 @@ import polars as pl
 
 from blundersense.data import load
 from blundersense.level import CLUSTER, NINETY, SPREAD, covered
-from blundersense.own import Change
-from blundersense.persistence import log_odds, player_id, probability
+from blundersense.own import Change, inputs
+from blundersense.persistence import player_id, probability
 
 SPEEDS = ["bullet", "blitz", "rapid"]
 MOVES = [-600, -400, -200, 0, 200, 400, 600, 800, 1000]
@@ -121,9 +121,7 @@ def tables(stem: str, change: Change) -> tuple[pl.DataFrame, np.ndarray]:
     for by in MOVES:
         # Only the ratings differ, but the order of games may too.
         table = load(Path(f"{stem}{by:+}.parquet")).sort("game_id", "ply")
-        z = log_odds(table["typical"].to_numpy())
-        rating = (table["mover_rating"].to_numpy().astype(float) - 1500) / 400
-        columns.append(z + change[0] + change[1] * z + change[2] * rating)
+        columns.append(inputs(table, change)[:, 1])
         if by == 0:
             rows = table
     return rows, np.column_stack(columns)

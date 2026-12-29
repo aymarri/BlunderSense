@@ -78,7 +78,7 @@ few. Three changes follow:
 | 7 | Browser app with your own report | [online](https://aymarri.github.io/BlunderSense/), see [how it is built](../app/README.md) |
 | 8 | Solid ground: more browsers, a self check, clear errors | done |
 | 9 | Redesign, phone first | done |
-| 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | next |
+| 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | [done](../reports/own-scores/README.md), at the third try |
 | 11 | chess.com names, with a rating conversion that is measured first | planned |
 | 12 | Saved games, a page for every game, and progress over time | [done](../reports/progress/README.md) |
 | 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | planned |

@@ -42,6 +42,21 @@ def test_games_are_spread_over_the_months(tmp_path, monkeypatch):
     assert len(sides) == 13 and all(re.fullmatch(r"game\d{4} (white|black)", s) for s in sides)
 
 
+def test_a_second_draw_leaves_out_known_games_and_the_last_period(tmp_path, monkeypatch):
+    def program(command, **_):
+        date = command[1].name.replace("-", ".") + ".05"
+        command[-1].write_text("\n\n".join(game(i, date) for i in range(9)) + "\n")
+
+    monkeypatch.setattr(scale.subprocess, "run", program)
+    for month in ("2018-01", "2024-03"):
+        (tmp_path / month).mkdir()
+    known = frozenset({"game0001", "game0002"})
+    games, _ = scale.pick(tmp_path, "program", STARTS, 20, known)
+    assert len(games) == 7
+    assert not any(place in one for one in games for place in known)
+    assert all("2018" in one for one in games)
+
+
 def test_the_factor_that_was_put_in_is_found(tmp_path, monkeypatch):
     """Scores that were too small by a known factor give too few blunders until it is put right."""
     rng = np.random.default_rng(1)
@@ -63,7 +78,7 @@ def test_the_factor_that_was_put_in_is_found(tmp_path, monkeypatch):
 
     monkeypatch.setattr(scale, "table", table)
     monkeypatch.setattr(scale, "correct", lambda rows, _change: rows["typical"].to_numpy())
-    (tmp_path / "change.json").write_text("[0, 0, 0]")
+    (tmp_path / "change.json").write_text("[0, 0, 0, 0]")
     for name in ("games.txt", "own.pgn"):
         (tmp_path / name).write_text("\n\n".join(games) + "\n")
     lines = "\n".join(f"game{i:04} white" for i in range(len(games)))
@@ -74,3 +89,10 @@ def test_the_factor_that_was_put_in_is_found(tmp_path, monkeypatch):
     assert np.allclose(factors, list(truth.values()), atol=0.04)
     assert found["passes"] and all(period["passes"] for period in found["periods"])
     assert found["periods"][0]["not converted against own"] < 0.8
+
+    # The games of an earlier study only help to learn.
+    known = frozenset(f"game{i:04}" for i in range(100))
+    scale.fit(SimpleNamespace(out=tmp_path, games=tmp_path, program=""), STARTS, known)
+    again = json.loads((tmp_path / "scale.json").read_text())["periods"]
+    assert 140 < again[0]["games in the test"] < 220 and again[2]["games in the test"] == 400
+    assert np.allclose([p["factor"] for p in again], list(truth.values()), atol=0.05)
