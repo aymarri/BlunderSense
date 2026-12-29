@@ -54,7 +54,16 @@ impl Score {
 /// How large Lichess's scores were in each period, compared with the time the model learned from.
 /// Lichess changed its engine and its units several times. From each date on, a score has to be
 /// multiplied by the factor next to it. Learned and tested in reports/own-scores.
-pub const PERIODS: [(u32, f64); 1] = [(0, 1.0)];
+pub const PERIODS: [(u32, f64); 8] = [
+    (0, 1.3),
+    (20_190_101, 1.08),
+    (20_201_201, 1.0),
+    (20_210_601, 0.83),
+    (20_221_205, 1.23),
+    (20_240_301, 1.31),
+    (20_260_726, 1.15),
+    (20_260_906, 1.0),
+];
 
 /// What to do with the scores in a Lichess game before anything else.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -118,6 +127,18 @@ mod tests {
         );
         assert_eq!(Score::Cp(-120).times(1.25), Score::Cp(-150));
         assert_eq!(Score::Mate(3).times(1.25), Score::Mate(3));
+    }
+
+    #[test]
+    fn the_periods_are_those_of_the_study() {
+        let study = include_str!("../../reports/own-scores/scale.json");
+        let found: serde_json::Value = serde_json::from_str(study).unwrap();
+        let learned = found["periods"].as_array().unwrap().iter().map(|period| {
+            assert_eq!(period["passes"], true);
+            let from = period["from"].as_u64().unwrap() as u32;
+            (from, period["factor"].as_f64().unwrap())
+        });
+        assert_eq!(learned.collect::<Vec<_>>(), PERIODS);
     }
 
     #[test]

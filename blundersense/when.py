@@ -16,6 +16,7 @@ The rules were fixed first, in reports/when/PROTOCOL.md. This file only carries 
 The fresh months go through the same steps in a folder of their own. Then:
 
     python -m blundersense.when fresh --data data/when-fresh --out reports/when
+    mkdir data/habits-fresh; cp data/when-fresh/players.txt data/habits-fresh/
     python -m blundersense.narrow expect --rows data/when-fresh/rows.parquet --out data/habits-fresh
     python -m blundersense.when habits --data data/habits-fresh --out reports/when
 """

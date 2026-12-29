@@ -81,24 +81,33 @@ test("the example gives a full report", async ({ page }) => {
   await page.goto("/");
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "See an example report" }).click();
-  await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* players at the same level\./);
-  await expect(page.locator("#report .summary")).toContainText("222 blunders in 104 games");
-  await expect(page.locator("#report circle.yours")).toHaveCount(70);
-  await expect(page.locator("#report circle.shared")).toHaveCount(152);
+  await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* others at this level\./);
+  await expect(page.locator("#report .summary")).toContainText("252 blunders in 104 games");
+  await expect(page.locator("#report circle.yours")).toHaveCount(85);
+  await expect(page.locator("#report circle.shared")).toHaveCount(167);
   await expect(page.locator(".told")).toContainText("This allows Rf1#, which is checkmate.");
-  await expect(page.locator("#report")).toContainText("70 rare, 152 common");
+  await expect(page.locator("#report")).toContainText("85 rare, 167 common");
   await page.getByText("How you go wrong").click();
-  await expect(page.locator("#report")).toContainText("These games have 222, so this report says nothing");
+  await expect(page.locator("#report")).toContainText("These games have 252, so this report says nothing");
   await expect(page.locator("#report")).toContainText("No clear change");
   await page.getByText("Are you getting better?").click();
   await expect(page.locator(".trend")).toContainText(/at the start .* typical, at the end .* typical/);
   await expect(page.locator(".trend .band")).toBeVisible();
   await page.getByText("Where they happen").click();
   const stages = await page.getByRole("table").first().locator("td:first-of-type").allTextContents();
-  expect(stages.map(Number).reduce((sum, n) => sum + n, 0)).toBe(222);
+  expect(stages.map(Number).reduce((sum, n) => sum + n, 0)).toBe(252);
   expect(stages.every((n) => Number(n) > 0)).toBe(true);
   expect(await fits(page)).toBe(true);
 });
+
+/** Waits until the page has stopped scrolling. */
+const stands = (page: Page) =>
+  page.evaluate(async () => {
+    for (let before = NaN; before !== scrollY; ) {
+      before = scrollY;
+      await new Promise((done) => setTimeout(done, 150));
+    }
+  });
 
 test("a blunder can be chosen by dot, by slider and by button", async ({ page }) => {
   await page.goto("/");
@@ -115,6 +124,8 @@ test("a blunder can be chosen by dot, by slider and by button", async ({ page })
   await expect(title).toHaveText(second!);
   await page.locator("#report circle.shared").last().click();
   await expect(page.locator(".blunder")).toContainText(/About [1-9]\d in 100 players at your level/);
+  // The page glides to the blunder, and a tap on a moving page hits another dot.
+  await stands(page);
   await page.locator("#report circle.yours").first().click();
   await expect(title).toHaveText("Kc1");
   await page.getByText("Show me why").click();
@@ -336,7 +347,7 @@ test("every game can be found, filtered and looked through", async ({ page }) =>
   await page.goto("/#example");
   await page.getByRole("link", { name: "Games" }).click();
   await expect(page.locator("#games h1")).toHaveText("104 games, newest first.");
-  await expect(page.locator("#games .summary")).toContainText("104 games with 222 blunders.");
+  await expect(page.locator("#games .summary")).toContainText("104 games with 252 blunders.");
   await expect(page.locator(".games li")).toHaveCount(40);
   await page.getByRole("button", { name: "Show more games" }).click();
   await expect(page.locator(".games li")).toHaveCount(80);
@@ -872,7 +883,7 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   const many = [1, 2, 3].map((n) => games(105).replaceAll("lichess.org/example", `lichess.org/ex${n}`));
   await answer(page, many.join("\n"));
   await ask(page, "Tester");
-  await expect(page.locator("#report .summary")).toContainText("666 blunders in 312 games");
+  await expect(page.locator("#report .summary")).toContainText("756 blunders in 312 games");
   // The picture is drawn one frame after the words.
   await expect(page.locator("#report circle.yours")).not.toHaveCount(0);
   const dots = await page.evaluate(() => {
@@ -896,7 +907,7 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   await page.getByText("How you go wrong").click();
   await expect(page.locator("#report h3").filter({ hasText: "than typical" })).not.toHaveCount(0);
   await expect(page.locator("#report .scale")).toHaveCount(3);
-  await expect(page.locator("#report")).toContainText("of your 666 blunders were captures");
+  await expect(page.locator("#report")).toContainText("of your 756 blunders were captures");
   expect(await fits(page)).toBe(true);
 });
 
