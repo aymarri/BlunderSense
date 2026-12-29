@@ -13,7 +13,7 @@ how each could fail are in [plan.md](plan.md).
 | 10 | Any game, not only analysed ones | next |
 | 11 | chess.com | |
 | 12 | Your games and your progress | done |
-| 13 | Training that is worth doing | |
+| 13 | Training that is worth doing | done |
 | 14 | More explanations, just as true | |
 | 15 | Second study: when do people go wrong? | |
 | 16 | A better model | |
@@ -96,3 +96,22 @@ Choices:
 - **Deleting needs a second tap**, because scoring the games again can take hours.
 - **Some browsers delete such storage** after a week or more without a visit. The app says so next to the
   button for a copy.
+
+## Stage 13: training
+
+- **A daily session of ten**: positions that were missed before, then blunders of the last games, then new
+  ones from the set for your rating. Right answers come back after 1, 3, 8, 21 and 60 days, wrong ones the
+  next day.
+- **Two drills**, one for each habit: "Is this piece safe there?" and "Should you take?". Half of the
+  answers are yes, and nothing you can see without thinking gives them away.
+- **Playing it out.** After a wrong answer you can play the other side and punish it.
+- **A test for one person** of whether a drill helps, with
+  [its own simulation](../reports/training-test/README.md).
+
+Choices:
+
+- **Only the file for your level is loaded**, so a visit costs a few dozen KB and not the whole set.
+- **The days in a row are shown, but nothing happens when they end.** No reminders and no warnings.
+- **The test shows its result once**, after five sessions and 200 more games. Somebody who looks after every
+  game finds an effect in the end, even if there is none.
+- **The example player's blunders never become your exercises.**
