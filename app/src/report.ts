@@ -50,8 +50,7 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
       "div",
       { class: "message" },
       make("h1", { tabindex: "-1" }, `${verdict(found, real)}.`),
-      trouble &&
-        make("p", { class: "problem" }, "The download broke off, so some games may be missing."),
+      trouble && make("p", { class: "problem" }, trouble),
       ...(blunders.length ? [pile.element, legend()] : []),
       make("p", { class: "summary" }, summary(found, player, real, rating)),
       make(

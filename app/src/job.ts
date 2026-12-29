@@ -6,6 +6,7 @@ import { make } from "./dom.ts";
 import { NO_ENGINE } from "./engine.ts";
 import { idOf } from "./games.ts";
 import type { Judges } from "./judge.ts";
+import type { Bare } from "./score.ts";
 import { type Progress, Scorer, type Waiting } from "./scorer.ts";
 import { save } from "./store.ts";
 import type { Judged } from "./types.ts";
@@ -13,7 +14,7 @@ import type { Judged } from "./types.ts";
 /** Shorter games end before the model has anything to say. */
 const SHORTEST = 12;
 
-export const worth = ({ bare }: Waiting): boolean => bare.moves.length >= SHORTEST;
+export const worth = ({ moves }: Bare): boolean => moves.length >= SHORTEST;
 
 export class Job {
   readonly player: string;

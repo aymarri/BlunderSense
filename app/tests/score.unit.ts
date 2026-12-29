@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readScore, scores, type Setting, withScores, written } from "../src/score.ts";
 
-const plain: Setting = { nodes: 10, again: 0, low: 0, high: 0, backwards: false };
+const plain: Setting = { nodes: 10, again: 0, low: 0, high: 0, backwards: false, scale: 1 };
 const game = (count: number, over = false) => ({
   id: "x",
   moves: Array.from({ length: count }, (_, i) => `m${i}`),
@@ -21,6 +21,14 @@ test("scores are written from White's side, whoever is to move", async () => {
   const found = await scores(game(10), async () => ({ kind: "cp", value: 50 }), plain);
   assert.deepEqual(found.slice(0, 7), Array(7).fill(null));
   assert.deepEqual(found.slice(7).map((s) => s!.value), [50, -50, 50]);
+});
+
+test("centipawns are scaled, moves to mate are not", async () => {
+  const setting = { ...plain, scale: 1.2 };
+  const cp = await scores(game(8), async () => ({ kind: "cp", value: 33 }), setting);
+  assert.deepEqual(cp[7], { kind: "cp", value: 40 });
+  const mate = await scores(game(8), async () => ({ kind: "mate", value: 3 }), setting);
+  assert.deepEqual(mate[7], { kind: "mate", value: 3 });
 });
 
 test("nothing is searched after the end of a game", async () => {

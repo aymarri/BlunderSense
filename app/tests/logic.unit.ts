@@ -11,6 +11,7 @@ import {
   batches,
   beganAt,
   BrokeOff,
+  colourOf,
   gamesOf,
   nameIn,
   secondsToWait,
@@ -157,6 +158,12 @@ test("the request asks for rated, analysed games with scores and clocks", () => 
 test("only names that Lichess allows are sent to it", () => {
   for (const good of ["ab", "Some-One_9"]) assert.ok(validName(good), good);
   for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!validName(bad), bad);
+});
+
+test("the player's side is found whatever the capitals", () => {
+  const text = '[White "Anna"]\n[Black "Ben"]\n[WhiteElo "1500"]\n';
+  assert.equal(colourOf(text, "anna"), "white");
+  assert.equal(colourOf(text, "BEN"), "black");
 });
 
 test("engine lines are read, and bounds are ignored", () => {

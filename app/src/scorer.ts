@@ -8,6 +8,8 @@ import { type Bare, HASH, scores, SETTING, withScores } from "./score.ts";
 export interface Waiting {
   pgn: string;
   bare: Bare;
+  /** Whose moves count. Only these get the second look. */
+  side: "white" | "black";
 }
 
 export interface Progress {
@@ -127,11 +129,12 @@ export class Scorer {
     let engine = new Engine(HASH);
     try {
       for (let next = this.#queue.shift(); next; next = this.#queue.shift()) {
-        const { pgn, bare } = next;
+        const { pgn, bare, side } = next;
         const attempt = async () => {
           this.#parts.set(bare, 0);
           await engine.newGame();
-          return scores(bare, (moves, nodes) => this.#look(engine, bare, moves, nodes), SETTING);
+          const look = (moves: string[], nodes: number) => this.#look(engine, bare, moves, nodes);
+          return scores(bare, look, SETTING, side);
         };
         const found = await attempt().catch((error) => {
           if (error instanceof Stopped || !engine.dead) throw error;

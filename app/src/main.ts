@@ -8,6 +8,7 @@ import { Engine } from "./engine.ts";
 import { findings } from "./findings.ts";
 import {
   batches,
+  colourOf,
   gamesOf,
   idOf,
   MOST_GAMES,
@@ -59,6 +60,7 @@ let latest: Report | undefined;
 let empty: { player: string } | undefined;
 /** Games being scored on this device. It goes on while the visitor looks at other pages. */
 let job: Job | undefined;
+const MISSING = "The download broke off, so some games may be missing.";
 /** How many games to score in one go. Enough for a first answer, and minutes on a phone. */
 const A_GO = 40;
 
@@ -223,7 +225,7 @@ async function judge(
   }
   if (trouble && !whole.games) throw new Problem(trouble);
   whole.decisions.sort((a, b) => a.date - b.date || a.ply - b.ply);
-  return { ...whole, stopped: stop.signal.aborted, trouble };
+  return { ...whole, stopped: stop.signal.aborted, trouble: trouble && MISSING };
 }
 
 function display(found: Report, with_: Tools): void {
@@ -290,7 +292,8 @@ async function unscored(player: string, known: Set<string>, signal: AbortSignal,
     for (const pgn of games) {
       if (known.has(idOf(pgn))) continue;
       const [bare] = rust.bare(pgn);
-      if (bare && worth({ pgn, bare })) found.push({ pgn, bare });
+      const side = colourOf(pgn, player);
+      if (bare && worth(bare)) found.push({ pgn, bare, side });
       if (found.length === A_GO) return found;
     }
   }
@@ -302,14 +305,19 @@ async function scoreMore(player: string, judged: Judged, here: () => boolean): P
   const stop = new AbortController();
   byId("enough").onclick = () => stop.abort();
   byId("so-far").textContent = "Looking for games that nobody has analysed yet.";
-  const known = new Set((await savedGames(player)).map(({ id }) => id));
+  const saved = (await savedGames(player)).map(({ id }) => id);
+  const known = new Set([...saved, ...judged.decisions.map(({ game }) => game)]);
+  let trouble: string | undefined;
   const games = await unscored(player, known, stop.signal, waiting(stop.signal)).catch((error) => {
     if (stop.signal.aborted) return [];
-    throw error;
+    // Without more games, the ones that are there still make a report.
+    if (!judged.games || !(error instanceof Problem)) throw error;
+    trouble = "Lichess did not hand over more games just now. Try again in a few minutes.";
+    return [];
   });
   if (!here()) return;
   if (!games.length) {
-    if (judged.games) return present(player, judged, here);
+    if (judged.games) return present(player, { ...judged, trouble }, here);
     return nothing(player);
   }
   const pile = new Pile(() => {}, true);
@@ -324,7 +332,7 @@ async function scoreMore(player: string, judged: Judged, here: () => boolean): P
     tellJob();
     if (now.over && !byId("scoring").hidden) {
       job = undefined;
-      if (now.judged.games) void present(player, now.judged);
+      if (now.judged.games) void present(player, { ...now.judged, trouble: now.trouble });
       else sorry(new Problem(now.trouble ?? "No game could be scored."), "");
     }
   });

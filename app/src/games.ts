@@ -184,3 +184,9 @@ export async function* batches(answer: Response, size: number): AsyncGenerator<s
     if (part.done) return;
   }
 }
+
+/** Which side a player had. Names are the same in capitals and small letters. */
+export function colourOf(pgn: string, player: string): "white" | "black" {
+  const white = pgn.match(/^\[White "(.*)"\]/m)?.[1] ?? "";
+  return white.toLowerCase() === player.toLowerCase() ? "white" : "black";
+}

@@ -39,10 +39,19 @@ export interface Setting {
   high: number;
   /** From the last position to the first, so that the engine already knows what comes next. */
   backwards: boolean;
+  /** What to multiply centipawns with. This engine's numbers are smaller than those on Lichess. */
+  scale: number;
 }
 
 /** Chosen in reports/own-scores: the cheapest that is close enough to Lichess. */
-export const SETTING: Setting = { nodes: 20_000, again: 0, low: 0, high: 0, backwards: true };
+export const SETTING: Setting = {
+  nodes: 10_000,
+  again: 80_000,
+  low: 0.1,
+  high: 0.35,
+  backwards: true,
+  scale: 1.17,
+};
 
 /** Megabytes that an engine may use to remember positions. */
 export const HASH = 16;
@@ -77,8 +86,9 @@ export async function scores(
   const last = game.moves.length - (game.over ? 2 : 1);
   const look = async (ply: number, nodes: number) => {
     const { kind, value } = await search(game.moves.slice(0, ply + 1), nodes);
+    const size = kind === "cp" ? Math.round(value * setting.scale) : value;
     // After an even half move Black is to move, and engines speak for the side to move.
-    found[ply] = { kind, value: ply % 2 ? value : -value || 0 };
+    found[ply] = { kind, value: ply % 2 ? size : -size || 0 };
   };
   const plies = Array.from({ length: Math.max(0, last - FIRST + 1) }, (_, i) => FIRST + i);
   if (setting.backwards) plies.reverse();

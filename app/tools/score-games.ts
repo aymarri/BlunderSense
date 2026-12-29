@@ -1,10 +1,11 @@
 /**
  * Scores a file of games with the app's own engine and the app's own code, for the studies.
  *
- *   node app/tools/score-games.ts games.pgn scored.pgn '{"nodes":20000,"again":0,...}' [jobs]
+ *   node app/tools/score-games.ts games.pgn scored.pgn [jobs] ['{"nodes":20000}']
  *
- * Scores that are already there are thrown away first. A file next to the games, named the same
- * with .sides at the end and "game white" or "game black" on every line, says whose moves get the second look.
+ * The setting is the app's own, with changes at the end if some are to be tried. Scores that are
+ * already there are thrown away first. A file next to the games, with .sides after the name and
+ * "game white" or "game black" on every line, says whose moves get the second look.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import {
@@ -20,11 +21,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Splitter } from "../src/games.ts";
-import { NEW_GAME, orders, readScore, scores, withScores, type Score, type Setting } from "../src/score.ts";
+import {
+  HASH,
+  NEW_GAME,
+  orders,
+  readScore,
+  type Score,
+  scores,
+  SETTING,
+  type Setting,
+  withScores,
+} from "../src/score.ts";
 import { Rust } from "../src/wasm.ts";
 
-const [input, output, settingText, jobs = "4"] = process.argv.slice(2);
-const setting: Setting = JSON.parse(settingText);
+const [input, output, jobs = "4", changes = "{}"] = process.argv.slice(2);
+const setting: Setting = { ...SETTING, ...JSON.parse(changes) };
 const here = (name: string) => new URL(`../public/${name}`, import.meta.url);
 const rust = await Rust.start(readFileSync(here("blundersense.wasm")));
 
@@ -96,7 +107,7 @@ let [games, positions, nodes, left] = [0, 0, 0, 0];
 await Promise.all(
   Array.from({ length: Number(jobs) }, async () => {
     const engine = new Engine();
-    await engine.ready(["uci", "setoption name Hash value 16"]);
+    await engine.ready(["uci", `setoption name Hash value ${HASH}`]);
     for (let pgn = queue.shift(); pgn; pgn = queue.shift()) {
       const plain = pgn.replace(/\[%eval [^\]]*\] ?/g, "");
       const [game] = rust.bare(plain);

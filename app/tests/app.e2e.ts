@@ -51,6 +51,17 @@ async function ask(page: Page, name: string) {
   await page.getByRole("button", { name: "Read my games" }).click();
 }
 
+async function accessible(page: Page) {
+  await page.evaluate(`${axe.source};0`);
+  const found = await page.evaluate(async () => {
+    // It wants the "1" on a square as a word of its own in the name "h1, white king".
+    const rules = { "label-content-name-mismatch": { enabled: false } };
+    const { violations } = await (window as any).axe.run(document, { rules });
+    return violations.map((v: any) => `${v.id}: ${v.nodes[0].html}`);
+  });
+  expect(found).toEqual([]);
+}
+
 async function play(page: Page, uci: string) {
   await page.locator(`#practice [data-square="${uci.slice(0, 2)}"]`).click();
   await page.locator(`#practice [data-square="${uci.slice(2, 4)}"]`).click();
@@ -64,7 +75,7 @@ test("the example gives a full report", async ({ page }) => {
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "See an example report" }).click();
   await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* players at the same level\./);
-  await expect(page.locator("#report .summary")).toContainText("222 blunders in 104 analysed games");
+  await expect(page.locator("#report .summary")).toContainText("222 blunders in 104 games");
   await expect(page.locator("#report circle.yours")).toHaveCount(70);
   await expect(page.locator("#report circle.shared")).toHaveCount(152);
   await expect(page.locator(".told")).toContainText("This allows Rf1#, which is checkmate.");
@@ -205,7 +216,7 @@ test("a typed name asks Lichess for the right games", async ({ page }) => {
   expect(request.url()).toContain("/user/Tester?");
   expect(request.url()).toContain("analysed=true");
   expect(request.headers().accept).toBe("application/x-chess-pgn");
-  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 39 analysed/);
+  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 39 games/);
   await expect(page.getByRole("link", { name: "Open the game" })).toHaveAttribute(
     "href",
     /^https:\/\/lichess\.org\/example\d+(\/black)?#\d+$/,
@@ -248,7 +259,7 @@ test("a slow download can be stopped, and the games so far still count", async (
   await ask(page, "Tester");
   await expect(page.locator("#so-far")).toContainText(/^(3[0-9]|4\d) games judged/);
   await page.getByRole("button", { name: "Stop here" }).click();
-  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in (29|3\d|40) analysed/);
+  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in (29|3\d|40) games/);
 });
 
 test("stopping before any game has arrived goes back to the start", async ({ page }) => {
@@ -263,20 +274,83 @@ test("a few games give no verdict", async ({ page }) => {
   await answer(page, games(4));
   await ask(page, "Tester");
   await expect(page.locator("#report h1")).toHaveText("Too early to say.");
-  await expect(page.locator("#report")).toContainText(/About \d+ more analysed games would be enough/);
+  await expect(page.locator("#report")).toContainText(/About \d+ more games would be enough/);
   await expect(page.locator(".scale")).toHaveCount(0);
 });
 
-test("a player without analysed games can still practise at the right level", async ({ page }) => {
-  await page.route(LICHESS, (route) => {
-    const body = route.request().url().includes("analysed") ? "" : games(1);
+const plain = (count: number) => games(count).replace(/\[%eval [^\]]*\] ?/g, "");
+
+/** Lichess has analysed the first games, and knows more. */
+const partly = (page: Page, analysed: string, all: string) =>
+  page.route(LICHESS, (route) => {
+    const body = route.request().url().includes("analysed") ? analysed : all;
     return route.fulfill({ status: 200, headers, body });
   });
+
+test("games without an analysis are scored on this device, once", async ({ page }) => {
+  // One of these four ends before the opening does.
+  await partly(page, "", plain(4));
   await ask(page, "Tester");
-  await expect(page.locator("#nothing h1")).toHaveText("Tester has no analysed games yet.");
+  await expect(page.locator("#scoring h1")).toBeVisible();
+  await expect(page.locator("#status")).toContainText(/\d of 3 games scored/);
   expect(await fits(page)).toBe(true);
-  await page.getByRole("link", { name: "Practise positions for my rating" }).click();
-  // The first example game was played with a rating of 1478.
+  await expect(page.locator("#report h1")).toHaveText("Too early to say.", { timeout: 50_000 });
+  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders? in 3 games/);
+  await expect(page.locator("#job")).toBeHidden();
+  await page.getByText("What this is based on").click();
+  await expect(page.locator("#report")).toContainText("Stockfish scored them on this device.");
+  // The scores are still there the next time.
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 5000 });
+});
+
+test("scoring can be paused, looked at half way and stopped", async ({ page }) => {
+  await partly(page, games(3), plain(13));
+  await ask(page, "Tester");
+  // One of these three ends before the opening does. The other two are not scored again.
+  await expect(page.locator("#status")).toContainText("of 10 games scored");
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.locator("#status")).toContainText(/^Paused\. \d+ of 10 games scored\.$/);
+  await accessible(page);
+  await page.getByRole("button", { name: "Show the report so far" }).click();
+  await expect(page.locator("#report .summary")).toContainText(/ in \d+ games/);
+  await expect(page.locator("#job")).toContainText("Paused.");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  await page.locator("#job").getByRole("button", { name: "Go on" }).click();
+  await page.getByRole("link", { name: "Practice" }).click();
+  await page.getByRole("button", { name: /^Add \d+ to the report$/ }).click({ timeout: 40_000 });
+  await expect(page.locator("#report h1")).toBeVisible();
+  await page.locator("#job").getByRole("button", { name: "Stop" }).click();
+  await expect(page.locator("#job")).toContainText("Stopped.");
+  await page.locator("#job").getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("#job")).toBeHidden();
+});
+
+test("an engine that does not load leaves the analysed games", async ({ page }) => {
+  await page.route("**/stockfish-19-lite-single.wasm", (route) => route.abort());
+  await partly(page, games(4), plain(8));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 3 games");
+  await expect(page.locator("#report .problem")).toContainText("The engine could not start here.");
+});
+
+test("the analysed games still count when Lichess refuses the second question", async ({ page }) => {
+  await page.route(LICHESS, (route) => {
+    const first = route.request().url().includes("analysed");
+    return route.fulfill({ status: first ? 200 : 503, headers, body: first ? games(4) : "" });
+  });
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 3 games");
+  await expect(page.locator("#report .problem")).toContainText("did not hand over more games");
+});
+
+test("a player without any games can still practise", async ({ page }) => {
+  await answer(page, "");
+  await ask(page, "Tester");
+  await expect(page.locator("#nothing h1")).toHaveText("Tester has no games to read yet.");
+  expect(await fits(page)).toBe(true);
+  await page.getByRole("link", { name: "Practise positions" }).click();
   await expect(page.locator("#practice h1")).toHaveText("Positions for 1400");
   await page.getByRole("link", { name: "Practice" }).click();
   await page.getByLabel("Rating").selectOption("1600");
@@ -500,16 +574,6 @@ test("going back while games are read ends the reading", async ({ page }) => {
   await expect(page.locator("#home h1")).toBeVisible();
 });
 
-test("no analysed games is still the answer when Lichess refuses a second question", async ({ page }) => {
-  await page.route(LICHESS, (route) => {
-    const first = route.request().url().includes("analysed");
-    return route.fulfill({ status: first ? 200 : 429, headers, body: "" });
-  });
-  await ask(page, "Tester");
-  await expect(page.locator("#nothing h1")).toHaveText("Tester has no analysed games yet.");
-  await expect(page.getByRole("link", { name: "Practise positions" })).toBeVisible();
-});
-
 test("a download that breaks off keeps the games that arrived", async ({ page }) => {
   await page.addInitScript((text) => {
     const usual = window.fetch;
@@ -530,14 +594,14 @@ test("a download that breaks off keeps the games that arrived", async ({ page })
   // It tries to fetch the rest three times first, a little longer apart each time.
   await expect(page.locator("#countdown")).toContainText("Trying again in");
   await expect(page.locator("#report .problem")).toContainText("The download broke off");
-  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 38 analysed/);
+  await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 38 games/);
 });
 
 test("three hundred games of blunders stay inside the picture", async ({ page }) => {
   const many = [1, 2, 3].map((n) => games(105).replaceAll("lichess.org/example", `lichess.org/ex${n}`));
   await answer(page, many.join("\n"));
   await ask(page, "Tester");
-  await expect(page.locator("#report .summary")).toContainText("666 blunders in 312 analysed games");
+  await expect(page.locator("#report .summary")).toContainText("666 blunders in 312 games");
   const dots = await page.evaluate(() => {
     const svg = document.querySelector("#report .dots")!;
     const all = (name: string, side: string) =>
@@ -611,38 +675,28 @@ test("the board is one stop for Tab, and arrow keys move on it", async ({ page }
 });
 
 test("every page passes the accessibility rules", async ({ page }) => {
-  const check = async () => {
-    await page.evaluate(`${axe.source};0`);
-    const found = await page.evaluate(async () => {
-      // It wants the "1" on a square as a word of its own in the name "h1, white king".
-      const rules = { "label-content-name-mismatch": { enabled: false } };
-      const { violations } = await (window as any).axe.run(document, { rules });
-      return violations.map((v: any) => `${v.id}: ${v.nodes[0].html}`);
-    });
-    expect(found).toEqual([]);
-  };
   await answer(page, "");
   await page.goto("/");
-  await check();
+  await accessible(page);
   await page.getByLabel("Your Lichess name").fill("Tester");
   await page.getByRole("button", { name: "Read my games" }).click();
   await expect(page.locator("#nothing h1")).toBeVisible();
-  await check();
+  await accessible(page);
   await page.getByRole("link", { name: "See an example report" }).click();
   await expect(page.locator(".told")).toContainText("This allows");
   for (const line of await page.locator("summary").all()) await line.click();
   await page.getByRole("button", { name: "Board colour" }).click();
-  await check();
+  await accessible(page);
   await page.getByRole("link", { name: "Practice" }).click();
-  await check();
+  await accessible(page);
   await page.getByRole("link", { name: "Report" }).click();
   await page.getByRole("link", { name: "Replay your 10 rarest blunders" }).click();
   await expect(page.locator("#practice .board button").first()).toBeVisible();
-  await check();
+  await accessible(page);
   await page.getByRole("link", { name: "Findings" }).click();
-  await check();
+  await accessible(page);
   await sites(page, 200, 503);
   await page.goto("/#check");
   await expect(page.locator("#check .lead")).toHaveText("1 of 6 parts has a problem.");
-  await check();
+  await accessible(page);
 });
