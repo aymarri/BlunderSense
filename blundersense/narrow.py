@@ -276,7 +276,9 @@ def recorded(sides: Sides) -> tuple[np.ndarray, np.ndarray]:
     return sides.rows["blunder"].to_numpy().astype(float), sides.rows["after_ways"].to_numpy()
 
 
-def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str, dict]:
+def measure(
+    sides: Sides, outcomes: Outcomes, rounds: int = 10_000, level: float = LEVEL
+) -> dict[str, dict]:
     y, how = outcomes(sides)
     z = log_odds(sides.rows["expected"].to_numpy().astype(float))
     everything = np.ones(len(y), bool)
@@ -307,7 +309,7 @@ def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str,
             own = sides.count(inside)[0][:, known]
             found["median_decisions_per_half"] = float(np.median(own))
             values = unshared(values, elsewhere, known)[:, :, known]
-            found |= agreement(values, LEVEL, rounds)
+            found |= agreement(values, level, rounds)
         results[theme] = found
     return results
 

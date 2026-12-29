@@ -179,3 +179,10 @@ def test_planted_weaknesses_are_found_and_nothing_else():
     planted = {"after your own mistake": 0.7, "late in a long session": 0.7, when.PACE[0]: 0.9}
     found = run(when.pretend(planted, 4, quick=0.8))
     assert {name for name, verdict in found.items() if verdict == "passes"} == set(planted), found
+
+
+def test_fresh_games_need_the_same_marks_in_both_ways_of_halving():
+    good = {"players": 400, "own_agreement": 0.4, "low": 0.1}
+    assert when.holds_again({"a": good, "b": good})
+    for worse in ({"players": 299}, {"own_agreement": 0.32}, {"low": -0.01}):
+        assert not when.holds_again({"a": good, "b": good | worse})

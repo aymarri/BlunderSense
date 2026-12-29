@@ -16,6 +16,8 @@ The rules were fixed first, in reports/when/PROTOCOL.md. This file only carries 
 The fresh months go through the same steps in a folder of their own. Then:
 
     python -m blundersense.when fresh --data data/when-fresh --out reports/when
+    python -m blundersense.narrow expect --rows data/when-fresh/rows.parquet --out data/habits-fresh
+    python -m blundersense.when habits --data data/habits-fresh --out reports/when
 """
 
 from __future__ import annotations
@@ -70,6 +72,8 @@ MIN_PLAYERS = 300
 MIN_BOTH = 200
 PASS_MARK = 1 / 3
 LEVEL = 1 - 0.05 / len(THEMES)
+# What the app shows since the first study.
+HABITS = ["bad square", "wrong capture"]
 LUCK_ROUNDS = 8
 MISTAKE = 0.10
 HOUR = 3600
@@ -343,7 +347,9 @@ def measured_pace(
     return deviation(sides, happened, p, inside), usual, inside
 
 
-def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str, dict]:
+def measure(
+    sides: Sides, outcomes: Outcomes, rounds: int = 10_000, level: float = LEVEL
+) -> dict[str, dict]:
     """Agreement between the halves for version A, and between A and B across the halves."""
     bad, paces = outcomes(sides)
     y, z = bad.astype(float), log_odds(sides.rows["expected"].to_numpy().astype(float))
@@ -361,11 +367,11 @@ def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str,
         else:
             chosen = {v: (flags[v] >> index & 1).astype(bool) for v in VERSIONS}
             # A player's own level at other times: neither version of the theme.
-            level = sides.level(y, z, ~(chosen["a"] | chosen["b"]))
-            p = probability(z + level.reshape(-1)[sides.group])
+            usual = sides.level(y, z, ~(chosen["a"] | chosen["b"]))
+            p = probability(z + usual.reshape(-1)[sides.group])
             for version in VERSIONS:
                 values[version] = deviation(sides, y, p, chosen[version])
-                basis[version], counts[version] = level, sides.count(chosen[version])
+                basis[version], counts[version] = usual, sides.count(chosen[version])
         enough = {v: (counts[v] >= MIN_DECISIONS).all((0, 1)) for v in VERSIONS}
         both = enough["a"] & enough["b"]
         found = {"players": int(enough["a"].sum()), "players_both": int(both.sum())}
@@ -373,10 +379,10 @@ def measure(sides: Sides, outcomes: Outcomes, rounds: int = 10_000) -> dict[str,
             known = enough["a"]
             found["median_decisions_per_half"] = float(np.median(counts["a"][0][:, known]))
             clean = unshared(values["a"], basis["a"], known)[:, :, known]
-            found |= narrow.agreement(clean, LEVEL, rounds)
+            found |= narrow.agreement(clean, level, rounds)
         if found["players_both"] >= 20:
             pair = [unshared(values[v], basis[v], both)[:, :, both] for v in VERSIONS]
-            found["second_version"] = across(*pair, LEVEL, rounds)
+            found["second_version"] = across(*pair, level, rounds)
         results[theme] = found
     return results
 
@@ -419,6 +425,14 @@ def verdict(by_split: dict[str, dict], by_luck: dict[str, float]) -> str:
         return "no second version"
     return (
         "passes" if all(f["second_version"]["low"] > 0 for f in found) else "second version fails"
+    )
+
+
+def holds_again(splits: dict[str, dict]) -> bool:
+    """Marks 1 to 3, for the second time on fresh games."""
+    return all(
+        found["players"] >= MIN_PLAYERS and found["own_agreement"] >= PASS_MARK and found["low"] > 0
+        for found in splits.values()
     )
 
 
@@ -510,7 +524,7 @@ def every_side(data: Path) -> tuple[pl.DataFrame, pl.Series]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["expect", "simulate", "study", "fresh"])
+    parser.add_argument("step", choices=["expect", "simulate", "study", "fresh", "habits"])
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -518,6 +532,8 @@ def main() -> None:
         return expect(args.data)
 
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.step == "habits":
+        return habits_again(args.data, args.out)
     rows, studied = every_side(args.data)
     if args.step == "simulate":
         measured, by_luck = {name: {} for name in PLANS}, {}
@@ -536,18 +552,55 @@ def main() -> None:
         (args.out / "simulated.json").write_text(json.dumps(report, indent=2) + "\n")
         return None
 
-    by_luck = json.loads((args.out / "simulated.json").read_text())["highest by luck"]
-    found = {s: measure(Sides(rows, studied, s != SPLITS[0]), recorded) for s in SPLITS}
-    results = {
+    about = {
         "players": len(studied),
         "games": rows["game_id"].n_unique(),
         "decisions": len(rows),
-        "themes": summarise(found, by_luck),
     }
-    show(results["themes"])
-    name = "results.json" if args.step == "study" else "fresh.json"
-    (args.out / name).write_text(json.dumps(results, indent=2) + "\n")
+    if args.step == "study":
+        by_luck = json.loads((args.out / "simulated.json").read_text())["highest by luck"]
+        found = {s: measure(Sides(rows, studied, s != SPLITS[0]), recorded) for s in SPLITS}
+        results = about | {"themes": summarise(found, by_luck)}
+        show(results["themes"])
+        (args.out / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+        return None
+    first = json.loads((args.out / "results.json").read_text())["themes"]
+    left = [name for name, found in first.items() if found["verdict"] == "passes"]
+    # Only the themes that got this far can fool anybody, so the interval is corrected for those.
+    level = 1 - 0.05 / max(1, len(left))
+    found = {
+        s: measure(Sides(rows, studied, s != SPLITS[0]), recorded, level=level) for s in SPLITS
+    }
+    again(about, found, left, args.out / "fresh.json")
     return None
+
+
+def again(about: dict, found: dict[str, dict], names: list[str], path: Path) -> None:
+    """Says for each of these themes whether it holds on the fresh games, and keeps the numbers."""
+    themes = {}
+    for name in names:
+        splits = {split: found[split][name] for split in SPLITS}
+        themes[name] = {"holds": holds_again(splits), **splits}
+        print(f"{name:30s} {'holds' if themes[name]['holds'] else 'does not hold'}", flush=True)
+        for split in SPLITS:
+            f = splits[split]
+            if "own_agreement" in f:
+                numbers = f"{f['own_agreement']:+.2f} [{f['low']:+.2f}, {f['high']:+.2f}]"
+                print(f"  {split:15s} {f['players']:5d} players  {numbers}")
+    path.write_text(json.dumps(about | {"themes": themes}, indent=2) + "\n")
+
+
+def habits_again(data: Path, out: Path) -> None:
+    """The two habits of the first study, measured exactly as they were then."""
+    game = pl.col("game_id").rank("dense")
+    rows = pl.read_parquet(data / "expected.parquet").with_columns(game)
+    studied = pl.read_parquet(data / "studied.parquet")["mover_id"]
+    found = {
+        s: narrow.measure(narrow.Sides(rows, studied, s != SPLITS[0]), narrow.recorded, level=LEVEL)
+        for s in SPLITS
+    }
+    about = {"players": len(studied), "games": rows["game_id"].n_unique(), "decisions": len(rows)}
+    again(about, found, HABITS, out / "habits.json")
 
 
 if __name__ == "__main__":
