@@ -1477,6 +1477,113 @@ select {
   margin: 0 0 4px;
 }
 
+.findings figure {
+  margin: 16px 0;
+}
+
+figcaption {
+  margin-bottom: 8px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.means {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0 0 6px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.means span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--standing);
+  vertical-align: -2px;
+}
+
+.means .model::before {
+  height: 4px;
+  background: var(--pen);
+  vertical-align: 4px;
+}
+
+.plot .bar {
+  fill: var(--standing);
+}
+
+.plot .model {
+  stroke: var(--pen);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.plot .passes {
+  fill: var(--marker);
+  opacity: 0.35;
+}
+
+@media (prefers-color-scheme: dark) {
+  .plot .passes {
+    opacity: 0.2;
+  }
+}
+
+.plot .passed {
+  fill: var(--ink);
+  font-weight: 650;
+}
+
+.plot .range {
+  stroke: var(--soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.plot circle.none {
+  fill: var(--soft);
+}
+
+.plot .range.mine {
+  stroke: var(--yours);
+}
+
+.plot circle.mine {
+  fill: var(--yours);
+}
+
+.plot .range.all {
+  stroke: var(--pen);
+}
+
+.numbers summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--pen);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.numbers table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.numbers th,
+.numbers td {
+  padding: 5px 8px 5px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
 .state {
   margin: 0;
   color: var(--soft);

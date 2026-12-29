@@ -1,5 +1,6 @@
 /** What the studies found, and what they did not. The numbers are from the pages in reports/. */
 import { make } from "./dom.ts";
+import { rightChances, weaknesses } from "./studies.ts";
 
 const REPORTS = "https://github.com/aymarri/BlunderSense/blob/main/reports";
 
@@ -8,6 +9,7 @@ interface Finding {
   title: string;
   text: string;
   source?: string;
+  chart?: () => HTMLElement;
 }
 
 const FINDINGS: Finding[] = [
@@ -18,6 +20,7 @@ const FINDINGS: Finding[] = [
       "When the model says 20 in 100, about 20 in 100 go wrong. Tested on 1.6 million decisions from a " +
       "month it had never seen, it was within half a point for every rating and every clock.",
     source: "first-results",
+    chart: rightChances,
   },
   {
     state: "holds",
@@ -35,6 +38,7 @@ const FINDINGS: Finding[] = [
       "each. For forks, pins, back ranks and endgames, nothing could be shown. That is why no report " +
       "here mentions them.",
     source: "narrow-themes",
+    chart: weaknesses,
   },
   {
     state: "holds",
@@ -96,7 +100,7 @@ export function findings(kept: HTMLElement): HTMLElement[] {
     make(
       "ul",
       { class: "findings" },
-      ...FINDINGS.map(({ state, title, text, source }) =>
+      ...FINDINGS.map(({ state, title, text, source, chart }) =>
         make(
           "li",
           { class: state },
@@ -108,6 +112,7 @@ export function findings(kept: HTMLElement): HTMLElement[] {
             `${text} `,
             source && outside(`${REPORTS}/${source}/README.md`, "How it was tested"),
           ),
+          chart?.(),
         ),
       ),
     ),
