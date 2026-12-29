@@ -5,10 +5,16 @@ The rules and pass marks are in reports/chess-com/PROTOCOL.md, written before an
     python -m blundersense.ratings pick --games all.pgn --sampled names.txt --out data/study
     python -m blundersense.ratings move --games scored.pgn --by 200 --out moved.pgn
     python -m blundersense.ratings fit  --single t --whole t --who who.csv --out reports/chess-com
+    python -m blundersense.ratings curve --single t --whole t --who who.csv --out reports/chess-com
+    python -m blundersense.ratings pick --games new.pgn --sampled new.txt --used who.csv \\
+        --speed blitz --per-speed 3000 --players 0 --out data/study-2
+    python -m blundersense.ratings again --single n --who new.csv --out reports/chess-com
 
 `pick` chooses the games. `move` writes the same games with other ratings, so that the model can
 say what it would expect of players that much stronger. `fit` reads one table for each move, named
-like t+200.parquet, learns the conversion on half of the players and tests it on the rest.
+like t+200.parquet, learns the conversion on half of the players and tests it on the rest. `curve`
+and `again` are the second round for blitz: the first learns a curve from all players of round one,
+the second tests it on new ones.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections.abc import Sequence, Set
 from pathlib import Path
 
 import numpy as np
@@ -52,8 +59,18 @@ def usable(game: str) -> bool:
     return moves >= 24 and game.count("[%clk ") == moves
 
 
-def pick(text: str, sampled: set[int], per_speed: int, players: int, each: int = 16) -> dict:
-    """`players` with `each` games in their month, and single games of all the others."""
+def pick(
+    text: str,
+    sampled: set[int],
+    per_speed: int,
+    players: int,
+    each: int = 16,
+    speeds: Sequence[str] = SPEEDS,
+    used: Set[int] = frozenset(),
+) -> dict:
+    """`players` with `each` games in their month, and single games of all the others. Nobody in
+    `used` plays in any of them.
+    """
     theirs: dict[int, list] = {}
     seen = set()
     for part in ("\n" + text).split("\n[Event ")[1:]:
@@ -65,7 +82,9 @@ def pick(text: str, sampled: set[int], per_speed: int, players: int, each: int =
         ids = [player_id(tags["White"]), player_id(tags["Black"])]
         mine = [side for side in (0, 1) if ids[side] in sampled]
         place = tags["Site"].rsplit("/", 1)[1]
-        if speed is None or len(mine) != 1 or place in seen or not usable(game):
+        if speed not in speeds or len(mine) != 1 or used & set(ids):
+            continue
+        if place in seen or not usable(game):
             continue
         seen.add(place)
         rating = int(tags[("WhiteElo", "BlackElo")[mine[0]]])
@@ -81,7 +100,7 @@ def pick(text: str, sampled: set[int], per_speed: int, players: int, each: int =
             out["who"].append((place, ("white", "black")[side], who, turn % 2))
     waiting: dict[tuple[str, int], list] = {}
     for who in [w for w in order if w not in set(busy)]:
-        count = dict.fromkeys(SPEEDS, 0)
+        count = dict.fromkeys(speeds, 0)
         for at in rng.permutation(len(theirs[who])).tolist():
             place, side, speed, rating, game = theirs[who][at]
             if count[speed] < 2:
@@ -89,7 +108,7 @@ def pick(text: str, sampled: set[int], per_speed: int, players: int, each: int =
                 band = int(np.searchsorted(BANDS, rating, side="right"))
                 entry = (place, ("white", "black")[side], who, game)
                 waiting.setdefault((speed, band), []).append(entry)
-    for speed in SPEEDS:
+    for speed in speeds:
         # Bands take turns, so a rare one gives all it has and a common one fills up the rest.
         bands = [waiting.get((speed, band), []) for band in range(1, len(BANDS))]
         taken = 0
@@ -137,19 +156,23 @@ def between(z: np.ndarray, by: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def line_through(
-    rating: np.ndarray, z: np.ndarray, blunder: np.ndarray, weight: np.ndarray | None = None
+    rating: np.ndarray,
+    z: np.ndarray,
+    blunder: np.ndarray,
+    weight: np.ndarray | None = None,
+    numbers: int = 2,
 ) -> np.ndarray:
-    """The a and b in `a + b * (rating - 1200) / 400`, the points to add, that fit best."""
-    x = np.column_stack([np.ones(len(z)), (rating - MIDDLE) / 400])
+    """The numbers for `points` that fit best: two for a straight line, three for a curve."""
+    x = powers(rating, numbers)
     weight = np.ones(len(z)) if weight is None else weight
-    line = np.array([200.0, 0.0])
+    line = np.array([200.0, 0.0, 0.0][:numbers])
     for _ in range(40):
         now, slope = between(z, x @ line)
         p = probability(now)
         up = (x * (weight * slope * (blunder - p))[:, None]).sum(0)
         curve = (x * (weight * slope**2 * p * (1 - p))[:, None]).T @ x
         # A little pull towards no slope keeps draws with few strong players from running away.
-        curve += np.diag([1e-9, 1e-6])
+        curve += np.diag([1e-9, 1e-6, 1e-6][:numbers])
         step = np.clip(np.linalg.solve(curve, up), -150, 150)
         line += step
         if np.abs(step).max() < 0.01:
@@ -157,8 +180,14 @@ def line_through(
     return line
 
 
+def powers(rating, numbers: int) -> np.ndarray:
+    x = (np.asarray(rating, float) - MIDDLE) / 400
+    return np.stack([x**n for n in range(numbers)], axis=-1)
+
+
 def points(line: np.ndarray, rating) -> np.ndarray:
-    return line[0] + line[1] * (np.asarray(rating, float) - MIDDLE) / 400
+    """How many points to add to a rating: `a + b x + c x²` with `x = (rating - 1200) / 400`."""
+    return powers(rating, len(line)) @ np.asarray(line)
 
 
 def judged(rows: pl.DataFrame, z: np.ndarray, who: np.ndarray, tries: int, seed: int = 0) -> dict:
@@ -180,84 +209,116 @@ def judged(rows: pl.DataFrame, z: np.ndarray, who: np.ndarray, tries: int, seed:
     }
 
 
+def speeds_of(rows: pl.DataFrame) -> np.ndarray:
+    return np.array([speed_of(b, i) for b, i in rows.select("base_s", "inc_s").iter_rows()])
+
+
+def arrays(rows: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    rating = rows["mover_rating"].to_numpy().astype(float)
+    return rating, rows["blunder"].to_numpy().astype(float)
+
+
+def learned(rating, z, y, person, tries: int, numbers: int = 2) -> tuple[np.ndarray, dict]:
+    """The conversion, and how sure it is at four ratings if the players were drawn again."""
+    line = line_through(rating, z, y, numbers=numbers)
+    names, at = np.unique(person, return_inverse=True)
+    rng = np.random.default_rng(1)
+    share = np.full(len(names), 1 / len(names))
+    weights = (rng.multinomial(len(names), share)[at].astype(float) for _ in range(tries))
+    draws = [line_through(rating, z, y, weight, numbers) for weight in weights]
+    return line, {
+        str(at): {
+            "rating": float(at + points(line, at)),
+            "low": float(at + np.percentile([points(d, at) for d in draws], 2.5)),
+            "high": float(at + np.percentile([points(d, at) for d in draws], 97.5)),
+        }
+        for at in SAY
+    }
+
+
+def by_band(rows: pl.DataFrame, z: np.ndarray, person: np.ndarray, tries: int) -> dict:
+    rating, y = arrays(rows)
+    bands = {}
+    for low, high in zip(BANDS, BANDS[1:], strict=False):
+        part = (rating >= low) & (rating < high)
+        if y[part].sum() >= ENOUGH:
+            bands[f"{low} to {high}"] = judged(rows.filter(part), z[part], person[part], tries)
+    return bands
+
+
 def study(single, whole, who: pl.DataFrame, tries: int = 300) -> dict:
     """Learns on one half of the players with single games, tests on everybody else."""
     rows, z = single
-    speed = rows.select(
-        pl.struct("base_s", "inc_s")
-        .map_elements(lambda t: speed_of(t["base_s"], t["inc_s"]), return_dtype=pl.String)
-        .alias("name")
-    )["name"].to_numpy()
+    speed = speeds_of(rows)
     of = rows.select("game_id").join(who, on="game_id", how="left", maintain_order="left")
     person, test = of["player"].to_numpy(), of["half"].to_numpy() == 1
-    rating = rows["mover_rating"].to_numpy().astype(float)
-    y = rows["blunder"].to_numpy().astype(float)
+    rating, y = arrays(rows)
     out: dict = {"speeds": {}}
     lines = {}
     final = np.zeros(len(rows))
     for name in SPEEDS:
-        learn = (speed == name) & ~test
-        line = lines[name] = line_through(rating[learn], z[learn], y[learn])
-        names, at = np.unique(person[learn], return_inverse=True)
-        rng = np.random.default_rng(1)
-        share = np.full(len(names), 1 / len(names))
-        draws = np.array(
-            [
-                line_through(
-                    rating[learn],
-                    z[learn],
-                    y[learn],
-                    rng.multinomial(len(names), share)[at].astype(float),
-                )
-                for _ in range(tries)
-            ]
-        )
         mask = speed == name
+        learn, here = mask & ~test, mask & test
+        line, there = learned(rating[learn], z[learn], y[learn], person[learn], tries)
+        lines[name] = line
         final[mask] = between(z[mask], points(line, rating[mask]))[0]
-        here = mask & test
-        bands = {}
-        for low, high in zip(BANDS, BANDS[1:], strict=False):
-            part = here & (rating >= low) & (rating < high)
-            if part.any() and y[part].sum() >= ENOUGH:
-                bands[f"{low} to {high}"] = judged(
-                    rows.filter(part), final[part], person[part], tries
-                )
         out["speeds"][name] = {
             "learned on": int(learn.sum()),
             "line": [float(v) for v in line],
-            "lichess": {
-                str(at): {
-                    "rating": float(at + points(line, at)),
-                    "low": float(at + np.percentile([points(d, at) for d in draws], 2.5)),
-                    "high": float(at + np.percentile([points(d, at) for d in draws], 97.5)),
-                }
-                for at in SAY
-            },
+            "lichess": there,
             "test": judged(rows.filter(here), final[here], person[here], tries),
-            "bands": bands,
+            "bands": by_band(rows.filter(here), final[here], person[here], tries),
         }
     out["test"] = judged(rows.filter(test), final[test], person[test], tries)
     out["players"] = ranges(*whole, who, lines)
     return out
 
 
-def ranges(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame, lines: dict) -> dict:
-    """Does the range from one half of somebody's games hold for the other half?"""
+def curve(single, whole, who: pl.DataFrame, tries: int = 300) -> dict:
+    """Blitz once more, with three numbers and with all players of the first round."""
+    of = single[0].select("game_id").join(who, on="game_id", how="left", maintain_order="left")
+    parts = [(*single, of["player"].to_numpy()), theirs(*whole, who)[:3]]
+    chosen = [(rows, speeds_of(rows) == "blitz", z, person) for rows, z, person in parts]
+    rating, y = (
+        np.concatenate([arrays(rows)[i][mask] for rows, mask, _, _ in chosen]) for i in (0, 1)
+    )
+    z = np.concatenate([z[mask] for _, mask, z, _ in chosen])
+    person = np.concatenate([person[mask] for _, mask, _, person in chosen])
+    line, there = learned(rating, z, y, person, tries, numbers=3)
+    return {"learned on": len(y), "line": [round(float(v), 1) for v in line], "lichess": there}
+
+
+def again(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame, line, tries: int = 300) -> dict:
+    """The curve on players that no conversion has ever seen."""
+    of = rows.select("game_id").join(who, on="game_id", how="left", maintain_order="left")
+    person = of["player"].to_numpy()
+    now = between(z, points(line, arrays(rows)[0]))[0]
+    return {
+        "test": judged(rows, now, person, tries),
+        "bands": by_band(rows, now, person, tries),
+    }
+
+
+def theirs(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame) -> tuple:
+    """Only the decisions of the chosen players, whose they are, and in which half of the games."""
     sides = who.with_columns((pl.col("side") == "white").alias("white_to_move"))
     keys = ["game_id", "white_to_move"]
     of = rows.select(keys).join(sides, on=keys, how="left", maintain_order="left")
     own = of["player"].is_not_null().to_numpy()
-    rows, z, of = rows.filter(own), z[own], of.filter(own)
-    rating = rows["mover_rating"].to_numpy().astype(float)
+    of = of.filter(own)
+    return rows.filter(own), z[own], of["player"].to_numpy(), of["half"].to_numpy() == 1
+
+
+def ranges(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame, lines: dict) -> dict:
+    """Does the range from one half of somebody's games hold for the other half?"""
+    rows, z, person, second = theirs(rows, z, who)
+    speed = speeds_of(rows)
+    rating, y = arrays(rows)
     now = np.zeros(len(rows))
     for name in SPEEDS:
-        mask = np.array(
-            [speed_of(b, i) == name for b, i in rows.select("base_s", "inc_s").iter_rows()]
-        )
+        mask = speed == name
         now[mask] = between(z[mask], points(lines[name], rating[mask]))[0]
-    names, at = np.unique(of["player"].to_numpy(), return_inverse=True)
-    second = of["half"].to_numpy() == 1
-    y = rows["blunder"].to_numpy().astype(float)
+    names, at = np.unique(person, return_inverse=True)
     far = covered(now, y, at, second, SPREAD, CLUSTER)
     return {
         "players": len(names),
@@ -266,11 +327,17 @@ def ranges(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame, lines: dict) ->
     }
 
 
+def read_who(path: Path) -> pl.DataFrame:
+    return pl.read_csv(path, schema_overrides={"player": pl.UInt64, "game_id": pl.String})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["pick", "move", "fit"])
+    parser.add_argument("step", choices=["pick", "move", "fit", "curve", "again"])
     parser.add_argument("--games", type=Path)
     parser.add_argument("--sampled", type=Path, help="pick: names of the players that were drawn")
+    parser.add_argument("--used", type=Path, help="pick: who.csv of players to leave out")
+    parser.add_argument("--speed", nargs="+", default=SPEEDS, help="pick: only these speeds")
     parser.add_argument("--per-speed", type=int, default=1600)
     parser.add_argument("--players", type=int, default=250)
     parser.add_argument("--by", type=int, help="move: points to add to every rating")
@@ -286,7 +353,15 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     if args.step == "pick":
         sampled = {player_id(name) for name in args.sampled.read_text().split()}
-        found = pick(args.games.read_text(), sampled, args.per_speed, args.players)
+        used = set(read_who(args.used)["player"]) if args.used else set()
+        found = pick(
+            args.games.read_text(),
+            sampled - used,
+            args.per_speed,
+            args.players,
+            speeds=args.speed,
+            used=used,
+        )
         for name in ("single", "whole"):
             (args.out / f"{name}.pgn").write_text("\n\n".join(found[name]) + "\n")
             print(f"{len(found[name])} {name}")
@@ -302,11 +377,17 @@ def main() -> None:
         (args.out / "whole.pgn.sides").write_text("\n".join(lines.to_series()) + "\n")
         return
     change = tuple(json.loads(args.change.read_text()))
-    who = pl.read_csv(args.who, schema_overrides={"player": pl.UInt64, "game_id": pl.String})
-    found = study(tables(args.single, change), tables(args.whole, change), who)
+    who = read_who(args.who)
+    name = "conversion.json" if args.step == "fit" else "blitz.json"
+    if args.step == "again":
+        found = json.loads((args.out / name).read_text())
+        found |= again(*tables(args.single, change), who, found["line"])
+    else:
+        step = study if args.step == "fit" else curve
+        found = step(tables(args.single, change), tables(args.whole, change), who)
     text = json.dumps(found, indent=2)
     print(text)
-    (args.out / "conversion.json").write_text(text + "\n")
+    (args.out / name).write_text(text + "\n")
 
 
 if __name__ == "__main__":

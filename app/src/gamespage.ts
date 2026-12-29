@@ -1,8 +1,8 @@
 /** Every game with its blunders, next to the number a typical player would have made. */
 import { count, day, make } from "./dom.ts";
 import { outcome, tally } from "./gamepage.ts";
-import { rare } from "./level.ts";
-import type { Entry, Result } from "./library.ts";
+import { kindOf } from "./level.ts";
+import { type Entry, isFair, type Result } from "./library.ts";
 
 /** A thousand games at once would make a phone slow. */
 const AT_ONCE = 40;
@@ -60,12 +60,7 @@ export function gamesPage(entries: Entry[], ...rest: (HTMLElement | false)[]): H
 
   function fill(): void {
     const some = entries.filter((e) => [...chosen].every(([f, answer]) => f.of(e) === answer));
-    const blunders = some.reduce((all, e) => all + e.blunders.length, 0);
-    const typical = some.reduce((all, e) => all + e.expected, 0);
-    sum.textContent = some.length
-      ? `${count(some.length, "game")} with ${count(blunders, "blunder")}. A typical player at your level ` +
-        `would have made about ${Math.round(typical)} in the same positions.`
-      : "No game fits all of that.";
+    sum.textContent = some.length ? total(some) : "No game fits all of that.";
     const before = list.children.length;
     list.replaceChildren(...some.slice(0, shown).map(row));
     further.hidden = some.length <= shown;
@@ -96,27 +91,46 @@ export function gamesPage(entries: Entry[], ...rest: (HTMLElement | false)[]): H
     make("h1", { tabindex: "-1" }, `${count(entries.length, "game")}, newest first.`),
     filters.length > 0 && make("div", { class: "filters" }, ...filters),
     sum,
-    key(),
+    key(entries),
     list,
     further,
     ...rest,
   ].filter((part) => part !== false);
 }
 
-const key = () =>
-  make(
+/** How many blunders, and how many a typical player would have made where that is known. */
+function total(some: Entry[]): string {
+  const blunders = (of: Entry[]) => of.reduce((all, e) => all + e.blunders.length, 0);
+  const fair = some.filter(isFair);
+  const typical = Math.round(fair.reduce((all, e) => all + e.expected, 0));
+  const start = `${count(some.length, "game")} with ${count(blunders(some), "blunder")}.`;
+  const others = "a typical player at your level would have made about";
+  if (!fair.length) return start;
+  if (fair.length === some.length) {
+    return `${start} A${others.slice(1)} ${typical} in the same positions.`;
+  }
+  return (
+    `${start} ${count(fair.length, "game")} of them can be compared: you made ${blunders(fair)}, and ` +
+    `${others} ${typical}.`
+  );
+}
+
+function key(entries: Entry[]): HTMLElement {
+  const fair = entries.filter(isFair).length;
+  return make(
     "p",
     { class: "key" },
-    make("i", { class: "yours" }),
-    "Rare: few others go wrong there.",
-    make("i"),
-    "Common.",
+    ...(fair
+      ? [make("i", { class: "yours" }), "Rare: few others go wrong there.", make("i"), "Common."]
+      : []),
+    ...(fair < entries.length ? [make("i", { class: "apart" }), "Not compared."] : []),
   );
+}
 
 function row(entry: Entry): HTMLElement {
   const { kept, blunders, expected, speed, opening, against } = entry;
   const date = kept.decisions[0].date;
-  const dots = blunders.map((b) => make("i", { class: rare(b) ? "yours" : "shared" }));
+  const dots = blunders.map((b) => make("i", { class: kindOf(b) }));
   return make(
     "li",
     {},
@@ -133,7 +147,7 @@ function row(entry: Entry): HTMLElement {
         "span",
         { class: "marks" },
         make("span", { class: "spots", "aria-hidden": "true" }, ...dots),
-        `${capital(tally(entry))}, typical ${expected.toFixed(1)}`,
+        `${capital(tally(entry))}${expected === null ? "" : `, typical ${expected.toFixed(1)}`}`,
       ),
     ),
   );

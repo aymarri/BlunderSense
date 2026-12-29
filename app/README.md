@@ -1,11 +1,13 @@
 # The app
 
-Type a Lichess name, get a report and something to practise. Everything runs in the visitor's
+Type a Lichess or chess.com name, get a report and something to practise. Everything runs in the visitor's
 browser, so there is no server.
 
 | File | What it does |
 |---|---|
 | `src/games.ts` | Fetches games from Lichess and cuts the stream into games |
+| `src/chesscom.ts` | Fetches games from chess.com, a month at a time, and writes them the way Lichess would |
+| `src/sites.ts` | What is different about the two sites: names, rules, links |
 | `src/score.ts`, `src/scorer.ts` | Scores games that Lichess has not analysed, with Stockfish and the setting from [stage 10](../reports/own-scores/README.md) |
 | `src/job.ts` | A run of such games that goes on while the visitor looks at other pages |
 | `src/store.ts` | Keeps scored games on the device, so that nothing is scored twice |

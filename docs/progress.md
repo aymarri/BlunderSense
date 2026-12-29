@@ -11,7 +11,7 @@ how each could fail are in [plan.md](plan.md).
 | 8 | Solid ground | done |
 | 9 | Redesign | done |
 | 10 | Any game, not only analysed ones | done |
-| 11 | chess.com | next |
+| 11 | chess.com | done, except blitz |
 | 12 | Your games and your progress | done |
 | 13 | Training that is worth doing | done |
 | 14 | More explanations, just as true | |
@@ -33,6 +33,9 @@ how each could fail are in [plan.md](plan.md).
 - **The live download from Lichess.** Lichess refuses the machines this is built on. The tests answer in
   its place, with real games in the same format.
 - **Real iPhones.** WebKit, the engine inside Safari, is tested. Safari itself is not.
+- **chess.com from a real phone.** Its games were downloaded from here, but not through the app in a browser:
+  the browser on this machine is stopped by a check for robots, and that was not worked around. `#check` tries it
+  on any device.
 - **Firefox failed twice in CI, both times in the same test**: once "Page crashed", once a page that did
   not go on. 40 repeats of that test and 5 of the whole Firefox run (165 tests) went well. The test
   changed the window size half way, and Firefox's renderer without a window complains about that. Tests
@@ -100,6 +103,23 @@ Choices:
   periods can be measured well, 116 months can't.
 - **A game analysed years later** gets the wrong factor, because the file does not say when it was
   analysed. The app can't know.
+
+## Stage 11: chess.com
+
+- The app takes chess.com names. It reads the monthly archives from the newest one back and scores the games
+  on the device, because chess.com hands out no engine scores.
+- A rating there means something else, so it was [measured](../reports/chess-com/README.md) on 8,800 public games
+  of 2,072 players. A 1000 in rapid on chess.com blunders about as often as a 1270 on Lichess.
+- **Bullet and rapid passed. Blitz failed**: between 600 and 1000 it was off by 1.07 blunders in 100 decisions, and
+  1 was allowed. So the app lists the blunders of blitz games from there and says that it can't compare them.
+- A second round for blitz, with a curve in place of a line, is planned on new players.
+
+Choices:
+
+- **By blunders, not by asking.** Players who tell their rating on both sites are not like everybody else. What
+  matters here is only which players blunder equally often.
+- **The app's own engine scored the study too**, so the conversion fits what visitors will get.
+- **No second standard for blitz.** It missed one mark of three by very little. It stays out all the same.
 
 ## Stage 12: your games and your progress
 

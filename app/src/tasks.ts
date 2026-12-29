@@ -47,4 +47,11 @@ export async function drillFor(kind: "safe" | "take", rating: number): Promise<A
 }
 
 export const fromOwn = (blunders: Blunder[]): Find[] =>
-  blunders.map(({ fen, chance, date }) => ({ id: fen, kind: "own", fen, right: [], chance, date }));
+  blunders.map(({ fen, chance, apart, date }) => ({
+    id: fen,
+    kind: "own",
+    fen,
+    right: [],
+    chance: apart ? null : chance,
+    date,
+  }));
