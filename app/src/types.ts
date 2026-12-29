@@ -10,6 +10,8 @@ export interface Decision {
   rating: number;
   /** What that rating means on Lichess. Only for games from chess.com. */
   strength?: number;
+  /** Nobody knows what that rating means for the model, so `chance` means nothing here. */
+  apart?: boolean;
   speed: "bullet" | "blitz" | "rapid";
   /** Seconds left on the clock. */
   clock: number;
