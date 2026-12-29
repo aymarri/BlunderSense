@@ -65,5 +65,5 @@ report then says why.
    had asked an engine about. The app uses the second for every game it scores itself, and all games
    from chess.com are such games. So the study uses the second as well. Written down before any game of
    this sample had engine scores.
-3. **More players.** The first draw had too few games at the ends of the rating range, so 1,200
-   opponents of players in those bands were added, as the section on data allows.
+3. **More players.** The first draw had too few games of stronger players. So 1,200 opponents rated
+   1200 or more were added, as the section on data allows, and the sets were drawn again.
