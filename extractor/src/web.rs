@@ -110,6 +110,9 @@ struct Decision {
     /// The scores come from the app's own engine.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     own: bool,
+    /// The opponent went wrong with their last move (1), or with the one before (2).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gift: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     habits: Option<Habits>,
     /// Only blunders are ever looked at again.
@@ -152,6 +155,9 @@ fn phase(ply: u16, pos: &Chess) -> u8 {
     }
 }
 
+/// The opponent's move lost so much that reports/when counts it as a mistake.
+const MISTAKE: f32 = 0.1;
+
 fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
     let options = Options {
@@ -162,10 +168,21 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let read = annotated_games(pgn.as_bytes(), |game| {
         let rows = parse_game(game, &options);
         let before = found.decisions.len();
+        // Whether the opponent had gone wrong before the player's last decision, and which that was.
+        let mut last = (0, false);
         for mut row in rows {
             let mut kind = speed(row.base_s, row.inc_s);
             let usable = matches!(kind, "bullet" | "blitz" | "rapid");
-            if row.mover_id != me || !usable || row.win_before < BLUNDER {
+            if row.mover_id != me {
+                continue;
+            }
+            let wrong = row.prev_opp_drop >= MISTAKE;
+            let gift = match std::mem::replace(&mut last, (row.ply, wrong)) {
+                _ if wrong => Some(1),
+                (ply, true) if ply + 2 == row.ply => Some(2),
+                _ => None,
+            };
+            if !usable || row.win_before < BLUNDER {
                 continue;
             }
             let blunder = row.after_drop >= BLUNDER;
@@ -194,6 +211,7 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 blunder,
                 phase: phase(row.ply, &row.pos),
                 own: row.own_scores,
+                gift,
                 fen: blunder.then(|| fen_of(&row.pos)),
                 played: blunder.then(|| row.chosen.to_uci(CastlingMode::Standard).to_string()),
                 san: blunder.then(|| SanPlus::from_move(row.pos, row.chosen).to_string()),

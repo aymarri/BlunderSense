@@ -25,6 +25,8 @@ export interface Decision {
   phase: 0 | 1 | 2;
   /** The scores come from the engine on this device, not from Lichess. */
   own?: boolean;
+  /** The opponent went wrong with their last move (1), or with the one before (2). */
+  gift?: 1 | 2;
 }
 
 /** Only blunders are looked at again, so only they come with their position. */
