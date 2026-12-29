@@ -157,7 +157,7 @@ Choices:
 - **A test for one person** of whether a drill helps, with
   [its own simulation](../reports/training-test/README.md).
 
-- **3,054 checked positions** from 800 to 2400 and 1,920 drill questions, all from real games.
+- **3,050 checked positions** from 800 to 2400 and 1,920 drill questions, all from real games.
   [How they were made and tested](../reports/practice/README.md).
 - **One test failed**: how many players go wrong in each position. For 2000 it was off by 10 points, and 8 was
   the mark. So the app doesn't say it. It shows what the player in the real game did.
