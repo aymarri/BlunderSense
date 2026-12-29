@@ -82,8 +82,7 @@ A mistake here is a move that loses 10 points of winning chances or more. In the
 
 Most of that is the same for everybody. The opponent's mistake leaves one thing that has to be seen at once, and whoever
 misses it has blundered by definition. What lasts is the rest: some players miss it more often than others who play as
-well as they do. The differences are small. Two players of the same level typically differ by about 14% in how often it
-happens.
+well as they do. The differences are small: two players in three are within about 11% of what their level explains.
 
 ## Looking for innocent explanations
 
@@ -92,6 +91,10 @@ Made after the result was known, so they can weaken the claim but not change the
 
 - **Is it only about winning positions?** No. With chances between 35% and 85% the halves still agree by 0.31, from 85% on
   by 0.35. Both have fewer decisions, so both are lower than 0.41.
+- **Is it rating, or playing much stronger or weaker opponents?** No. With rating, the gap to the opponents and speed taken
+  out, the halves agree by 0.41 as before.
+- **Is it something about the games?** That would show in the opponents too. It doesn't: where a player misses more, the
+  opponents miss slightly less (−0.11, and −0.14 on the fresh months). We don't know why.
 - **Is it one speed?** No. It is there in bullet (0.34), blitz (0.28) and rapid (0.30).
 - **Is it one of the two older habits?** No. Bad squares have nothing to do with it (−0.06). Players who blunder with captures do it a
   little less often (−0.18), perhaps because many missed gifts are captures that were not made.

@@ -21,8 +21,26 @@ from blundersense.persistence import halves, log_odds, probability
 ENOUGH = 50
 
 
-def surprise(rows: pl.DataFrame, size: int) -> np.ndarray:
-    """What comes on top of the general level after a mistake of the opponent, for each half."""
+def circumstances(rows: pl.DataFrame, size: int) -> np.ndarray:
+    """Who somebody is and plays, for each half: rating, the gap to the opponents, and speeds."""
+    rating, other = (pl.col(f"{who}_rating").cast(pl.Float64) for who in ("mover", "opp"))
+    gap = other - rating
+    parts = [
+        rating.mean().alias("rating"),
+        (rating**2).mean().alias("square"),
+        gap.mean().alias("gap"),
+        gap.abs().mean().alias("size of the gap"),
+        *[(pl.col("speed") == s).mean().alias(s) for s in ("bullet", "blitz")],
+    ]
+    out = np.full((2, size, len(parts)), np.nan)
+    for who, half, *values in rows.group_by("who", "half").agg(parts).iter_rows():
+        out[half, who] = values
+    return out
+
+
+def surprise(rows: pl.DataFrame, size: int, known: np.ndarray | None = None) -> np.ndarray:
+    """What comes on top of the general level after a mistake of the opponent, for each half.
+    `known` is what else may explain it, and gets taken out."""
     z, y, gift = unshared(rows), rows["blunder"].to_numpy().astype(float), rows["gift"].to_numpy()
     who, half = rows["who"].to_numpy(), rows["half"].to_numpy()
     out = []
@@ -35,9 +53,10 @@ def surprise(rows: pl.DataFrame, size: int) -> np.ndarray:
         count = np.bincount(who[k], minlength=size)
         with np.errstate(divide="ignore", invalid="ignore"):
             found = np.where(count >= ENOUGH, up / information, np.nan)
-        known = np.isfinite(found)
-        x = np.column_stack([np.ones(known.sum()), usual[known]])
-        found[known] -= x @ np.linalg.lstsq(x, found[known], rcond=None)[0]
+        there = np.isfinite(found)
+        x = np.column_stack([np.ones(size), usual, *([] if known is None else known[h].T)])[there]
+        x[:, 1:] = (x[:, 1:] - x[:, 1:].mean(0)) / x[:, 1:].std(0)
+        found[there] -= x @ np.linalg.lstsq(x, found[there], rcond=None)[0]
         out.append(found)
     return np.stack(out)
 
@@ -89,6 +108,9 @@ def main() -> None:
     win = pl.col("win_before")
     found = {
         "as it is": match(*as_it_is),
+        "without rating, the gap to the opponents, and speed": match(
+            *surprise(rows, size, circumstances(rows, size))
+        ),
         "only when neither side is winning, 35% to 85%": match(
             *surprise(rows.filter(win.is_between(0.35, 0.85)), size)
         ),
