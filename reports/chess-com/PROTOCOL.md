@@ -57,4 +57,7 @@ report then says why.
 
 ## Changes
 
-None yet.
+1. **Fitting the line.** It is found in one step from all decisions of a speed, with the likelihood of
+   the line itself, instead of first a shift for each band and then a line through the shifts. The
+   result means the same, and a band with few games cannot pull at it. Changed before any game of
+   this sample had engine scores.
