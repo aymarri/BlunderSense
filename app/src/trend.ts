@@ -1,6 +1,7 @@
 /** Is the player getting better? Words first, then the picture. reports/progress has the checks. */
 import { type Area, line, plot, words } from "./chart.ts";
 import { count, day, draw, make } from "./dom.ts";
+import { EARLIER, isEarlier } from "./level.ts";
 import type { Entry } from "./library.ts";
 import { change, type Change, direction, FEWEST, MOST } from "./progress.ts";
 
@@ -51,6 +52,7 @@ export function trend(all: Entry[]): Trend {
     inside: [
       make("p", {}, `${count(entries.length, "game")} from ${first} to ${last}. ${text}`),
       picture(found, first, last),
+      ...others(entries),
       make(
         "p",
         { class: "soft" },
@@ -59,6 +61,16 @@ export function trend(all: Entry[]): Trend {
       ),
     ],
   };
+}
+
+/** When everybody changed, a part of a visitor's change may not be theirs. */
+function others(entries: Entry[]): HTMLElement[] {
+  const then = entries.filter(({ kept }) => isEarlier(kept.decisions[0])).length;
+  if (!then || then === entries.length) return [];
+  const text =
+    `In 2021 and 2022, all players blundered about ${EARLIER.more}% more often than players with the ` +
+    "same rating do now. Some of your games are from then, so that much of a change may not be yours.";
+  return [make("p", {}, text)];
 }
 
 /** 0.8 to "20% fewer" */
