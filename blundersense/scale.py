@@ -13,6 +13,9 @@ With a small sample of every month in data/scale/raw and B as the extractor:
     python -m blundersense.scale pick --games data/scale/raw --program $B --out data/scale
     node app/tools/score-games.ts data/scale/games.txt data/scale/own.pgn
     python -m blundersense.scale fit --games data/scale --program $B --out reports/own-scores
+
+The second study does the same with `pick --each 1000 --known data/scale/games.txt.sides` and
+`fit --known data/scale/games.txt.sides`, on the games of both.
 """
 
 from __future__ import annotations
@@ -64,17 +67,24 @@ def period_of(date: int, starts: list[int]) -> int:
     return int(np.searchsorted(starts, date, side="right")) - 1
 
 
-def pick(folder: Path, program: str, starts: list[int], each: int) -> tuple[list[str], list[str]]:
-    """The same number of games from every period, spread evenly over its months, and one side."""
+def pick(
+    folder: Path, program: str, starts: list[int], each: int, known: frozenset[str] = frozenset()
+) -> tuple[list[str], list[str]]:
+    """The same number of games from every period, spread evenly over its months, and one side.
+
+    Without the `known` games, and then also without the last period, which needs no factor."""
     piles: dict[int, dict[int, list]] = {}
     for month in sorted(p for p in folder.iterdir() if p.is_dir()):
         file = folder / f"{month.name}.txt"
         subprocess.run([program, month, "--games", "--out", file], check=True, capture_output=True)
         for part in ("\n" + file.read_text()).split("\n[Event ")[1:]:
             tags = dict(re.findall(r'^\[(\w+) "(.*)"\]$', "[Event " + part, re.M))
-            date = int(tags["UTCDate"].replace(".", ""))
-            pile = piles.setdefault(period_of(date, starts), {}).setdefault(date // 100, [])
-            pile.append((tags["Site"].rsplit("/", 1)[1], "[Event " + part.strip()))
+            date, place = int(tags["UTCDate"].replace(".", "")), tags["Site"].rsplit("/", 1)[1]
+            period = period_of(date, starts)
+            if known and (place in known or period == len(starts) - 1):
+                continue
+            pile = piles.setdefault(period, {}).setdefault(date // 100, [])
+            pile.append((place, "[Event " + part.strip()))
         file.unlink()
     rng = np.random.default_rng(12)
     games, sides = [], []
@@ -115,6 +125,8 @@ def main() -> None:
     parser.add_argument("step", choices=["months", "pick", "fit"])
     parser.add_argument("--tables", type=Path)
     parser.add_argument("--games", type=Path)
+    parser.add_argument("--each", type=int, default=EACH, help="pick: games of each period")
+    parser.add_argument("--known", type=Path, help="games of an earlier study, only for learning")
     parser.add_argument("--program", default="extractor/target/release/blundersense-extractor")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -125,13 +137,20 @@ def main() -> None:
         (args.out / "months.json").write_text(json.dumps(found, indent=1) + "\n")
         return
     starts = json.loads(Path("reports/own-scores/periods.json").read_text())["starts"]
+    known = frozenset(sides_in(args.known)["game_id"]) if args.known else frozenset()
     if args.step == "pick":
-        games, sides = pick(args.games, args.program, starts, EACH)
+        games, sides = pick(args.games, args.program, starts, args.each, known)
         (args.out / "games.txt").write_text("\n\n".join(games) + "\n")
         (args.out / "games.txt.sides").write_text("\n".join(sides) + "\n")
         print(f"{len(games)} games from {len(starts)} periods")
         return
-    fit(args, starts)
+    fit(args, starts, known)
+
+
+def sides_in(path: Path) -> pl.DataFrame:
+    columns = ["game_id", "side"]
+    found = pl.read_csv(path, separator=" ", has_header=False, new_columns=columns)
+    return found.select("game_id", white_to_move=pl.col("side") == "white")
 
 
 def split(text: str, starts: list[int]) -> list[str]:
@@ -143,15 +162,13 @@ def split(text: str, starts: list[int]) -> list[str]:
     return ["\n\n".join(part) + "\n" for part in parts]
 
 
-def fit(args: argparse.Namespace, starts: list[int]) -> None:
-    """The factor of each period from one half of its games, and the test on the other half."""
+def fit(args: argparse.Namespace, starts: list[int], known: frozenset[str] = frozenset()) -> None:
+    """The factor of each period from one part of its games, and the test on the other part.
+
+    The first study used half of its games for each. In the second one, all `known` games are for
+    learning, and four in ten of the others."""
     change = tuple(json.loads((args.out / "change.json").read_text()))
-    sides = pl.read_csv(
-        args.games / "games.txt.sides",
-        separator=" ",
-        has_header=False,
-        new_columns=["game_id", "side"],
-    ).with_columns(white_to_move=pl.col("side") == "white")
+    sides = sides_in(args.games / "games.txt.sides")
     work = args.games / "tables"
     work.mkdir(exist_ok=True)
     for name in ("games.txt", "own.pgn"):
@@ -163,7 +180,13 @@ def fit(args: argparse.Namespace, starts: list[int]) -> None:
         file = work / f"{period}-{name}"
         found = table(args.program, file, factor, file.with_suffix(f".{factor}.parquet"))
         found = found.join(sides, on=["game_id", "white_to_move"], how="semi")
-        return found.with_columns(learn=pl.col("game_id").hash(seed=4) % 2 == 0)
+        luck = pl.col("game_id").hash(seed=4)
+        if not known:
+            return found.with_columns(learn=luck % 2 == 0)
+        old = pl.col("game_id").is_in(pl.Series(sorted(known)).implode())
+        # The last period needs no factor, so all of its games can go into the test.
+        fixed = period == len(starts) - 1
+        return found.with_columns(learn=~pl.lit(fixed) & (old | (luck % 10 < 4)))
 
     def every(jobs: list[tuple[int, str, float]]) -> list[pl.DataFrame]:
         with ThreadPoolExecutor(4) as pool:
@@ -177,11 +200,11 @@ def fit(args: argparse.Namespace, starts: list[int]) -> None:
     own = [found.with_columns(typical=pl.Series(correct(found, change))) for found in own]
     tried = [every([(period, "games.txt", factor) for period in count]) for factor in FACTORS]
     chosen = []
-    for period in count:
+    for period in count[:-1]:
         wanted = over_expected(half(own[period], True))
         values = [over_expected(half(found[period], True)) for found in tried]
-        last = period == len(starts) - 1
-        chosen.append(1.0 if last else round(crossing(FACTORS, values, wanted), 2))
+        chosen.append(round(crossing(FACTORS, values, wanted), 2))
+    chosen.append(1.0)
     converted = every([(period, "games.txt", chosen[period]) for period in count])
     plain = tried[FACTORS.index(1.0)]
     result = []
@@ -192,7 +215,7 @@ def fit(args: argparse.Namespace, starts: list[int]) -> None:
             {
                 "from": starts[period],
                 "factor": chosen[period],
-                "games in the test half": test["game_id"].n_unique(),
+                "games in the test": test["game_id"].n_unique(),
                 "blunders": int(test["blunder"].sum()),
                 "converted against own": ratio,
                 "not converted against own": over_expected(half(plain[period], False)) / ours,
