@@ -1,4 +1,5 @@
 /** Stockfish, running in the visitor's browser. */
+import { at } from "./files.ts";
 import { NEW_GAME, orders, readScore, type Score, winning } from "./score.ts";
 
 export interface Look {
@@ -31,7 +32,7 @@ const programs = new Map<string, Promise<Blob>>();
 function program(path: string): Promise<Blob> {
   const known = programs.get(path);
   if (known) return known;
-  const loading = fetch(`${path}.wasm`).then(async (answer) => {
+  const loading = fetch(at(`${path}.wasm`)).then(async (answer) => {
     if (!answer.ok) throw new Error(`The engine is missing: error ${answer.status}.`);
     return new Blob([await answer.arrayBuffer()], { type: "application/wasm" });
   });
@@ -59,7 +60,7 @@ export class Engine {
   async #start(path: string, hash: number): Promise<void> {
     try {
       const address = URL.createObjectURL(await program(path));
-      this.#worker = new Worker(`${path}.js#${encodeURIComponent(address)}`);
+      this.#worker = new Worker(`${at(`${path}.js`)}#${encodeURIComponent(address)}`);
       this.#worker.onmessage = ({ data }) => typeof data === "string" && this.#hear(data);
       this.#worker.onerror = () => this.#die();
       await this.#talk(["uci", `setoption name Hash value ${hash}`, "isready"], (line) =>

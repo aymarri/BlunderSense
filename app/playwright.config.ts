@@ -29,7 +29,8 @@ export default defineConfig({
   workers: 2,
   forbidOnly: !!process.env.CI,
   reporter: "line",
-  use: { baseURL: "http://localhost:4174", trace: "off" },
+  // The copy for a visit without a connection has its own tests. Elsewhere it would only get in the way.
+  use: { baseURL: "http://localhost:4174", trace: "off", serviceWorkers: "block" },
   // One browser at a time: `E2E_BROWSER=webkit npm run e2e`.
   projects: BROWSERS[process.env.E2E_BROWSER ?? "chromium"],
   webServer: {

@@ -36,6 +36,7 @@ import {
 } from "./sites.ts";
 import { forgetAll, lastVisit, save, savedGames, visited } from "./store.ts";
 import type { Tools } from "./told.ts";
+import { keepUp, stock } from "./version.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 const TOO_OLD =
@@ -152,6 +153,7 @@ function begin(title: string): () => boolean {
 /** Makes a new report the one on show, on whichever of its pages the visitor is. */
 function display(found: Report, with_: Tools): void {
   latest = found;
+  void stock();
   const { who } = found;
   byId("report").replaceChildren(...report(found, with_));
   byId("games").replaceChildren(...gamesPage(entriesOf(found).reverse(), keeping(forget, renewed)));
@@ -511,5 +513,7 @@ byId("ask").addEventListener("submit", (event) => {
 });
 for (const site of SITES) byId(`site-${site.key}`).addEventListener("change", () => askFor(site));
 fill(remembered() ?? { site: LICHESS, name: "" });
+// While games are read or scored, a new version has to wait.
+keepUp(() => (!!job && !job.over) || !byId("reading").hidden);
 addEventListener("hashchange", route);
 route();
