@@ -93,6 +93,15 @@ test("the example gives a full report", async ({ page }) => {
   expect(await fits(page)).toBe(true);
 });
 
+/** Waits until the page has stopped scrolling. */
+const stands = (page: Page) =>
+  page.evaluate(async () => {
+    for (let before = NaN; before !== scrollY; ) {
+      before = scrollY;
+      await new Promise((done) => setTimeout(done, 150));
+    }
+  });
+
 test("a blunder can be chosen by dot, by slider and by button", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "See an example report" }).click();
@@ -108,6 +117,8 @@ test("a blunder can be chosen by dot, by slider and by button", async ({ page })
   await expect(title).toHaveText(second!);
   await page.locator("#report circle.shared").last().click();
   await expect(page.locator(".blunder")).toContainText(/About [1-9]\d in 100 players at your level/);
+  // The page glides to the blunder, and a tap on a moving page hits another dot.
+  await stands(page);
   await page.locator("#report circle.yours").first().click();
   await expect(title).toHaveText("Kc1");
   await page.getByRole("button", { name: "Rf1#" }).click();
