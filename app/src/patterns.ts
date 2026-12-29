@@ -1,5 +1,5 @@
 /** The openings and stages of the game in which the blunders happened. Counts, and nothing more. */
-import { make } from "./dom.ts";
+import { make, whole } from "./dom.ts";
 import type { Entry } from "./library.ts";
 import type { Decision } from "./types.ts";
 
@@ -59,9 +59,9 @@ function table(title: string, rows: Row[]): HTMLElement {
           "tr",
           {},
           make("th", { scope: "row" }, name),
-          games && make("td", {}, played),
-          make("td", {}, blunders),
-          make("td", {}, Math.round(expected)),
+          played !== undefined && make("td", {}, whole(played)),
+          make("td", {}, whole(blunders)),
+          make("td", {}, whole(expected)),
         ),
       ),
     ),

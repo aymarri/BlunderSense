@@ -1,5 +1,5 @@
 /** Every game with its blunders, next to the number a typical player would have made. */
-import { count, day, make } from "./dom.ts";
+import { count, day, make, whole } from "./dom.ts";
 import { outcome, tally } from "./gamepage.ts";
 import { rare } from "./level.ts";
 import type { Entry, Result } from "./library.ts";
@@ -64,7 +64,7 @@ export function gamesPage(entries: Entry[], ...rest: (HTMLElement | false)[]): H
     const typical = some.reduce((all, e) => all + e.expected, 0);
     sum.textContent = some.length
       ? `${count(some.length, "game")} with ${count(blunders, "blunder")}. A typical player at your level ` +
-        `would have made about ${Math.round(typical)} in the same positions.`
+        `would have made about ${whole(typical)} in the same positions.`
       : "No game fits all of that.";
     const before = list.children.length;
     list.replaceChildren(...some.slice(0, shown).map(row));

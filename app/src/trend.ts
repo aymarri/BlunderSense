@@ -49,7 +49,7 @@ export function trend(all: Entry[]): Trend {
   return {
     short: { fewer: "Fewer blunders", more: "More blunders", same: "No clear change" }[way],
     inside: [
-      make("p", {}, `${count(entries.length, "game")} from ${first} to ${last}. ${text}`),
+      make("p", {}, `${count(entries.length, "game")} ${first === last ? `on ${first}` : `from ${first} to ${last}`}. ${text}`),
       picture(found, first, last),
       make(
         "p",

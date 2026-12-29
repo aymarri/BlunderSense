@@ -1,6 +1,6 @@
 import { Board } from "./board.ts";
 import { Crowd } from "./crowd.ts";
-import { clock, count, day, make } from "./dom.ts";
+import { clock, count, day, make, whole } from "./dom.ts";
 import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import {
   commonly,
@@ -106,7 +106,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       blunders.length > 0 &&
         more(
           "Rare or common?",
-          `${mine} rare, ${blunders.length - mine} common`,
+          `${whole(mine)} rare, ${whole(blunders.length - mine)} common`,
           sides(judged),
           make(
             "p",
@@ -164,7 +164,7 @@ function summary(found: Level, player: Who | undefined, rating: number | null): 
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
     `${where}. The lines mark a typical player rated ${rating && Math.round(rating / 10) * 10}: about ` +
-    `${Math.round(found.expected)} in the same positions, with the same time left.`
+    `${whole(found.expected)} in the same positions, with the same time left.`
   );
 }
 
@@ -246,8 +246,8 @@ function ways(blunders: Blunder[], found: Habit[]): HTMLElement[] {
     make(
       "p",
       {},
-      `${habit.times} of your ${blunders.length} blunders ${habit.what}. In the same positions, about ` +
-        `${Math.round(habit.expected)} would be typical. ${habit.low > 1 ? habit.note : ""}`,
+      `${whole(habit.times)} of your ${whole(blunders.length)} blunders ${habit.what}. In the same positions, about ` +
+        `${whole(habit.expected)} would be typical. ${habit.low > 1 ? habit.note : ""}`,
     ),
     scale(habit),
     make("p", { class: "soft" }, `${rangeWords(habit)}.`),
@@ -306,7 +306,7 @@ const notYet = (found: Level): HTMLElement =>
 function sides({ decisions }: Judged): HTMLElement {
   const blunders = decisions.filter(isBlunder);
   const typical = (few: boolean) =>
-    Math.round(decisions.filter((d) => rare(d) === few).reduce((sum, d) => sum + d.chance, 0));
+    whole(decisions.filter((d) => rare(d) === few).reduce((sum, d) => sum + d.chance, 0));
   const mine = blunders.filter(rare).length;
   return make(
     "div",
@@ -314,13 +314,13 @@ function sides({ decisions }: Judged): HTMLElement {
     make(
       "p",
       { class: "yours" },
-      make("strong", {}, mine),
+      make("strong", {}, whole(mine)),
       `where fewer than 10 in 100 players at your level go wrong. Typical: about ${typical(true)}.`,
     ),
     make(
       "p",
       { class: "shared" },
-      make("strong", {}, blunders.length - mine),
+      make("strong", {}, whole(blunders.length - mine)),
       `where 10 in 100 or more do. Typical: about ${typical(false)}.`,
     ),
   );
@@ -373,7 +373,7 @@ function blunderPanel(tools: Tools): Panel {
       told.show(blunder);
       crowd.show(blunder.chance);
       title.textContent = blunder.san;
-      place.textContent = `${day(blunder.date)}, blunder ${at + 1} of ${of}`;
+      place.textContent = `${day(blunder.date)}, blunder ${whole(at + 1)} of ${whole(of)}`;
       common.textContent = commonly(blunder.chance);
       facts.replaceChildren(
         `You had ${clock(blunder.clock)} left. ${fell(blunder)} `,
