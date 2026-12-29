@@ -13,7 +13,7 @@ import { contrast } from "./home.ts";
 import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { keeping } from "./keeping.ts";
-import { level, usualRating } from "./level.ts";
+import { level, strength } from "./level.ts";
 import { began, EXAMPLE, isOwn, judgedOf, type Kept } from "./library.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
@@ -440,7 +440,7 @@ async function practise(what: string | null): Promise<void> {
     // The positions are only loaded by those who want them.
     const { chooser, forLevel, fromOwn, nearest, training } = await import("./practice.ts");
     const decisions: Decision[] = judgedOf(latest?.kept ?? []).decisions;
-    const rating = usualRating(decisions);
+    const rating = strength(decisions);
     const own = ownTasks(decisions.filter(isBlunder));
     const wanted = what === "own" && own.length ? own : null;
     let page: HTMLElement[];

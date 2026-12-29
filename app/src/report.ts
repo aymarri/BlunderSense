@@ -8,6 +8,7 @@ import {
   type Level,
   level,
   rare,
+  strength,
   usualRating,
   verdict,
 } from "./level.ts";
@@ -165,6 +166,7 @@ function basis({ decisions, games }: Judged, who?: Who): HTMLElement[] {
       `${count(games, "game")} ${dates.length ? when : ""}: ${speeds.join(", ")}. That is ` +
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
+    ...translated(decisions),
     who
       ? sources(decisions, games)
       : make(
@@ -172,6 +174,24 @@ function basis({ decisions, games }: Judged, who?: Who): HTMLElement[] {
           {},
           "These are real games from 2017 with the names removed. On this page, “you” is that player.",
         ),
+  ];
+}
+
+/** Ratings on chess.com mean something else, in every speed. */
+function translated(decisions: Decision[]): HTMLElement[] {
+  const pairs = (["bullet", "blitz", "rapid"] as const).flatMap((speed) => {
+    const some = decisions.filter((d) => d.speed === speed && d.strength);
+    const [here, there] = [usualRating(some), strength(some)];
+    return here && there ? [`${here} in ${speed} is like ${Math.round(there / 10) * 10}`] : [];
+  });
+  if (!pairs.length) return [];
+  return [
+    make(
+      "p",
+      {},
+      "The model knows ratings on Lichess, so yours were converted. Players with these chess.com " +
+        `ratings blunder about as often as those on Lichess: ${pairs.join(", ")}.`,
+    ),
   ];
 }
 
