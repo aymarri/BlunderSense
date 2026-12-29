@@ -36,20 +36,27 @@ enum Request {
     Explain(Question),
 }
 
-/// The app's own engine finds slightly other blunders than Lichess, and nobody asked to have these
-/// games analysed. Both change how likely a blunder is. This is added to the log odds z of the
-/// model: `a + b * z + c * (rating - 1500) / 400`. Learned and tested in reports/own-scores.
-pub const OWN_CHANGE: [f64; 3] = [-0.160, -0.080, -0.023];
+/// The app's own engine finds slightly other blunders than Lichess, which changes how likely one is.
+/// This is added to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400 + d * bullet`.
+/// Learned and tested in reports/own-scores.
+pub const OWN_CHANGE: [f64; 4] = [-0.095, -0.029, -0.035, 0.073];
 
 /// Chance of a blunder for a typical player, whoever scored the game.
 fn chance(judge: &Judge, row: &Row) -> f64 {
     let chance = judge.chance(row);
-    if !row.own_scores {
-        return chance;
+    if row.own_scores {
+        corrected(chance, row)
+    } else {
+        chance
     }
-    let [a, b, c] = OWN_CHANGE;
+}
+
+fn corrected(chance: f64, row: &Row) -> f64 {
+    let [a, b, c, d] = OWN_CHANGE;
     let z = (chance / (1.0 - chance)).ln();
-    let changed = z + a + b * z + c * (f64::from(row.mover_rating) - 1500.0) / 400.0;
+    let rating = (f64::from(row.mover_rating) - 1500.0) / 400.0;
+    let bullet = f64::from(u8::from(speed(row.base_s, row.inc_s) == "bullet"));
+    let changed = z + a + b * z + c * rating + d * bullet;
     1.0 / (1.0 + (-changed).exp())
 }
 
@@ -231,10 +238,33 @@ mod tests {
 
     #[test]
     fn the_corrections_are_those_of_the_study() {
-        let study = include_str!("../../reports/own-scores/unasked.json");
+        let study = include_str!("../../reports/own-scores/unasked-2.json");
         let found: Value = serde_json::from_str(study).unwrap();
-        for (i, part) in OWN_CHANGE.iter().enumerate() {
-            assert!((found["change"][i].as_f64().unwrap() - part).abs() < 0.000_51);
+        let change = found["change"].as_array().unwrap();
+        assert_eq!(change.len(), OWN_CHANGE.len());
+        for (learned, here) in change.iter().zip(OWN_CHANGE) {
+            assert!((learned.as_f64().unwrap() - here).abs() < 0.000_51);
+        }
+    }
+
+    #[test]
+    fn corrects_bullet_in_its_own_way() {
+        let pgn = include_str!("../tests/data/sample.pgn");
+        let options = Options {
+            min_ply: 0,
+            ..Options::default()
+        };
+        let mut rows = Vec::new();
+        annotated_games(pgn.as_bytes(), |game| {
+            rows.extend(parse_game(game, &options));
+            true
+        })
+        .unwrap();
+        let mut row = rows.swap_remove(0);
+        // The numbers are from `correct` in blundersense/own.py.
+        for (base, rating, expected) in [(60, 1900, 0.100606), (300, 1100, 0.100335)] {
+            (row.base_s, row.inc_s, row.mover_rating) = (base, 0, rating);
+            assert!((corrected(0.1, &row) - expected).abs() < 1e-6);
         }
     }
 
