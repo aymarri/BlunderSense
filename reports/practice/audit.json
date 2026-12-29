@@ -1,0 +1,88 @@
+{
+  "positions": {
+    "checked": 150,
+    "hold": 146
+  },
+  "drills": {
+    "checked": 100,
+    "hold": 100
+  },
+  "doubtful": [
+    {
+      "kind": "set",
+      "fen": "r1b1k2r/3p2pp/2p2P1n/q7/Nn6/1P3N2/1B1P1PPP/2Q1KB1R b Kkq - 0 16",
+      "holds": false,
+      "lines": [
+        [
+          "e8g8",
+          0.5776
+        ],
+        [
+          "g7f6",
+          0.4788
+        ],
+        [
+          "e8d8",
+          0.3585
+        ]
+      ]
+    },
+    {
+      "kind": "set",
+      "fen": "2r5/2r2pkp/1q2p1p1/p2nP3/1pP5/PN1R1Q2/1P4PP/1K3R2 b - - 0 27",
+      "holds": false,
+      "lines": [
+        [
+          "d5c3",
+          0.3713
+        ],
+        [
+          "b4a3",
+          0.3126
+        ],
+        [
+          "d5f4",
+          0.2374
+        ]
+      ]
+    },
+    {
+      "kind": "set",
+      "fen": "r1b4r/pppknR2/3b3p/3N4/4Q1P1/6q1/PPP3P1/R1B3K1 b - - 0 22",
+      "holds": false,
+      "lines": [
+        [
+          "g3h2",
+          0.3939
+        ],
+        [
+          "d7d8",
+          0.2901
+        ],
+        [
+          "g3h4",
+          0.1404
+        ]
+      ]
+    },
+    {
+      "kind": "set",
+      "fen": "q3r1k1/pbR1bppp/1p2p3/3pB3/3P4/1Q4P1/PP2PPBP/6K1 w - - 0 20",
+      "holds": false,
+      "lines": [
+        [
+          "b3b5",
+          0.8591
+        ],
+        [
+          "b3a4",
+          0.8555
+        ],
+        [
+          "b3f3",
+          0.7991
+        ]
+      ]
+    }
+  ]
+}
