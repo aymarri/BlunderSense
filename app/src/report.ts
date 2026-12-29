@@ -122,12 +122,12 @@ function summary(found: Level, player: Who | undefined, rating: number | null): 
   const who = player ? player.name : "The example player";
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
-    `${where}. The lines mark a typical player rated ${rating && Math.round(rating / 10) * 10}: about ` +
-    `${Math.round(found.expected)} in the same positions, with the same time left.`
+    `${where}. The lines mark a typical ${rating && Math.round(rating / 10) * 10} player in the same ` +
+    `positions: about ${Math.round(found.expected)}.`
   );
 }
 
-function basis({ decisions, games }: Judged, who?: Who): HTMLElement[] {
+function basis({ decisions, games }: Judged, who?: Who): (HTMLElement | false)[] {
   const speeds = ["bullet", "blitz", "rapid"].flatMap((speed) => {
     const some = new Set(decisions.filter((d) => d.speed === speed).map((d) => d.game)).size;
     return some ? [`${some} ${speed}`] : [];
@@ -143,6 +143,7 @@ function basis({ decisions, games }: Judged, who?: Who): HTMLElement[] {
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
     ...translated(decisions),
+    earlier(decisions),
     who
       ? sources(decisions, games)
       : make(
@@ -169,6 +170,29 @@ function translated(decisions: Decision[]): HTMLElement[] {
         `ratings blunder about as often as those on Lichess: ${pairs.join(", ")}.`,
     ),
   ];
+}
+
+/**
+ * From the first day to the last, players with the same rating blundered this many percent more
+ * often than those the model learned from. Measured in reports/own-scores.
+ */
+const EARLIER = { first: 20201201, last: 20221204, more: 8 };
+
+function earlier(decisions: Decision[]): HTMLElement | false {
+  const { first, last, more } = EARLIER;
+  // Whether the same is true on chess.com is not known.
+  const some = decisions.filter((d) => !d.strength && d.date >= first && d.date <= last);
+  const games = new Set(some.map(({ game }) => game)).size;
+  return (
+    games > 0 &&
+    make(
+      "p",
+      {},
+      "“Typical” means a player of 2026 with the same rating. In 2021 and 2022, players with the same " +
+        `rating blundered about ${more}% more often, so ${count(games, "game")} from then may look a ` +
+        "little too bad here.",
+    )
+  );
 }
 
 /** Who scored the games. The two engines are close, but not the same. */

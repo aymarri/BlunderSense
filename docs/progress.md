@@ -84,6 +84,10 @@ Choices:
   games from most other times. Now every score is converted by the date of its game.
 - **The second test failed too**, because the small engine behaves differently in bullet. The third and last
   one passed on 600 new players: the same number of blunders over expected as with Lichess's scores, within 1%.
+- The conversion of older scores needed two studies. The first had too few games, and three of eight
+  periods failed. In the second, with 1,000 more games for each, all eight passed.
+- Players of 2021 and 2022 blundered about 8% more often than players with the same rating today. The
+  report says so to anyone with games from then.
 - Games that nobody had analysed are no different: 1.01 times the expected blunders, which is within luck.
 
 Choices:

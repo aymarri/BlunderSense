@@ -12,6 +12,12 @@ import { canRun, Rust } from "./wasm.ts";
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 /** The sum of all chances in the first ten example games, as Python has it. A test compares them. */
 export const SHOULD_BE = 28.992;
+/**
+ * The example games as if they were played in October 2026. Scores from 2017 are converted, and this
+ * compares the model with Python, not the conversion.
+ */
+export const recent = (pgn: string): string =>
+  pgn.replaceAll('[UTCDate "2017.06.', '[UTCDate "2026.10.');
 /** Any analysed game will do, for visitors who never typed a name. */
 const SOME_GAME = "MUrlD8jS";
 const PATIENCE = 20_000;
@@ -35,7 +41,7 @@ async function chess(): Promise<string> {
 
 async function model(): Promise<string> {
   const pgn = new TextDecoder().decode(await file("example.pgn"));
-  const games = pgn.split(/\n(?=\[Event )/).slice(0, 10);
+  const games = recent(pgn).split(/\n(?=\[Event )/).slice(0, 10);
   const judges = await Judges.start();
   try {
     const began = performance.now();
