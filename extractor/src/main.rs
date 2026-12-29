@@ -11,11 +11,11 @@ use clap::Parser;
 use rayon::prelude::*;
 
 use blundersense_extractor::{
-    game::{Options, Row, heading, player_id, players_of},
+    game::{Options, Played, Row, heading, player_id, players_of},
     judge::Judge,
     parse_game,
     sink::Sink,
-    split::{SplitStats, timed_games},
+    split::{self, Kept, SplitStats},
 };
 
 /// Turn a Lichess archive into a Parquet table with one row per human decision.
@@ -55,6 +55,10 @@ struct Args {
     /// With --games: the games without engine scores.
     #[arg(long, requires = "games")]
     unscored: bool,
+    /// Instead of rows, write when every game began and how it ended, scored or not. One line per
+    /// game: game_id,date,time,white,black,base_s,inc_s,result.
+    #[arg(long, conflicts_with_all = ["games", "count_players"])]
+    calendar: bool,
     /// Add a column `typical` with what this model file says, for example app/public/model.bin.
     #[arg(long)]
     model: Option<PathBuf>,
@@ -195,13 +199,18 @@ fn main() -> Result<()> {
 
     let (send, receive) = sync_channel::<Vec<Vec<u8>>>(8);
     let max_games = args.max_games.unwrap_or(u64::MAX);
-    let (share, scored) = (args.share, !args.unscored);
+    let share = args.share;
+    let which = match (args.calendar, args.unscored) {
+        (true, _) => Kept::Every,
+        (_, true) => Kept::Unscored,
+        _ => Kept::Scored,
+    };
     let reader = thread::spawn(move || {
         let mut batch = Vec::with_capacity(BATCH);
         let mut kept = 0u64;
         let mut total = SplitStats::default();
         for input in inputs {
-            let stats = timed_games(input, scored, |game| {
+            let stats = split::games(input, which, |game| {
                 if kept >= max_games {
                     return false;
                 }
@@ -230,6 +239,27 @@ fn main() -> Result<()> {
             }
         }
         write_counts(&args.out, &counts)?
+    } else if args.calendar {
+        let mut out = BufWriter::new(File::create(&args.out)?);
+        writeln!(out, "game_id,date,time,white,black,base_s,inc_s,result")?;
+        let mut written = 0;
+        for batch in receive {
+            let lines: Vec<_> = (batch.par_iter().filter(kept))
+                .filter_map(|game| Played::read(game))
+                .collect();
+            for p in lines {
+                let [white, black] = p.players;
+                let (id, date, time, result) = (p.game_id, p.date, p.time, p.result);
+                let (base, inc) = (p.base_s, p.inc_s);
+                writeln!(
+                    out,
+                    "{id},{date},{time},{white},{black},{base},{inc},{result}"
+                )?;
+                written += 1;
+            }
+        }
+        out.flush()?;
+        written
     } else if args.games {
         let mut out = BufWriter::new(File::create(&args.out)?);
         let mut written = 0;

@@ -98,4 +98,8 @@ nor in the world of fast players, and planted weaknesses in themes 1, 8 and 12 a
 
 ## Changes after this page was committed
 
-None yet.
+- **29 December 2026, before any of these games were read.** Three details the page left open.
+  "Your own level at other times" means decisions that belong to neither version of the theme. For
+  themes 12 and 13, only moves count where there was time for it: half of the starting time for a fast
+  move, and enough time on the clock for a long think. The match between version A and version B is
+  also reduced by what the opponents share, as everywhere else.

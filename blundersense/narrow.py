@@ -86,7 +86,13 @@ def with_details(rows: pl.DataFrame) -> pl.DataFrame:
     return rows.drop("board").with_columns(*[pl.Series(k, v) for k, v in counts.items()], *flags)
 
 
-def fit(rows: pl.DataFrame, label: np.ndarray, leaves: int, smallest: int) -> lgb.Booster:
+def fit(
+    rows: pl.DataFrame,
+    label: np.ndarray,
+    leaves: int,
+    smallest: int,
+    columns: list[str] = FEATURES,
+) -> lgb.Booster:
     """Boosted trees that stop when a tenth of the games says they should."""
     rows = rows.with_columns(pl.Series("label", label))
     train, valid = split_by_game(rows, 0.1)
@@ -101,15 +107,20 @@ def fit(rows: pl.DataFrame, label: np.ndarray, leaves: int, smallest: int) -> lg
         "verbosity": -1,
         "seed": 0,
     }
-    train_set = lgb.Dataset(matrix(train, FEATURES), train["label"].to_numpy())
-    valid_set = train_set.create_valid(matrix(valid, FEATURES), valid["label"].to_numpy())
+    train_set = lgb.Dataset(matrix(train, columns), train["label"].to_numpy())
+    valid_set = train_set.create_valid(matrix(valid, columns), valid["label"].to_numpy())
     stop = lgb.early_stopping(30, verbose=False)
     return lgb.train(params, train_set, 500, valid_sets=[valid_set], callbacks=[stop])
 
 
-def predict(model: lgb.Booster, rows: pl.DataFrame, batch: int = 2_000_000) -> np.ndarray:
+def predict(
+    model: lgb.Booster,
+    rows: pl.DataFrame,
+    batch: int = 2_000_000,
+    columns: list[str] = FEATURES,
+) -> np.ndarray:
     parts = [
-        model.predict(matrix(rows[i : i + batch], FEATURES)) for i in range(0, len(rows), batch)
+        model.predict(matrix(rows[i : i + batch], columns)) for i in range(0, len(rows), batch)
     ]
     return np.concatenate(parts).astype(np.float32)
 
@@ -154,19 +165,24 @@ def expect(path: Path, out: Path) -> None:
     studied.to_frame().write_parquet(out / "studied.parquet")
 
 
+def two_sided(rows: pl.DataFrame, studied: pl.Series) -> pl.DataFrame:
+    """Every decision once per studied player in the game. Side 0 is their own decisions."""
+    ids = studied.implode()
+    sides = [("mover_id", "opp_id"), ("opp_id", "mover_id")]
+    return pl.concat(
+        rows.filter(pl.col(owner).is_in(ids))
+        .drop(other)
+        .rename({owner: "owner"})
+        .select(pl.exclude("owner"), "owner", pl.lit(side).alias("side"))
+        for side, (owner, other) in enumerate(sides)
+    )
+
+
 class Sides:
     """Decisions grouped by studied player, half, and who made them: the player or an opponent."""
 
     def __init__(self, rows: pl.DataFrame, studied: pl.Series, in_time_order: bool):
-        ids = studied.implode()
-        sides = [("mover_id", "opp_id"), ("opp_id", "mover_id")]
-        both = pl.concat(
-            rows.filter(pl.col(owner).is_in(ids))
-            .drop(other)
-            .rename({owner: "owner"})
-            .select(pl.exclude("owner"), "owner", pl.lit(side).alias("side"))
-            for side, (owner, other) in enumerate(sides)
-        )
+        both = rows if "side" in rows.columns else two_sided(rows, studied)
         # `halves` splits by mover_id, and here both sides of a game follow its owner. Splitting a
         # list of games instead of every decision gives the same halves for far less memory.
         games = both.select(pl.col("owner").alias("mover_id"), "game_id", "date").unique()

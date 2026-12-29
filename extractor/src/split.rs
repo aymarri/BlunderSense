@@ -25,13 +25,23 @@ pub fn annotated_games<R: Read>(
     input: R,
     keep: impl FnMut(&[u8]) -> bool,
 ) -> io::Result<SplitStats> {
-    timed_games(input, true, keep)
+    games(input, Kept::Scored, keep)
 }
 
-/// The same, for games with clocks that either have engine scores or don't.
-pub fn timed_games<R: Read>(
+/// Which games to look at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kept {
+    /// With clocks and engine scores.
+    Scored,
+    /// With clocks and without engine scores.
+    Unscored,
+    Every,
+}
+
+/// The same, for any kind of game.
+pub fn games<R: Read>(
     mut input: R,
-    scored: bool,
+    kept: Kept,
     mut keep: impl FnMut(&[u8]) -> bool,
 ) -> io::Result<SplitStats> {
     let has_eval = memmem::Finder::new(b"%eval");
@@ -48,7 +58,8 @@ pub fn timed_games<R: Read>(
             return true;
         }
         stats.games_seen += 1;
-        if has_eval.find(game).is_some() != scored || has_clock.find(game).is_none() {
+        let scored = has_eval.find(game).is_some() == (kept == Kept::Scored);
+        if kept != Kept::Every && !(scored && has_clock.find(game).is_some()) {
             return true;
         }
         stats.games_kept += 1;
@@ -122,6 +133,20 @@ mod tests {
             );
             assert!(games.iter().all(|g| g == GOOD.trim()));
         }
+    }
+
+    #[test]
+    fn picks_the_kind_it_is_asked_for() {
+        let text = [
+            GOOD,
+            BARE,
+            "[Event \"Rated Blitz game\"]\n\n1. e4 1-0\n\n",
+            BARE,
+        ]
+        .concat();
+        let count = |kept| games(text.as_bytes(), kept, |_| true).unwrap().games_kept;
+        let kinds = [Kept::Scored, Kept::Unscored, Kept::Every];
+        assert_eq!(kinds.map(count), [1, 2, 4]);
     }
 
     #[test]

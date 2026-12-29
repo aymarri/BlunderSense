@@ -9,7 +9,7 @@ use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanP
 use crate::explain::{self, Answer, Kind, Question};
 use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
-use crate::split::{annotated_games, timed_games};
+use crate::split::{self, Kept, annotated_games};
 use crate::themes::{self, WAYS};
 use crate::{bare_game, parse_game, replay_game};
 
@@ -183,7 +183,7 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
 
 fn bare(pgn: &str) -> Vec<Bare> {
     let mut found = Vec::new();
-    let read = timed_games(pgn.as_bytes(), false, |game| {
+    let read = split::games(pgn.as_bytes(), Kept::Unscored, |game| {
         let speed = heading(game).map(|(_, speed)| speed);
         if matches!(speed, Some("bullet" | "blitz" | "rapid")) {
             found.extend(bare_game(game));
