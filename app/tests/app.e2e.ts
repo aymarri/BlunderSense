@@ -74,7 +74,7 @@ test("the example gives a full report", async ({ page }) => {
   await page.goto("/");
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "See an example report" }).click();
-  await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* players at the same level\./);
+  await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* others at this level\./);
   await expect(page.locator("#report .summary")).toContainText("252 blunders in 104 games");
   await expect(page.locator("#report circle.yours")).toHaveCount(85);
   await expect(page.locator("#report circle.shared")).toHaveCount(167);
@@ -369,7 +369,7 @@ test("a player without any games can still practise", async ({ page }) => {
 test("a strong player is told that there is no set for their rating", async ({ page }) => {
   await answer(page, games(20).replace(/^\[(White|Black)Elo ".*"\]/gm, '[$1Elo "2250"]'));
   await ask(page, "Tester");
-  await expect(page.locator("#report .summary")).toContainText("a typical player rated 2250");
+  await expect(page.locator("#report .summary")).toContainText("a typical 2250 player");
   await page.getByRole("link", { name: "Practice" }).click();
   await expect(page.locator("#practice")).toContainText("There is no set for 2250 yet. 2000 is the nearest.");
   await page.getByRole("link", { name: "Start" }).last().click();

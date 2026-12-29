@@ -86,7 +86,7 @@ export function level(decisions: Decision[], games: number): Level {
 export function verdict(found: Level, you = true): string {
   if (!found.enough) return "Too early to say";
   const who = you ? "You blunder" : "This player blunders";
-  const others = `players at ${you ? "your" : "the same"} level`;
+  const others = `others at ${you ? "your" : "this"} level`;
   const percent = Math.round(Math.abs(found.ratio - 1) * 100);
   if (found.high < 1) return `${who} about ${percent}% less often than ${others}`;
   if (found.low > 1) return `${who} about ${percent}% more often than ${others}`;

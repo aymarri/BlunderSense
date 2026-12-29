@@ -122,8 +122,8 @@ function summary(found: Level, player: string, real: boolean, rating: number | n
   const who = real ? player : "The example player";
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
-    `${where}. The lines mark a typical player rated ${rating && Math.round(rating / 10) * 10}: about ` +
-    `${Math.round(found.expected)} in the same positions, with the same time left.`
+    `${where}. The lines mark a typical ${rating && Math.round(rating / 10) * 10} player in the same ` +
+    `positions: about ${Math.round(found.expected)}.`
   );
 }
 
