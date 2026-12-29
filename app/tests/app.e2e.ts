@@ -305,6 +305,16 @@ test("stopping before any game has arrived goes back to the start", async ({ pag
   await page.getByRole("button", { name: "Stop here" }).click();
   await expect(page.locator("#home h1")).toBeVisible();
   await expect(page.locator("#problem")).toBeEmpty();
+  // Also in the very moment the page appears, when nothing has started yet.
+  await page.evaluate(() => {
+    const reading = document.getElementById("reading")!;
+    const press = () => reading.hidden || document.getElementById("enough")!.click();
+    new MutationObserver(press).observe(reading, { attributeFilter: ["hidden"] });
+  });
+  await page.getByLabel("Your Lichess name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.locator("#reading")).toBeHidden();
+  await expect(page.locator("#home h1")).toBeVisible();
 });
 
 test("a few games give no verdict", async ({ page }) => {
