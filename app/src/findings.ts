@@ -64,10 +64,10 @@ const FINDINGS: Finding[] = [
     state: "holds",
     title: "Your phone can score games as well as Lichess",
     text:
-      "Most games have no engine scores, so Stockfish works them out on your device. On 600 " +
-      "new players, both gave the same number of blunders over expected, within 1%. Two earlier tests " +
-      "failed. The first one showed that Lichess has changed the size of its scores over the years, and " +
-      "the app now makes up for that.",
+      "Most games have no engine scores, so Stockfish works them out on your device. On 600 new players, " +
+      "both gave the same number of blunders over expected, within 1%. Two earlier tests failed. The " +
+      "first one showed that Lichess has changed the size of its scores over the years, and the app now " +
+      "makes up for that.",
     source: "own-scores",
   },
   {
@@ -77,11 +77,7 @@ const FINDINGS: Finding[] = [
   },
 ];
 
-const STATES = {
-  holds: "Holds up",
-  fails: "Does not hold up",
-  open: "Not known",
-};
+const STATES = { holds: "Holds up", fails: "Does not hold up", open: "Not known" };
 
 /** `forget` deletes everything that is kept on this device. */
 export function findings(forget: () => Promise<void>): HTMLElement[] {
@@ -91,9 +87,7 @@ export function findings(forget: () => Promise<void>): HTMLElement[] {
   const clear = () =>
     forget().then(
       () => (gone.textContent = "Done. Nothing is kept here any more."),
-      () =>
-        (gone.textContent =
-          "This browser did not allow it. Its own settings can delete it."),
+      () => (gone.textContent = "This browser did not allow it. Its own settings can delete it."),
     );
   return [
     make("h1", { tabindex: "-1" }, "What we found, and what we did not"),
@@ -115,8 +109,7 @@ export function findings(forget: () => Promise<void>): HTMLElement[] {
             "p",
             {},
             `${text} `,
-            source &&
-              outside(`${REPORTS}/${source}/README.md`, "How it was tested"),
+            source && outside(`${REPORTS}/${source}/README.md`, "How it was tested"),
           ),
         ),
       ),
@@ -148,25 +141,14 @@ export function findings(forget: () => Promise<void>): HTMLElement[] {
       "Your name, your board colour and the games that were scored here are kept in this browser, so " +
         "that it does not have to score them twice.",
     ),
-    make(
-      "button",
-      { type: "button", class: "plain", onclick: clear },
-      "Delete all of that",
-    ),
+    make("button", { type: "button", class: "plain", onclick: clear }, "Delete all of that"),
     gone,
     make(
       "footer",
       {},
-      outside(
-        "https://github.com/aymarri/BlunderSense",
-        "Source code and studies",
-      ),
+      outside("https://github.com/aymarri/BlunderSense", "Source code and studies"),
       make("a", { href: "#check" }, "Does it work here?"),
-      make(
-        "a",
-        { href: "engine/COPYING.txt" },
-        "Stockfish 19 is included under the GPL",
-      ),
+      make("a", { href: "engine/COPYING.txt" }, "Stockfish 19 is included under the GPL"),
     ),
   ];
 }
