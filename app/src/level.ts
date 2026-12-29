@@ -6,7 +6,7 @@
  * players in general (most are near typical) and moves away only as far as the games justify.
  * blundersense/level.py holds the same calculation and checks it on real players.
  */
-import type { Decision } from "./types.ts";
+import type { Decision, Judged } from "./types.ts";
 
 /** How much players of one rating really differ, in log odds. Measured in reports/app. */
 export const SPREAD = 0.27;
@@ -69,6 +69,13 @@ export function compare(chances: number[], actual: number, spread: number, clust
   };
 }
 
+/** Without the games that cannot be compared with those of other players. */
+export function comparable(judged: Judged): Judged {
+  const decisions = judged.decisions.filter((d) => !d.apart);
+  if (decisions.length === judged.decisions.length) return judged;
+  return { games: new Set(decisions.map((d) => d.game)).size, decisions };
+}
+
 export function level(decisions: Decision[], games: number): Level {
   const blunders = decisions.filter((d) => d.blunder).length;
   const chances = decisions.map((d) => d.chance);
@@ -96,7 +103,11 @@ export function verdict(found: Level, you = true): string {
 /** Below this chance, a blunder is one that few players at the same level would make. */
 export const RARE = 0.1;
 
-export const rare = (d: Decision): boolean => d.chance < RARE;
+export const rare = (d: Decision): boolean => !d.apart && d.chance < RARE;
+
+/** The colour of a blunder: red for a rare one, blue for a common one, grey when nobody knows. */
+export const kindOf = (d: Decision): "yours" | "shared" | "apart" =>
+  d.apart ? "apart" : rare(d) ? "yours" : "shared";
 
 /** "3 in 100", never "0 in 100". */
 export function inHundred(chance: number): string {
@@ -115,7 +126,8 @@ export function usualRating(
 }
 
 /** "About 3 in 100 players at your level go wrong here.", never "0 in 100". */
-export function commonly(chance: number): string {
+export function commonly({ chance, apart }: Pick<Decision, "chance" | "apart">): string {
+  if (apart) return "";
   const said = inHundred(chance);
   const start = /^\d/.test(said) ? `About ${said}` : said[0].toUpperCase() + said.slice(1);
   return `${start} players at your level go wrong here.`;

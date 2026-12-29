@@ -7,8 +7,8 @@ export interface Find {
   fen: string;
   /** Right moves, like "e2e4". Empty when the engine has to judge. */
   right: string[];
-  /** How many players at this level go wrong here, 0 to 1. */
-  chance: number;
+  /** How many players at this level go wrong here, 0 to 1. Null when nobody knows. */
+  chance: number | null;
   /** The rating of the set, or the day of the own game. */
   level?: number;
   date?: number;

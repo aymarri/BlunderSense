@@ -66,3 +66,28 @@ report then says why.
    it scores itself, and so does this study. Written down before any game of this sample had engine scores.
 3. **More players.** The first draw had too few games of stronger players. So 1,200 opponents rated
    1200 or more were added, as the section on data allows, and the sets were drawn again.
+
+## Second round, only for blitz
+
+Bullet and rapid passed. Blitz failed the third mark: between 600 and 1000, the real number was 1.07 in 100
+lower than expected, and 1 is allowed. So the app went online with no comparison for blitz games from
+chess.com. This is one more try, written down before any of its games had engine scores. There won't be a third
+one.
+
+**What went wrong.** In all three speeds the line expected too few blunders below 600 and too many between 600
+and 1800. A straight line is the wrong shape. With `x = (rating - 1200) / 400`, a curve `a + b x + c x²` predicts
+players that were left out better than a line does, in all three speeds. The gain is small.
+
+**What is tested.** One curve for blitz, learned from every blitz game of the first round:
+
+    326.0 - 74.7 x - 23.4 x²
+
+At 600, 1000, 1400 and 1800, the players' luck moves it by 40 points at most, so mark 1 holds.
+
+**The new sample.** About 3,000 blitz games, at most 2 for each player, spread over the same five bands. Nobody
+from the first round plays in them. They are players who were downloaded for the first round and not used, and
+opponents of players from the first round. Twice as many games as before are tested, so that a good curve doesn't
+fail because of bad luck.
+
+**Pass marks.** 2 and 3 from above, unchanged. If both hold, blitz gets this curve. If not, it stays without a
+comparison. Bullet and rapid keep their lines, because those are the ones that were tested.

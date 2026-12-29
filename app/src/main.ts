@@ -13,7 +13,7 @@ import { contrast } from "./home.ts";
 import { Job, status, Strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { keeping } from "./keeping.ts";
-import { level } from "./level.ts";
+import { comparable, level } from "./level.ts";
 import { began, EXAMPLE, isOwn, judgedOf, type Kept } from "./library.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
@@ -195,7 +195,10 @@ async function read(who: Who): Promise<void> {
     if (!stopped && !trouble) await visited(who, { asked, more });
     const { kept } = reading;
     const judged = judgedOf(kept);
-    if (level(judged.decisions, judged.games).enough || (stopped && judged.games)) {
+    const fair = comparable(judged);
+    // Games that cannot be compared never say enough, however many there are.
+    const enough = level(fair.decisions, fair.games).enough || (judged.games && !fair.games);
+    if (enough || (stopped && judged.games)) {
       const missing = arrived ? MISSING : `${trouble} These are the games from last time.`;
       await present(who, kept, trouble && missing, here);
       if (!stopped && !trouble && kept.some(({ pgn }) => isOwn(pgn))) await scoreNew(who, kept);
@@ -313,7 +316,7 @@ function score(who: Who, kept: Kept[], games: Waiting[]): void {
   const mine = new Job(who, kept, Judges.start(1), (now) => {
     if (job !== now) return;
     const { judged } = now;
-    pile.fill(judged.decisions);
+    pile.fill(comparable(judged).decisions);
     byId("status").textContent = status(now);
     byId("pause").textContent = now.progress.paused ? "Go on" : "Pause";
     byId<HTMLButtonElement>("look").disabled = !judged.games;

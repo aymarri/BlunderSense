@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { numbered } from "../src/gamepage.ts";
-import { entryOf, family, judgedOf, type Kept, Library } from "../src/library.ts";
+import { commonly, comparable, kindOf } from "../src/level.ts";
+import { entryOf, family, isFair, judgedOf, type Kept, Library } from "../src/library.ts";
 import { openings, phases } from "../src/patterns.ts";
 import { change, direction, FEWEST, type Sitting } from "../src/progress.ts";
 import type { Decision } from "../src/types.ts";
@@ -60,6 +61,18 @@ test("a game is told from the player's side", () => {
   assert.equal(entryOf(made("a", { decisions: [] }), "Tester"), null);
 });
 
+test("games that nobody can be compared in have no typical number and no rare blunders", () => {
+  const blunder = { blunder: true, chance: 0.01 };
+  const fair = made("a", { decisions: [blunder, {}] });
+  const other = made("b", { decisions: [{ ...blunder, apart: true, game: "b" }] });
+  const entries = [fair, other].map((k) => entryOf(k, "Tester")!);
+  assert.deepEqual(entries.map(isFair), [true, false]);
+  assert.deepEqual(entries.map(({ blunders }) => kindOf(blunders[0])), ["yours", "apart"]);
+  assert.equal(commonly(other.decisions[0]), "");
+  const judged = comparable(judgedOf([fair, other]));
+  assert.deepEqual([judged.games, judged.decisions.length], [1, 2]);
+});
+
 test("both sites' names of an opening become its family", () => {
   assert.equal(family("Queen's Gambit Declined: Exchange Variation"), "Queen's Gambit");
   assert.equal(family("Italian Game Two Knights Defense"), "Italian Game");
@@ -76,7 +89,7 @@ test("openings and stages are counted, for each colour, and rare openings are le
     ),
     ...Array.from({ length: 4 }, (_, i) => made(`b${i}`, { opening: "Italian Game", white: false })),
   ];
-  const [row, ...rest] = openings(kept.map((k) => entryOf(k, "Tester")!));
+  const [row, ...rest] = openings(kept.map((k) => entryOf(k, "Tester")!).filter(isFair));
   assert.deepEqual([row.name, row.games, row.blunders], ["Italian Game, White", 5, 5]);
   assert.ok(Math.abs(row.expected - 2) < 1e-9);
   assert.equal(rest.length, 0);

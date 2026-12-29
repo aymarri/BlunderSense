@@ -58,9 +58,14 @@ export interface Entry {
   against: number;
   opening: string;
   blunders: Blunder[];
-  /** Blunders a typical player would have made. */
-  expected: number;
+  /** Blunders a typical player would have made. Null when nobody knows. */
+  expected: number | null;
 }
+
+/** An entry that can be compared with other players. */
+export type Fair = Entry & { expected: number };
+
+export const isFair = (entry: Entry): entry is Fair => entry.expected !== null;
 
 /** Null for games that gave nothing to judge. */
 export function entryOf(kept: Kept, player: string): Entry | null {
@@ -79,7 +84,7 @@ export function entryOf(kept: Kept, player: string): Entry | null {
     against: elo(white ? "Black" : "White"),
     opening: family(tag(pgn, "Opening") ?? ""),
     blunders: decisions.filter(isBlunder),
-    expected: decisions.reduce((sum, d) => sum + d.chance, 0),
+    expected: decisions[0].apart ? null : decisions.reduce((sum, d) => sum + d.chance, 0),
   };
 }
 

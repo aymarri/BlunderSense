@@ -57,6 +57,8 @@ export async function practising(
   const rating = strength(decisions);
   const today = dayOf();
   const mine = decisions.filter(isBlunder);
+  // The test compares habits with other players, so it needs games where that is possible.
+  const fair = games.filter(({ decisions }) => !decisions[0]?.apart);
   const own = ownTasks(mine).length;
   const { trial } = before;
   // Somebody else's blunders are not the visitor's own, so they don't come back another day.
@@ -76,7 +78,7 @@ export async function practising(
         done: before.days.includes(today),
         only: trial && DRILLS[trial.drill],
       },
-      trialBox({ diary: before, player: who && written(who), kept: games, change }),
+      trialBox({ diary: before, player: who && written(who), kept: fair, change }),
       make(
         "p",
         { class: "soft" },

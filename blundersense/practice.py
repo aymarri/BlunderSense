@@ -267,26 +267,43 @@ def look_at_drill(engine, item: dict) -> dict:
 def search(
     items: list[dict], work: Path, name: str, look: Callable, engine: str, workers: int
 ) -> None:
-    """Asks about every item once. Answers are written at once, so nothing is lost by stopping."""
-    path = work / f"{name}.jsonl"
-    done = {json.loads(line)["id"] for line in path.open()} if path.exists() else set()
-    left = [item for item in items if item["id"] not in done]
-    print(f"{name}: {len(done)} done, {len(left)} to go", flush=True)
-    lock, count = Lock(), Counter()
+    """Asks about every item once. Answers are written at once, so nothing is lost by stopping.
 
-    def share(mine: list[dict]) -> None:
+    `finish` takes the first `EACH` clear positions of a level, so a level that has them is done.
+    """
+    path = work / f"{name}.jsonl"
+    known = [json.loads(line) for line in path.open()] if path.exists() else []
+    done = {answer["id"]: "dropped" not in answer for answer in known}
+    print(f"{name}: {len(done)} of {len(items)} done", flush=True)
+    lock, count, clear = Lock(), Counter(), Counter()
+    waiting = iter(items)
+
+    def following() -> dict | None:
+        """The next one to ask about. All before it are done or being asked about right now."""
+        with lock:
+            for item in waiting:
+                level = item.get("level")
+                if level is not None and clear[level] >= EACH:
+                    continue
+                if item["id"] not in done:
+                    return item
+                clear[level] += done[item["id"]]
+        return None
+
+    def share(_: int) -> None:
         with chess.engine.SimpleEngine.popen_uci(engine) as one:
             one.configure({"Hash": 128})
-            for item in mine:
+            while item := following():
                 found = look(one, item)
                 with lock, path.open("a") as out:
                     out.write(json.dumps({"id": item["id"], "kind": item["kind"], **found}) + "\n")
+                    clear[item.get("level")] += "dropped" not in found
                     count[found.get("dropped", "kept")] += 1
                     if sum(count.values()) % 200 == 0:
                         print(name, dict(count), flush=True)
 
     with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(share, [left[i::workers] for i in range(workers)]))
+        list(pool.map(share, range(workers)))
 
 
 # -------------------------------------------------------------------------------------- the files
