@@ -1,0 +1,69 @@
+{
+  "single moves": {
+    "moves": 116361,
+    "blunders by Lichess": 7261,
+    "blunders by the app": 7216,
+    "the same": 6252,
+    "ours that lose 10 points or more by Lichess": 0.9905764966740577,
+    "Lichess losses of 30 points or more that we call a blunder": 0.9801245210727969
+  },
+  "shift": {
+    "all": {
+      "blunders": 7261,
+      "lichess": 0.9363503322674188,
+      "own": 0.9298748654814242,
+      "own against lichess": 0.9930843546877225
+    },
+    "blitz": {
+      "blunders": 3345,
+      "lichess": 0.9321285948221436,
+      "own": 0.9318691160358504,
+      "own against lichess": 0.9997216276941459
+    },
+    "bullet": {
+      "blunders": 2630,
+      "lichess": 0.9647841863567347,
+      "own": 0.9465433265951968,
+      "own against lichess": 0.9810933263423192
+    },
+    "rapid": {
+      "blunders": 1286,
+      "lichess": 0.8930448278283262,
+      "own": 0.892546227336697,
+      "own against lichess": 0.9994416848112299
+    },
+    "rating 0 to 1200": {
+      "blunders": 1123,
+      "lichess": 0.8839285600010309,
+      "own": 0.8940089550215666,
+      "own against lichess": 1.011404083402989
+    },
+    "rating 1200 to 1600": {
+      "blunders": 1711,
+      "lichess": 0.9157978470545438,
+      "own": 0.9301164168064501,
+      "own against lichess": 1.0156350768872833
+    },
+    "rating 1600 to 2000": {
+      "blunders": 2372,
+      "lichess": 0.9633256135613456,
+      "own": 0.9493160795882982,
+      "own against lichess": 0.9854571146289206
+    },
+    "rating 2000 to 4000": {
+      "blunders": 2055,
+      "lichess": 0.9542641327076604,
+      "own": 0.9293290805081593,
+      "own against lichess": 0.9738698633377851
+    }
+  },
+  "players": {
+    "players": 600,
+    "games scored by the app": 4766,
+    "levels closer than half the range": 0.9583333333333334,
+    "range holds, app then Lichess": 0.9116666666666666,
+    "range holds, Lichess then Lichess": 0.9133333333333333,
+    "average level, app": -0.036048705010902786,
+    "average level, Lichess": -0.033201243322185096
+  }
+}

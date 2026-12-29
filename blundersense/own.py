@@ -33,27 +33,30 @@ ENOUGH = 300
 TRIES = 1000
 
 
-# What to add to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400`.
-Change = tuple[float, float, float]
-NONE: Change = (0.0, 0.0, 0.0)
+# What to add to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400 + d * bullet`.
+Change = tuple[float, float, float, float]
+NONE: Change = (0.0, 0.0, 0.0, 0.0)
 
 
 def inputs(rows: pl.DataFrame, change: Change = NONE) -> np.ndarray:
-    """One, the log odds after this change, and the rating."""
+    """One, the log odds after this change, the rating, and whether it is bullet."""
     z = log_odds(rows["typical"].to_numpy())
     rating = (rows["mover_rating"].to_numpy().astype(float) - 1500) / 400
-    z = z + change[0] + change[1] * z + change[2] * rating
-    return np.column_stack([np.ones(len(z)), z, rating])
+    bullet = (rows["speed"] == "bullet").to_numpy().astype(float)
+    z = z + change[0] + change[1] * z + change[2] * rating + change[3] * bullet
+    return np.column_stack([np.ones(len(z)), z, rating, bullet])
 
 
 def fit(rows: pl.DataFrame, change: Change = NONE) -> Change:
     """The change, on top of the one given, that explains the blunders in these rows best."""
     x, y = inputs(rows, change), rows["blunder"].to_numpy().astype(float)
-    weights = np.array([0.0, 1.0, 0.0])
+    weights = np.array([0.0, 1.0, 0.0, 0.0])
     for _ in range(25):
         p = probability(x @ weights)
-        weights += np.linalg.solve((x * (p * (1 - p))[:, None]).T @ x, x.T @ (y - p))
-    return float(weights[0]), float(weights[1] - 1), float(weights[2])
+        # Without any bullet games there is nothing to learn about them, and that part stays zero.
+        weights += np.linalg.lstsq((x * (p * (1 - p))[:, None]).T @ x, x.T @ (y - p), rcond=None)[0]
+    a, b, c, d = weights.tolist()
+    return a, b - 1, c, d
 
 
 def both(first: Change, then: Change) -> Change:
@@ -63,6 +66,7 @@ def both(first: Change, then: Change) -> Change:
         slope * first[0] + then[0],
         slope * (1 + first[1]) - 1,
         slope * first[2] + then[2],
+        slope * first[3] + then[3],
     )
 
 
@@ -81,6 +85,12 @@ def bands(rows: pl.DataFrame) -> dict[str, pl.Series]:
     for low, high in zip(CLOCKS, CLOCKS[1:], strict=False):
         found[f"clock {low} to {high}"] = (clock >= low) & (clock < high)
     return found
+
+
+def looked_at(rows: pl.DataFrame, sides: pl.DataFrame) -> pl.DataFrame:
+    """Leaves out the opponent in games where only one side got the engine's second look."""
+    other = sides.with_columns(~pl.col("white_to_move"))
+    return rows.join(other, on=["game_id", "white_to_move"], how="anti")
 
 
 def held_by_games(rows: pl.DataFrame, values: dict[str, np.ndarray], count=TRIES, seed=0):
@@ -258,8 +268,8 @@ def everything(path: Path) -> pl.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=["pick", "learn", "test", "unasked"])
-    parser.add_argument("--lichess", type=Path)
-    parser.add_argument("--own", type=Path)
+    parser.add_argument("--lichess", type=Path, nargs="+")
+    parser.add_argument("--own", type=Path, nargs="+")
     parser.add_argument("--games", type=Path, help="pick: games of many players")
     parser.add_argument("--players", type=Path, help="pick: numbers of the players to pick from")
     parser.add_argument("--count", type=int, default=400, help="pick: how many players")
@@ -277,12 +287,19 @@ def main() -> None:
         return
     change_file = args.out / "change.json"
     own = load(args.own)
+    if args.sides:
+        sides = pl.read_csv(
+            args.sides, separator=" ", has_header=False, new_columns=["game_id", "side"]
+        ).select("game_id", white_to_move=pl.col("side") == "white")
     if args.step == "learn":
-        lichess = load(args.lichess)
+        lichess = load(args.lichess).join(own.select("game_id").unique(), on="game_id", how="semi")
+        if args.sides:
+            own, lichess = looked_at(own, sides), looked_at(lichess, sides)
         # The model is a little off in any month. Only the difference is the engine's.
         change = tuple(ours - theirs for ours, theirs in zip(fit(own), fit(lichess), strict=True))
         found = {
             "change": change,
+            "games": own["game_id"].n_unique(),
             "single moves": same_moves(everything(args.lichess), everything(args.own)),
             "shift": shifts(lichess, own, change),
             "shift without the change": shifts(lichess, own, NONE),
@@ -290,9 +307,6 @@ def main() -> None:
         change_file.write_text(json.dumps([round(part, 3) for part in change]) + "\n")
     elif args.step == "test":
         change = tuple(json.loads(change_file.read_text()))
-        sides = pl.read_csv(
-            args.sides, separator=" ", has_header=False, new_columns=["game_id", "side"]
-        ).with_columns((pl.col("side") == "white").alias("white_to_move"))
         keys = ["game_id", "white_to_move"]
         own = own.join(sides, on=keys, how="semi")
         lichess = load(args.lichess)
