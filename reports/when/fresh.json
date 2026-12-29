@@ -1,0 +1,44 @@
+{
+  "players": 1017,
+  "games": 292645,
+  "decisions": 14331219,
+  "themes": {
+    "after the opponent's mistake": {
+      "holds": true,
+      "alternating": {
+        "players": 997,
+        "players_both": 992,
+        "median_decisions_per_half": 425.0,
+        "both_halves": 0.4059028575261959,
+        "opponents": -0.13739136560173754,
+        "own_agreement": 0.4059028575261959,
+        "low": 0.3464279757280736,
+        "high": 0.4623642839187201,
+        "true_spread": 0.13336139036938433,
+        "second_version": {
+          "own_agreement": 0.1280276124157264,
+          "opponents": -0.07636383609792655,
+          "low": 0.08202864559845272,
+          "high": 0.17443875482107002
+        }
+      },
+      "in time order": {
+        "players": 997,
+        "players_both": 992,
+        "median_decisions_per_half": 424.0,
+        "both_halves": 0.38352602675550707,
+        "opponents": -0.13372948824949954,
+        "own_agreement": 0.38352602675550707,
+        "low": 0.3244463876497063,
+        "high": 0.4398559400398982,
+        "true_spread": 0.12959454153476332,
+        "second_version": {
+          "own_agreement": 0.13081959552853237,
+          "opponents": -0.07513440068893548,
+          "low": 0.08059089234038065,
+          "high": 0.18012166023475779
+        }
+      }
+    }
+  }
+}

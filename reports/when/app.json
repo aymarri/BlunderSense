@@ -1,0 +1,73 @@
+{
+  "numbers": {
+    "spread": 0.135,
+    "lean": -0.4,
+    "cluster": 1.02,
+    "blunder": 0.2
+  },
+  "ranges": {
+    "dealt": {
+      "players": 496,
+      "range holds": 0.8971774193548387,
+      "enough games in one half": 0.05241935483870968,
+      "of those, whole range on one side": 0.19230769230769232
+    },
+    "later": {
+      "players": 496,
+      "range holds": 0.905241935483871,
+      "enough games in one half": 0.05241935483870968,
+      "of those, whole range on one side": 0.038461538461538464
+    }
+  },
+  "typical today": {
+    "all": {
+      "blunders": 14652,
+      "after": 0.944238496355349,
+      "other times": 0.9863541941678695,
+      "ratio": 0.9573016487773429
+    },
+    "0 to 1200": {
+      "blunders": 4254,
+      "after": 0.9446081282830232,
+      "other times": 0.9655146469951315,
+      "ratio": 0.9783467617221827
+    },
+    "1200 to 1600": {
+      "blunders": 4847,
+      "after": 0.9406206193520487,
+      "other times": 0.9797803440738397,
+      "ratio": 0.960032138878222
+    },
+    "1600 to 2000": {
+      "blunders": 3710,
+      "after": 0.9532164811510915,
+      "other times": 0.9882078572562903,
+      "ratio": 0.9645910768182407
+    },
+    "2000 to 4000": {
+      "blunders": 1841,
+      "after": 0.9351134681835758,
+      "other times": 1.027333881841967,
+      "ratio": 0.9102332598112661
+    }
+  },
+  "two scores": {
+    "Lichess": {
+      "blunders": 2080,
+      "after": 0.895835620223492,
+      "other times": 0.904384466941765,
+      "ratio": 0.9905473313278129
+    },
+    "the app": {
+      "blunders": 2179,
+      "after": 0.9545530685873065,
+      "other times": 0.8927470321306078,
+      "ratio": 1.069231298713135
+    }
+  },
+  "passes": {
+    "the range is honest": true,
+    "typical is typical": true,
+    "scores from the phone say the same": true
+  }
+}

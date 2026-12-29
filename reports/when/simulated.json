@@ -1,0 +1,1483 @@
+{
+  "no special weakness": {
+    "after your own mistake": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1159,
+        "players_both": 1157,
+        "median_decisions_per_half": 327.0,
+        "both_halves": 0.03057368731756138,
+        "opponents": 0.03595609900442073,
+        "own_agreement": -0.005382411686859354,
+        "low": -0.10330497635501476,
+        "high": 0.10014546473914192,
+        "true_spread": 0.03234164086927621,
+        "second_version": {
+          "own_agreement": -0.037302455045244785,
+          "opponents": 0.03520480913368562,
+          "low": -0.13671640316366904,
+          "high": 0.053241140145891354
+        }
+      },
+      "in time order": {
+        "players": 1160,
+        "players_both": 1158,
+        "median_decisions_per_half": 327.0,
+        "both_halves": 0.022231256625066302,
+        "opponents": 0.0197978000559509,
+        "own_agreement": 0.002433456569115401,
+        "low": -0.0943198337166277,
+        "high": 0.10562832457909357,
+        "true_spread": 0.027705033410740054,
+        "second_version": {
+          "own_agreement": -0.05595538334661987,
+          "opponents": 0.024496711451419427,
+          "low": -0.14771059188017613,
+          "high": 0.022213099787818113
+        }
+      }
+    },
+    "after the opponent's mistake": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1161,
+        "players_both": 1158,
+        "median_decisions_per_half": 423.0,
+        "both_halves": 0.056960740487698884,
+        "opponents": -0.004257823683040849,
+        "own_agreement": 0.056960740487698884,
+        "low": -0.04921360818835746,
+        "high": 0.1386245551933643,
+        "true_spread": 0.036949520925851735,
+        "second_version": {
+          "own_agreement": 0.028716969774453482,
+          "opponents": 0.03330759347887069,
+          "low": -0.05968383120019921,
+          "high": 0.12139402214795601
+        }
+      },
+      "in time order": {
+        "players": 1161,
+        "players_both": 1159,
+        "median_decisions_per_half": 421.5,
+        "both_halves": 0.06524514761447506,
+        "opponents": -0.018287177087081594,
+        "own_agreement": 0.06524514761447506,
+        "low": -0.026580555769110868,
+        "high": 0.15568085190839046,
+        "true_spread": 0.03967130431054663,
+        "second_version": {
+          "own_agreement": 0.03142793424626017,
+          "opponents": 0.018174343629667453,
+          "low": -0.07310145603210107,
+          "high": 0.10578036508576753
+        }
+      }
+    },
+    "when winning": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1148,
+        "players_both": 181,
+        "median_decisions_per_half": 731.5,
+        "both_halves": -0.01832625083339751,
+        "opponents": -0.022586572424818194,
+        "own_agreement": -0.01832625083339751,
+        "low": -0.13354515997147431,
+        "high": 0.08333735745102457,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.016734834569362225,
+          "opponents": 0.024105096637166493,
+          "low": -0.24823047174643412,
+          "high": 0.15582916062336666
+        }
+      },
+      "in time order": {
+        "players": 1149,
+        "players_both": 180,
+        "median_decisions_per_half": 736.0,
+        "both_halves": 0.015357414978438767,
+        "opponents": -0.0021020378655853766,
+        "own_agreement": 0.015357414978438767,
+        "low": -0.08984547120180193,
+        "high": 0.09788910866040905,
+        "true_spread": 0.02489260596986501,
+        "second_version": {
+          "own_agreement": -0.022914473756503816,
+          "opponents": -0.026715260361278095,
+          "low": -0.22837887944298718,
+          "high": 0.1298631532059579
+        }
+      }
+    },
+    "when losing": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1128,
+        "players_both": 1120,
+        "median_decisions_per_half": 234.0,
+        "both_halves": -0.022086428160148542,
+        "opponents": -0.016382389196906783,
+        "own_agreement": -0.022086428160148542,
+        "low": -0.12534555791610758,
+        "high": 0.0675080644536244,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.029463952326552613,
+          "opponents": 0.03059637403054581,
+          "low": -0.11697056643776117,
+          "high": 0.057993789079170084
+        }
+      },
+      "in time order": {
+        "players": 1129,
+        "players_both": 1120,
+        "median_decisions_per_half": 236.0,
+        "both_halves": -0.009857859487274287,
+        "opponents": -0.014966548952617098,
+        "own_agreement": -0.009857859487274287,
+        "low": -0.11314760614872206,
+        "high": 0.08018201152826517,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.031688531032759704,
+          "opponents": 0.023583450013360083,
+          "low": -0.11812726197147672,
+          "high": 0.04256583571390078
+        }
+      }
+    },
+    "little time": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 834,
+        "players_both": 357,
+        "median_decisions_per_half": 197.0,
+        "both_halves": -0.031319843583296904,
+        "opponents": -0.014114841352056862,
+        "own_agreement": -0.031319843583296904,
+        "low": -0.14969836978245815,
+        "high": 0.07598126680701127,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": 0.03148700357305723,
+          "opponents": 0.0007810039385596145,
+          "low": -0.13537610874180137,
+          "high": 0.14697305963427099
+        }
+      },
+      "in time order": {
+        "players": 799,
+        "players_both": 332,
+        "median_decisions_per_half": 206.0,
+        "both_halves": -0.06547774034846525,
+        "opponents": 0.001951095291493692,
+        "own_agreement": -0.06742883563995894,
+        "low": -0.22044201195344718,
+        "high": 0.04239897496125301,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": 0.03617895550368193,
+          "opponents": 0.018505612351613725,
+          "low": -0.13836232781687344,
+          "high": 0.1598600792338052
+        }
+      }
+    },
+    "late in a long game": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 666,
+        "players_both": 666,
+        "median_decisions_per_half": 382.0,
+        "both_halves": 0.0037661838409318703,
+        "opponents": -0.01159990475567386,
+        "own_agreement": 0.0037661838409318703,
+        "low": -0.11437675210722928,
+        "high": 0.10969979826668864,
+        "true_spread": 0.01865457993696599,
+        "second_version": {
+          "own_agreement": -0.004388922302250124,
+          "opponents": 0.00863128226370244,
+          "low": -0.11860001455920546,
+          "high": 0.07220891779801804
+        }
+      },
+      "in time order": {
+        "players": 643,
+        "players_both": 643,
+        "median_decisions_per_half": 397.0,
+        "both_halves": -0.022625541512101346,
+        "opponents": -0.001666139518945238,
+        "own_agreement": -0.022625541512101346,
+        "low": -0.17286018043779883,
+        "high": 0.08592920238700975,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.05494076197235112,
+          "opponents": 0.011097138694233866,
+          "low": -0.16457044824269926,
+          "high": 0.025877622896814473
+        }
+      }
+    },
+    "the game after a loss": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1166,
+        "players_both": 1149,
+        "median_decisions_per_half": 1248.0,
+        "both_halves": 0.1525789117987849,
+        "opponents": 0.038591294400058346,
+        "own_agreement": 0.11398761739872657,
+        "low": 0.020346194230025136,
+        "high": 0.20798322181570467,
+        "true_spread": 0.08202024975841009,
+        "second_version": {
+          "own_agreement": 0.046519241687942844,
+          "opponents": -0.031171093751620825,
+          "low": -0.0388303779725528,
+          "high": 0.12471337048844815
+        }
+      },
+      "in time order": {
+        "players": 1165,
+        "players_both": 1145,
+        "median_decisions_per_half": 1236.5,
+        "both_halves": 0.1233856950967951,
+        "opponents": -0.007878265351320479,
+        "own_agreement": 0.1233856950967951,
+        "low": 0.010286046113164611,
+        "high": 0.33430816143552117,
+        "true_spread": 0.11114419734391832,
+        "second_version": {
+          "own_agreement": 0.07510806676340671,
+          "opponents": -0.034997594990813556,
+          "low": -0.003800815307145028,
+          "high": 0.1548143940036493
+        }
+      }
+    },
+    "late in a long session": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1138,
+        "players_both": 122,
+        "median_decisions_per_half": 1833.5,
+        "both_halves": 0.2699389753785272,
+        "opponents": -0.002113945548022779,
+        "own_agreement": 0.2699389753785272,
+        "low": 0.18640091429595368,
+        "high": 0.39937377590079237,
+        "true_spread": 0.15196216647437052,
+        "second_version": {
+          "own_agreement": 0.053957058145878714,
+          "opponents": -0.010660129236353746,
+          "low": -0.15067789189415684,
+          "high": 0.18671255806308465
+        }
+      },
+      "in time order": {
+        "players": 1126,
+        "players_both": 115,
+        "median_decisions_per_half": 1856.0,
+        "both_halves": 0.2533577175972267,
+        "opponents": 0.06470670802693966,
+        "own_agreement": 0.18865100957028702,
+        "low": 0.06851277599622176,
+        "high": 0.30873791296682684,
+        "true_spread": 0.12063951032733894,
+        "second_version": {
+          "own_agreement": 0.05751285155352351,
+          "opponents": 0.017227880350735594,
+          "low": -0.15564070670424382,
+          "high": 0.20968114610459437
+        }
+      }
+    },
+    "the first game": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1018,
+        "players_both": 954,
+        "median_decisions_per_half": 436.0,
+        "both_halves": 0.03220224736918973,
+        "opponents": 0.008391039713213493,
+        "own_agreement": 0.02381120765597624,
+        "low": -0.05238639133657763,
+        "high": 0.13319749965920688,
+        "true_spread": 0.07743524088460252,
+        "second_version": {
+          "own_agreement": 0.046607709639839554,
+          "opponents": 0.013480578898416043,
+          "low": -0.037937383011804125,
+          "high": 0.10754980272031292
+        }
+      },
+      "in time order": {
+        "players": 1008,
+        "players_both": 947,
+        "median_decisions_per_half": 442.0,
+        "both_halves": 0.08713479504812006,
+        "opponents": 0.01129699682512676,
+        "own_agreement": 0.0758377982229933,
+        "low": -0.07128870217351477,
+        "high": 0.20170177675538625,
+        "true_spread": 0.12210908064693433,
+        "second_version": {
+          "own_agreement": 0.13764603094884195,
+          "opponents": -0.011472320329448851,
+          "low": 0.009462085567662135,
+          "high": 0.26183173730020115
+        }
+      }
+    },
+    "late in your day": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1018,
+        "players_both": 1007,
+        "median_decisions_per_half": 387.0,
+        "both_halves": 0.015211609690243166,
+        "opponents": -0.03528315129331128,
+        "own_agreement": 0.015211609690243166,
+        "low": -0.10098149666778529,
+        "high": 0.1276016116345478,
+        "true_spread": 0.04159816720882238,
+        "second_version": {
+          "own_agreement": 0.03223589964272031,
+          "opponents": 0.03394466937831735,
+          "low": -0.05025645954317562,
+          "high": 0.10969875150888071
+        }
+      },
+      "in time order": {
+        "players": 934,
+        "players_both": 913,
+        "median_decisions_per_half": 408.0,
+        "both_halves": 0.00886387618738463,
+        "opponents": 0.004414344740579992,
+        "own_agreement": 0.004449531446804638,
+        "low": -0.11725171047446098,
+        "high": 0.11066443593008626,
+        "true_spread": 0.031543422506946736,
+        "second_version": {
+          "own_agreement": 0.024185918257907835,
+          "opponents": -0.03774291802667954,
+          "low": -0.054157609522342026,
+          "high": 0.0883447371324412
+        }
+      }
+    },
+    "against stronger players": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1107,
+        "players_both": 1091,
+        "median_decisions_per_half": 517.5,
+        "both_halves": 0.045419966508075144,
+        "opponents": -0.0018456627349379834,
+        "own_agreement": 0.045419966508075144,
+        "low": -0.07882411107574425,
+        "high": 0.14569711007845765,
+        "true_spread": 0.06449470474310032,
+        "second_version": {
+          "own_agreement": 0.046080399358022016,
+          "opponents": -0.02258366758663356,
+          "low": -0.022147663180266418,
+          "high": 0.11540051550150247
+        }
+      },
+      "in time order": {
+        "players": 1090,
+        "players_both": 1069,
+        "median_decisions_per_half": 510.5,
+        "both_halves": 0.05966715311009508,
+        "opponents": 0.2334405657605854,
+        "own_agreement": -0.17377341265049032,
+        "low": -0.39868317114475066,
+        "high": 0.22172407358370572,
+        "true_spread": 0.10099941307909956,
+        "second_version": {
+          "own_agreement": 0.0007041487193159557,
+          "opponents": 0.06928180066221823,
+          "low": -0.1535705209994205,
+          "high": 0.18721120744720324
+        }
+      }
+    },
+    "too fast, with time left": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1007,
+        "players_both": 1007,
+        "median_decisions_per_half": 120.5,
+        "both_halves": 0.044960936345850494,
+        "opponents": 0.010144335980394006,
+        "own_agreement": 0.03481660036545649,
+        "low": -0.07957159335835655,
+        "high": 0.12930119512629198,
+        "true_spread": 0.06308344167184889,
+        "second_version": {
+          "own_agreement": -0.006013470529795931,
+          "opponents": -0.042378986579110496,
+          "low": -0.0832406130165911,
+          "high": 0.0648280741488882
+        }
+      },
+      "in time order": {
+        "players": 985,
+        "players_both": 985,
+        "median_decisions_per_half": 122.0,
+        "both_halves": 0.024401369990058725,
+        "opponents": -0.014411698638024644,
+        "own_agreement": 0.024401369990058725,
+        "low": -0.08465321867278305,
+        "high": 0.12034396633890763,
+        "true_spread": 0.04644457281587927,
+        "second_version": {
+          "own_agreement": -0.012314169821571023,
+          "opponents": 0.005063437829732314,
+          "low": -0.11016423509393011,
+          "high": 0.060198486783754744
+        }
+      }
+    },
+    "after a long think": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1128,
+        "players_both": 1126,
+        "median_decisions_per_half": 192.0,
+        "both_halves": 0.004003584232126856,
+        "opponents": -0.01582943143503233,
+        "own_agreement": 0.004003584232126856,
+        "low": -0.08749920790367144,
+        "high": 0.10457203840963061,
+        "true_spread": 0.02223145068963303,
+        "second_version": {
+          "own_agreement": -0.007861987621361533,
+          "opponents": 0.02715649838415686,
+          "low": -0.0951738863431553,
+          "high": 0.06645356549886793
+        }
+      },
+      "in time order": {
+        "players": 1125,
+        "players_both": 1123,
+        "median_decisions_per_half": 193.0,
+        "both_halves": 0.012906104311608935,
+        "opponents": 0.03973054093944325,
+        "own_agreement": -0.026824436627834312,
+        "low": -0.16459922025587065,
+        "high": 0.08832184044868391,
+        "true_spread": 0.039395904963937294,
+        "second_version": {
+          "own_agreement": -0.029560787657357052,
+          "opponents": -0.015565255869215595,
+          "low": -0.10021924443507772,
+          "high": 0.030307705568295838
+        }
+      }
+    }
+  },
+  "some play everything fast": {
+    "after your own mistake": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1159,
+        "players_both": 1157,
+        "median_decisions_per_half": 327.0,
+        "both_halves": -0.04803600144991296,
+        "opponents": -0.028185089441556947,
+        "own_agreement": -0.04803600144991296,
+        "low": -0.13973289986456475,
+        "high": 0.03751063089800942,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.020621152263264258,
+          "opponents": 0.019075310631748315,
+          "low": -0.11300667448482013,
+          "high": 0.050847735016112255
+        }
+      },
+      "in time order": {
+        "players": 1160,
+        "players_both": 1158,
+        "median_decisions_per_half": 327.0,
+        "both_halves": -0.029266945556973206,
+        "opponents": 0.0004605216696793174,
+        "own_agreement": -0.029727467226652524,
+        "low": -0.1406818109534924,
+        "high": 0.06062869619968394,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.011098009446943113,
+          "opponents": 0.01852663903488691,
+          "low": -0.10161211913443516,
+          "high": 0.05447815614517624
+        }
+      }
+    },
+    "after the opponent's mistake": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1161,
+        "players_both": 1158,
+        "median_decisions_per_half": 423.0,
+        "both_halves": -0.008013949190593462,
+        "opponents": -0.015706940399443575,
+        "own_agreement": -0.008013949190593462,
+        "low": -0.10384056869034095,
+        "high": 0.09222581030960474,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.01750707528698081,
+          "opponents": 0.010440519447434876,
+          "low": -0.09772353809415028,
+          "high": 0.0463505318227112
+        }
+      },
+      "in time order": {
+        "players": 1161,
+        "players_both": 1159,
+        "median_decisions_per_half": 421.5,
+        "both_halves": -0.004223000854466,
+        "opponents": 0.04377363229208303,
+        "own_agreement": -0.047996633146549034,
+        "low": -0.1639237023814737,
+        "high": 0.05879407335721028,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.01387681380709209,
+          "opponents": 0.00540376999888711,
+          "low": -0.09496220606843438,
+          "high": 0.054940965990086986
+        }
+      }
+    },
+    "when winning": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1148,
+        "players_both": 181,
+        "median_decisions_per_half": 731.5,
+        "both_halves": -0.043322694933984315,
+        "opponents": 0.040563414409504533,
+        "own_agreement": -0.08388610934348885,
+        "low": -0.18454204460282064,
+        "high": 0.007513291639310212,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.05207502154914569,
+          "opponents": -0.03663676419686796,
+          "low": -0.21422834763839282,
+          "high": 0.08871422137704348
+        }
+      },
+      "in time order": {
+        "players": 1149,
+        "players_both": 180,
+        "median_decisions_per_half": 736.0,
+        "both_halves": -0.024531318627517385,
+        "opponents": 0.028438219855336854,
+        "own_agreement": -0.05296953848285424,
+        "low": -0.16050586612064593,
+        "high": 0.05436538971468883,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.08704648256366576,
+          "opponents": 0.021575546728160658,
+          "low": -0.32574955735812816,
+          "high": 0.07427856615758405
+        }
+      }
+    },
+    "when losing": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1128,
+        "players_both": 1120,
+        "median_decisions_per_half": 234.0,
+        "both_halves": 0.02211570017565127,
+        "opponents": -0.009510638550019646,
+        "own_agreement": 0.02211570017565127,
+        "low": -0.08782574298092195,
+        "high": 0.11627786165805058,
+        "true_spread": 0.04283573220233713,
+        "second_version": {
+          "own_agreement": -0.04413888510875384,
+          "opponents": -0.013823274854843519,
+          "low": -0.12158335040912573,
+          "high": 0.018964699227242234
+        }
+      },
+      "in time order": {
+        "players": 1129,
+        "players_both": 1120,
+        "median_decisions_per_half": 236.0,
+        "both_halves": -0.018506499751832817,
+        "opponents": -5.769089924024216e-05,
+        "own_agreement": -0.018506499751832817,
+        "low": -0.13767534644067483,
+        "high": 0.06477978079690651,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.02739384999069138,
+          "opponents": -0.025288307830392612,
+          "low": -0.10392537388975358,
+          "high": 0.041048171710756434
+        }
+      }
+    },
+    "little time": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 834,
+        "players_both": 357,
+        "median_decisions_per_half": 197.0,
+        "both_halves": -0.045112090803264206,
+        "opponents": -0.024116784790638182,
+        "own_agreement": -0.045112090803264206,
+        "low": -0.15386668122888603,
+        "high": 0.06118332289032027,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.03481453181845407,
+          "opponents": -0.03514774605327008,
+          "low": -0.15403288174992585,
+          "high": 0.07791730838821312
+        }
+      },
+      "in time order": {
+        "players": 799,
+        "players_both": 332,
+        "median_decisions_per_half": 206.0,
+        "both_halves": -0.05128265819806362,
+        "opponents": -0.009465582936777055,
+        "own_agreement": -0.05128265819806362,
+        "low": -0.1858078320014178,
+        "high": 0.06130367316533426,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.07737150789488137,
+          "opponents": 0.022977975422948167,
+          "low": -0.23224628785724413,
+          "high": 0.04221851406580154
+        }
+      }
+    },
+    "late in a long game": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 666,
+        "players_both": 666,
+        "median_decisions_per_half": 382.0,
+        "both_halves": 0.08653592965533097,
+        "opponents": -0.00650843569967002,
+        "own_agreement": 0.08653592965533097,
+        "low": -0.08277890863305071,
+        "high": 0.24110493425003238,
+        "true_spread": 0.09202932479631823,
+        "second_version": {
+          "own_agreement": -0.04083169076351845,
+          "opponents": 0.03659575973563863,
+          "low": -0.1597755213391368,
+          "high": 0.0633200887016366
+        }
+      },
+      "in time order": {
+        "players": 643,
+        "players_both": 643,
+        "median_decisions_per_half": 397.0,
+        "both_halves": 0.04043796973177903,
+        "opponents": 0.031080070399175062,
+        "own_agreement": 0.009357899332603968,
+        "low": -0.11280148298426379,
+        "high": 0.1356655436674242,
+        "true_spread": 0.0595969069107206,
+        "second_version": {
+          "own_agreement": -0.0810785938072759,
+          "opponents": 0.026082352057281606,
+          "low": -0.20510887429626568,
+          "high": 0.018890170586420674
+        }
+      }
+    },
+    "the game after a loss": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1166,
+        "players_both": 1149,
+        "median_decisions_per_half": 1248.0,
+        "both_halves": 0.15121442864266882,
+        "opponents": -0.009197287470245598,
+        "own_agreement": 0.15121442864266882,
+        "low": 0.016160765229306078,
+        "high": 0.3289713202621818,
+        "true_spread": 0.09876630096491841,
+        "second_version": {
+          "own_agreement": 0.05727611887946999,
+          "opponents": -0.023807265038726225,
+          "low": -0.050388016210070524,
+          "high": 0.17832928513950522
+        }
+      },
+      "in time order": {
+        "players": 1165,
+        "players_both": 1145,
+        "median_decisions_per_half": 1236.5,
+        "both_halves": 0.1131742528644294,
+        "opponents": -0.058089265952214086,
+        "own_agreement": 0.1131742528644294,
+        "low": 0.05422486749396601,
+        "high": 0.3681993159512083,
+        "true_spread": 0.1549110000914149,
+        "second_version": {
+          "own_agreement": 0.08212378842539807,
+          "opponents": -0.03153390891815752,
+          "low": 0.013006898360780625,
+          "high": 0.15039477131622464
+        }
+      }
+    },
+    "late in a long session": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1138,
+        "players_both": 122,
+        "median_decisions_per_half": 1833.5,
+        "both_halves": 0.20782682117798784,
+        "opponents": -0.0047860211489282704,
+        "own_agreement": 0.20782682117798784,
+        "low": 0.13686447250041286,
+        "high": 0.3810098028014944,
+        "true_spread": 0.1572949338785227,
+        "second_version": {
+          "own_agreement": 0.00146774518592813,
+          "opponents": -0.015814190334097967,
+          "low": -0.2502136699205111,
+          "high": 0.1769161637473364
+        }
+      },
+      "in time order": {
+        "players": 1126,
+        "players_both": 115,
+        "median_decisions_per_half": 1856.0,
+        "both_halves": 0.19615573073046172,
+        "opponents": 0.008844724838260442,
+        "own_agreement": 0.1873110058922013,
+        "low": 0.09739073907858714,
+        "high": 0.37649370375615643,
+        "true_spread": 0.1669687967807092,
+        "second_version": {
+          "own_agreement": -0.007937934589697621,
+          "opponents": 0.004008268381628002,
+          "low": -0.289305172186859,
+          "high": 0.1691047810606101
+        }
+      }
+    },
+    "the first game": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1018,
+        "players_both": 954,
+        "median_decisions_per_half": 436.0,
+        "both_halves": 0.06472979430471566,
+        "opponents": 0.02107740105872328,
+        "own_agreement": 0.043652393245992384,
+        "low": -0.05754549320378594,
+        "high": 0.17985385491478098,
+        "true_spread": 0.10467627309919242,
+        "second_version": {
+          "own_agreement": 0.03834813291134073,
+          "opponents": 0.05552405447262207,
+          "low": -0.08623759860497204,
+          "high": 0.19496652616808752
+        }
+      },
+      "in time order": {
+        "players": 1008,
+        "players_both": 947,
+        "median_decisions_per_half": 442.0,
+        "both_halves": 0.08278214443129528,
+        "opponents": 0.025009032590743434,
+        "own_agreement": 0.057773111840551845,
+        "low": -0.015401204103311765,
+        "high": 0.19259358406474195,
+        "true_spread": 0.1408015044731642,
+        "second_version": {
+          "own_agreement": 0.02284128680994526,
+          "opponents": 0.025719568141477737,
+          "low": -0.06432765594395849,
+          "high": 0.16276953670947283
+        }
+      }
+    },
+    "late in your day": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1018,
+        "players_both": 1007,
+        "median_decisions_per_half": 387.0,
+        "both_halves": 0.015583802261991,
+        "opponents": -0.007310780742980503,
+        "own_agreement": 0.015583802261991,
+        "low": -0.0896693142282181,
+        "high": 0.10683151492864451,
+        "true_spread": 0.04316933484142175,
+        "second_version": {
+          "own_agreement": -0.03078117265206738,
+          "opponents": 0.007022232294738787,
+          "low": -0.11514967706295821,
+          "high": 0.025510553800176333
+        }
+      },
+      "in time order": {
+        "players": 934,
+        "players_both": 913,
+        "median_decisions_per_half": 408.0,
+        "both_halves": 0.004422220345531239,
+        "opponents": 0.009313415281237072,
+        "own_agreement": -0.004891194935705833,
+        "low": -0.10560233494668587,
+        "high": 0.08500920512044939,
+        "true_spread": 0.022612316440572346,
+        "second_version": {
+          "own_agreement": -0.013773972983667577,
+          "opponents": 0.01201970374683776,
+          "low": -0.1112992724019256,
+          "high": 0.056811193501721924
+        }
+      }
+    },
+    "against stronger players": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1107,
+        "players_both": 1091,
+        "median_decisions_per_half": 517.5,
+        "both_halves": 0.038183176610618125,
+        "opponents": -0.0043683383372746685,
+        "own_agreement": 0.038183176610618125,
+        "low": -0.0636741159022085,
+        "high": 0.18704718645604285,
+        "true_spread": 0.07709849763394515,
+        "second_version": {
+          "own_agreement": 0.028748708573384005,
+          "opponents": -0.027079954064740064,
+          "low": -0.04303707434680372,
+          "high": 0.1288829749568864
+        }
+      },
+      "in time order": {
+        "players": 1090,
+        "players_both": 1069,
+        "median_decisions_per_half": 510.5,
+        "both_halves": 0.04979339610297181,
+        "opponents": -0.023228389571216923,
+        "own_agreement": 0.04979339610297181,
+        "low": -0.05524120333092529,
+        "high": 0.2186102762308354,
+        "true_spread": 0.0897886309417695,
+        "second_version": {
+          "own_agreement": 0.03545405119850802,
+          "opponents": 0.010320193472824877,
+          "low": -0.08613638706648007,
+          "high": 0.19961182808703934
+        }
+      }
+    },
+    "too fast, with time left": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1010,
+        "players_both": 1010,
+        "median_decisions_per_half": 123.0,
+        "both_halves": 0.023161012081000996,
+        "opponents": 0.025677225782289502,
+        "own_agreement": -0.002516213701288506,
+        "low": -0.23430669155368125,
+        "high": 0.18184390830136393,
+        "true_spread": 0.05313450054372737,
+        "second_version": {
+          "own_agreement": -0.011803846962496974,
+          "opponents": 0.018173371773805326,
+          "low": -0.11223929103985,
+          "high": 0.06445801263645369
+        }
+      },
+      "in time order": {
+        "players": 1000,
+        "players_both": 1000,
+        "median_decisions_per_half": 124.0,
+        "both_halves": -0.0696988296339507,
+        "opponents": -0.03745706979726794,
+        "own_agreement": -0.0696988296339507,
+        "low": -0.19998284082821274,
+        "high": 0.09693436499357339,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.034113965250186104,
+          "opponents": 0.0083128963106753,
+          "low": -0.13743193626772848,
+          "high": 0.0640887891793108
+        }
+      }
+    },
+    "after a long think": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1129,
+        "players_both": 1127,
+        "median_decisions_per_half": 195.5,
+        "both_halves": 0.05340530058404872,
+        "opponents": -0.029799095622643927,
+        "own_agreement": 0.05340530058404872,
+        "low": -0.07030573658733287,
+        "high": 0.17425896216429634,
+        "true_spread": 0.09560624940400334,
+        "second_version": {
+          "own_agreement": 0.028920786139113256,
+          "opponents": -0.01347910896022917,
+          "low": -0.05659823757152966,
+          "high": 0.09788202937169038
+        }
+      },
+      "in time order": {
+        "players": 1128,
+        "players_both": 1126,
+        "median_decisions_per_half": 195.0,
+        "both_halves": 0.012292894402685458,
+        "opponents": 0.0018844456920962646,
+        "own_agreement": 0.010408448710589194,
+        "low": -0.14400493741810994,
+        "high": 0.13233940289754414,
+        "true_spread": 0.047091311350214736,
+        "second_version": {
+          "own_agreement": -0.0020605566987483438,
+          "opponents": 0.015007353476825015,
+          "low": -0.10525690646171844,
+          "high": 0.0916532633038199
+        }
+      }
+    }
+  },
+  "planted": {
+    "after your own mistake": {
+      "verdict": "passes",
+      "alternating": {
+        "players": 1159,
+        "players_both": 1157,
+        "median_decisions_per_half": 327.0,
+        "both_halves": 0.8621053011837215,
+        "opponents": -0.001713273903905339,
+        "own_agreement": 0.8621053011837215,
+        "low": 0.7972644771771247,
+        "high": 0.8862083488407821,
+        "true_spread": 0.48464566278629734,
+        "second_version": {
+          "own_agreement": 0.835271530382117,
+          "opponents": 0.007012271337585285,
+          "low": 0.7691224809373288,
+          "high": 0.8613312812114562
+        }
+      },
+      "in time order": {
+        "players": 1160,
+        "players_both": 1158,
+        "median_decisions_per_half": 327.0,
+        "both_halves": 0.8522707932251599,
+        "opponents": -0.00510926389659127,
+        "own_agreement": 0.8522707932251599,
+        "low": 0.7923367463999975,
+        "high": 0.8746659369802381,
+        "true_spread": 0.4824996822318995,
+        "second_version": {
+          "own_agreement": 0.8254699177587411,
+          "opponents": 0.014027982016690761,
+          "low": 0.7680233658162083,
+          "high": 0.8620220231409313
+        }
+      }
+    },
+    "after the opponent's mistake": {
+      "verdict": "passes",
+      "alternating": {
+        "players": 1161,
+        "players_both": 1158,
+        "median_decisions_per_half": 423.0,
+        "both_halves": 0.49890985909988134,
+        "opponents": 0.008284902769959083,
+        "own_agreement": 0.49062495632992226,
+        "low": 0.391824967764878,
+        "high": 0.5543437231803279,
+        "true_spread": 0.1668604465293506,
+        "second_version": {
+          "own_agreement": 0.41000688102304006,
+          "opponents": -0.005719656312483367,
+          "low": 0.3330086711451545,
+          "high": 0.4636483217294187
+        }
+      },
+      "in time order": {
+        "players": 1161,
+        "players_both": 1159,
+        "median_decisions_per_half": 421.5,
+        "both_halves": 0.4865888719158254,
+        "opponents": 0.03492364147541919,
+        "own_agreement": 0.4516652304404062,
+        "low": 0.3525275950400689,
+        "high": 0.5437893875608075,
+        "true_spread": 0.16619187932403012,
+        "second_version": {
+          "own_agreement": 0.4137770107194474,
+          "opponents": -0.006571304534851495,
+          "low": 0.3336012757592732,
+          "high": 0.4784243452809714
+        }
+      }
+    },
+    "when winning": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1148,
+        "players_both": 181,
+        "median_decisions_per_half": 731.5,
+        "both_halves": 0.06298218854407321,
+        "opponents": -0.027072560614062213,
+        "own_agreement": 0.06298218854407321,
+        "low": -0.031984014853946155,
+        "high": 0.15655859909754088,
+        "true_spread": 0.052449048378760264,
+        "second_version": {
+          "own_agreement": -0.055767283323202285,
+          "opponents": 0.05663566598663583,
+          "low": -0.2862880600940413,
+          "high": 0.13039754470828616
+        }
+      },
+      "in time order": {
+        "players": 1149,
+        "players_both": 180,
+        "median_decisions_per_half": 736.0,
+        "both_halves": 0.07087717986163469,
+        "opponents": -0.009445124940844013,
+        "own_agreement": 0.07087717986163469,
+        "low": -0.027638482534597848,
+        "high": 0.1607940128558282,
+        "true_spread": 0.05576341545045419,
+        "second_version": {
+          "own_agreement": 0.0921258253921248,
+          "opponents": 0.00641633334836691,
+          "low": -0.11000594664228518,
+          "high": 0.236972618760443
+        }
+      }
+    },
+    "when losing": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1128,
+        "players_both": 1120,
+        "median_decisions_per_half": 234.0,
+        "both_halves": 0.06700396447114758,
+        "opponents": 0.015793289828241838,
+        "own_agreement": 0.05121067464290574,
+        "low": -0.06123209772349816,
+        "high": 0.14679665881031967,
+        "true_spread": 0.08201753802455965,
+        "second_version": {
+          "own_agreement": 0.03332906466209322,
+          "opponents": -0.001825997324119907,
+          "low": -0.052017833790738315,
+          "high": 0.09436614755739386
+        }
+      },
+      "in time order": {
+        "players": 1129,
+        "players_both": 1120,
+        "median_decisions_per_half": 236.0,
+        "both_halves": 0.052119646791003206,
+        "opponents": -0.0016608208631445438,
+        "own_agreement": 0.052119646791003206,
+        "low": -0.0673739811461806,
+        "high": 0.13692421734104385,
+        "true_spread": 0.07255346806394122,
+        "second_version": {
+          "own_agreement": 0.034972261276136465,
+          "opponents": -0.025046156675989126,
+          "low": -0.036374871753021315,
+          "high": 0.09722555169744097
+        }
+      }
+    },
+    "little time": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 834,
+        "players_both": 357,
+        "median_decisions_per_half": 197.0,
+        "both_halves": 0.005090091639790652,
+        "opponents": -0.014917357601184213,
+        "own_agreement": 0.005090091639790652,
+        "low": -0.11912918049176209,
+        "high": 0.11043918257037899,
+        "true_spread": 0.023553812615431022,
+        "second_version": {
+          "own_agreement": 0.02553849703043163,
+          "opponents": -0.028508347582679498,
+          "low": -0.13307643945622302,
+          "high": 0.15340084818321284
+        }
+      },
+      "in time order": {
+        "players": 799,
+        "players_both": 332,
+        "median_decisions_per_half": 206.0,
+        "both_halves": 0.03466904220621172,
+        "opponents": -0.0021969849466723524,
+        "own_agreement": 0.03466904220621172,
+        "low": -0.10067906006102845,
+        "high": 0.1403308558680195,
+        "true_spread": 0.057700127857383286,
+        "second_version": {
+          "own_agreement": 0.09042490748384122,
+          "opponents": -0.030317181580129193,
+          "low": -0.0329483864148976,
+          "high": 0.21193103096350574
+        }
+      }
+    },
+    "late in a long game": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 666,
+        "players_both": 666,
+        "median_decisions_per_half": 382.0,
+        "both_halves": 0.0075637890719003386,
+        "opponents": -0.02377860721475234,
+        "own_agreement": 0.0075637890719003386,
+        "low": -0.10963154674074702,
+        "high": 0.12321633091746925,
+        "true_spread": 0.027996856627522267,
+        "second_version": {
+          "own_agreement": -0.0012502814956167436,
+          "opponents": -0.047266475656291336,
+          "low": -0.10316921554391295,
+          "high": 0.0760993180496769
+        }
+      },
+      "in time order": {
+        "players": 643,
+        "players_both": 643,
+        "median_decisions_per_half": 397.0,
+        "both_halves": 0.02926529302295369,
+        "opponents": -0.028967462213924156,
+        "own_agreement": 0.02926529302295369,
+        "low": -0.08024587472188428,
+        "high": 0.1404849977271698,
+        "true_spread": 0.05119373345791343,
+        "second_version": {
+          "own_agreement": 0.026254171459087795,
+          "opponents": -0.004372082528506164,
+          "low": -0.08480065255124716,
+          "high": 0.10273625654315628
+        }
+      }
+    },
+    "the game after a loss": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1166,
+        "players_both": 1149,
+        "median_decisions_per_half": 1248.0,
+        "both_halves": 0.2548406450806367,
+        "opponents": 0.08262890894393557,
+        "own_agreement": 0.17221173613670113,
+        "low": 0.0745357064347792,
+        "high": 0.27340949875806225,
+        "true_spread": 0.13675688783803672,
+        "second_version": {
+          "own_agreement": 0.17914800312948928,
+          "opponents": 0.04242173666953134,
+          "low": 0.09920840734539214,
+          "high": 0.25606417790660446
+        }
+      },
+      "in time order": {
+        "players": 1165,
+        "players_both": 1145,
+        "median_decisions_per_half": 1236.5,
+        "both_halves": 0.2329467608655446,
+        "opponents": 0.05660839429686767,
+        "own_agreement": 0.17633836656867694,
+        "low": 0.07260793249293129,
+        "high": 0.29293639588322157,
+        "true_spread": 0.13620919054920355,
+        "second_version": {
+          "own_agreement": 0.15400789949793933,
+          "opponents": 0.03747590589642786,
+          "low": 0.04460519557802554,
+          "high": 0.25980862710590286
+        }
+      }
+    },
+    "late in a long session": {
+      "verdict": "no second version",
+      "alternating": {
+        "players": 1138,
+        "players_both": 122,
+        "median_decisions_per_half": 1833.5,
+        "both_halves": 0.8056537581660076,
+        "opponents": 0.02491176354525299,
+        "own_agreement": 0.7807419946207546,
+        "low": 0.6995477921527267,
+        "high": 0.8584454689320865,
+        "true_spread": 0.5580064078529736,
+        "second_version": {
+          "own_agreement": 0.48083618439798553,
+          "opponents": 0.02317287055218316,
+          "low": 0.2136413146559498,
+          "high": 0.6422507909710945
+        }
+      },
+      "in time order": {
+        "players": 1126,
+        "players_both": 115,
+        "median_decisions_per_half": 1856.0,
+        "both_halves": 0.8446930454302299,
+        "opponents": 0.0483947642512471,
+        "own_agreement": 0.7962982811789828,
+        "low": 0.7181869358890856,
+        "high": 0.8607852289676915,
+        "true_spread": 0.5436035688267474,
+        "second_version": {
+          "own_agreement": 0.48346625441165103,
+          "opponents": -0.05911275727319039,
+          "low": 0.2956629844788425,
+          "high": 0.6325648302226902
+        }
+      }
+    },
+    "the first game": {
+      "verdict": "too faint",
+      "alternating": {
+        "players": 1018,
+        "players_both": 954,
+        "median_decisions_per_half": 436.0,
+        "both_halves": 0.29988764092428216,
+        "opponents": 0.04245319582816645,
+        "own_agreement": 0.2574344450961157,
+        "low": 0.13918041461608766,
+        "high": 0.36647376778389995,
+        "true_spread": 0.22342297122448887,
+        "second_version": {
+          "own_agreement": 0.2507287752599453,
+          "opponents": 0.03331843626690343,
+          "low": 0.12265522162878481,
+          "high": 0.35740052197998473
+        }
+      },
+      "in time order": {
+        "players": 1008,
+        "players_both": 947,
+        "median_decisions_per_half": 442.0,
+        "both_halves": 0.25898919444159313,
+        "opponents": 0.04748525013721302,
+        "own_agreement": 0.2115039443043801,
+        "low": 0.09800481251632256,
+        "high": 0.30985563596281857,
+        "true_spread": 0.2113901372660076,
+        "second_version": {
+          "own_agreement": 0.26893869302025514,
+          "opponents": 0.01971067447910478,
+          "low": 0.16639365523382021,
+          "high": 0.3601376476065721
+        }
+      }
+    },
+    "late in your day": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1018,
+        "players_both": 1007,
+        "median_decisions_per_half": 387.0,
+        "both_halves": 0.13871733533372604,
+        "opponents": -0.010702080043112815,
+        "own_agreement": 0.13871733533372604,
+        "low": 0.03335942012674193,
+        "high": 0.22925699038436262,
+        "true_spread": 0.12735253137001964,
+        "second_version": {
+          "own_agreement": 0.1012316822087182,
+          "opponents": -0.003345389462290544,
+          "low": 0.02096940228166811,
+          "high": 0.16374441440887574
+        }
+      },
+      "in time order": {
+        "players": 934,
+        "players_both": 913,
+        "median_decisions_per_half": 408.0,
+        "both_halves": 0.08948094317853966,
+        "opponents": 0.011009954201887676,
+        "own_agreement": 0.07847098897665199,
+        "low": -0.01674015626236571,
+        "high": 0.17039145678841236,
+        "true_spread": 0.10567553513872259,
+        "second_version": {
+          "own_agreement": 0.07764567209324433,
+          "opponents": -0.00430320783276222,
+          "low": -0.002019755909872645,
+          "high": 0.1383590516448178
+        }
+      }
+    },
+    "against stronger players": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1107,
+        "players_both": 1091,
+        "median_decisions_per_half": 517.5,
+        "both_halves": 0.00014673996213299746,
+        "opponents": -0.0006296426265946491,
+        "own_agreement": 0.00014673996213299746,
+        "low": -0.11037363769421285,
+        "high": 0.0864816181731236,
+        "true_spread": 0.003837160739849473,
+        "second_version": {
+          "own_agreement": -0.0014587400139346746,
+          "opponents": -0.028677658233384133,
+          "low": -0.08458865537250675,
+          "high": 0.07287761734492554
+        }
+      },
+      "in time order": {
+        "players": 1090,
+        "players_both": 1069,
+        "median_decisions_per_half": 510.5,
+        "both_halves": 0.05564521688736388,
+        "opponents": 0.2702882778008879,
+        "own_agreement": -0.214643060913524,
+        "low": -0.38763402625028104,
+        "high": 0.16926703515988295,
+        "true_spread": 0.10764782946265473,
+        "second_version": {
+          "own_agreement": -0.2132590994433473,
+          "opponents": 0.26388157196384415,
+          "low": -0.3634150231944253,
+          "high": 0.10891422953107309
+        }
+      }
+    },
+    "too fast, with time left": {
+      "verdict": "passes",
+      "alternating": {
+        "players": 993,
+        "players_both": 993,
+        "median_decisions_per_half": 126.0,
+        "both_halves": 0.7189328059034478,
+        "opponents": 0.0068270811991360085,
+        "own_agreement": 0.7121057247043118,
+        "low": 0.6278389140150098,
+        "high": 0.7692211388422721,
+        "true_spread": 0.49586370976543875,
+        "second_version": {
+          "own_agreement": 0.6413588958313164,
+          "opponents": 0.017381157732528494,
+          "low": 0.5615242827569996,
+          "high": 0.7020119186316042
+        }
+      },
+      "in time order": {
+        "players": 986,
+        "players_both": 986,
+        "median_decisions_per_half": 126.0,
+        "both_halves": 0.6862639888420314,
+        "opponents": 0.009003769647465555,
+        "own_agreement": 0.6772602191945659,
+        "low": 0.5855014862436527,
+        "high": 0.7389370672837924,
+        "true_spread": 0.4897173054121962,
+        "second_version": {
+          "own_agreement": 0.6648079119072711,
+          "opponents": 0.00634494683112773,
+          "low": 0.5829090888950806,
+          "high": 0.7158704619486294
+        }
+      }
+    },
+    "after a long think": {
+      "verdict": "not shown",
+      "alternating": {
+        "players": 1124,
+        "players_both": 1120,
+        "median_decisions_per_half": 197.5,
+        "both_halves": -0.021045300948652736,
+        "opponents": -0.02829539463649216,
+        "own_agreement": -0.021045300948652736,
+        "low": -0.16092479255999628,
+        "high": 0.10107349426698246,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.03156614494258428,
+          "opponents": -0.012886718161380144,
+          "low": -0.11754819573012816,
+          "high": 0.04343645359505554
+        }
+      },
+      "in time order": {
+        "players": 1120,
+        "players_both": 1117,
+        "median_decisions_per_half": 198.0,
+        "both_halves": -0.05569700485993218,
+        "opponents": 0.01627194544667971,
+        "own_agreement": -0.07196895030661189,
+        "low": -0.20781281608371452,
+        "high": 0.0777716902808728,
+        "true_spread": 0.0,
+        "second_version": {
+          "own_agreement": -0.008618110196980996,
+          "opponents": 0.0008523549984719072,
+          "low": -0.13278160609631326,
+          "high": 0.0988349378674594
+        }
+      }
+    }
+  },
+  "highest by luck": {
+    "alternating": {
+      "after your own mistake": 0.03664039950867586,
+      "after the opponent's mistake": 0.056960740487698884,
+      "when winning": 0.04756677157026249,
+      "when losing": 0.026270268121210152,
+      "little time": 0.07610766536216595,
+      "late in a long game": 0.009805869622425509,
+      "the game after a loss": 0.1687994080236164,
+      "late in a long session": 0.37453787026740204,
+      "the first game": 0.5459895684920067,
+      "late in your day": 0.09068437819853585,
+      "against stronger players": 0.05894329451947508,
+      "too fast, with time left": 0.05802272803701568,
+      "after a long think": 0.04265380522827988
+    },
+    "in time order": {
+      "after your own mistake": 0.011220210868938815,
+      "after the opponent's mistake": 0.06524514761447506,
+      "when winning": 0.035251688254890265,
+      "when losing": 0.08752808012882501,
+      "little time": 0.06950032401098019,
+      "late in a long game": 0.054806358098568715,
+      "the game after a loss": 0.20219648611464835,
+      "late in a long session": 0.2979368365949372,
+      "the first game": 0.39505519617805185,
+      "late in your day": 0.10628931857804717,
+      "against stronger players": 0.09982543242088851,
+      "too fast, with time left": 0.024401369990058725,
+      "after a long think": 0.03838472305186428
+    }
+  }
+}

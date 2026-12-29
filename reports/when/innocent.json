@@ -1,0 +1,46 @@
+{
+  "as it is": {
+    "players": 1161,
+    "agreement": 0.41174244369329527
+  },
+  "without rating, the gap to the opponents, and speed": {
+    "players": 1161,
+    "agreement": 0.4079441440436361
+  },
+  "only when neither side is winning, 35% to 85%": {
+    "players": 1158,
+    "agreement": 0.30571955505995874
+  },
+  "only from 85% on": {
+    "players": 1120,
+    "agreement": 0.3545995702749593
+  },
+  "only bullet": {
+    "players": 682,
+    "agreement": 0.3350081609645062
+  },
+  "only blitz": {
+    "players": 459,
+    "agreement": 0.2820292608597995
+  },
+  "only rapid": {
+    "players": 316,
+    "agreement": 0.2977534776352881
+  },
+  "with the habit 'bad square'": {
+    "players": 1161,
+    "agreement": -0.06344286988366193
+  },
+  "with the habit 'wrong capture'": {
+    "players": 1161,
+    "agreement": -0.18439953726832198
+  },
+  "what these blunders are": {
+    "blunders": 219542,
+    "of all blunders": 0.4355827855695916,
+    "of all decisions": 0.1321061014841423,
+    "back to where it was before the gift, or worse": 0.7161363201574186,
+    "blunders in 100 decisions, after a gift": 18.949427223952327,
+    "blunders in 100 decisions, at other times": 3.181321145778672
+  }
+}

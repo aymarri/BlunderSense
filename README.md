@@ -52,6 +52,10 @@ Three were real but too faint to tell one person about. The rest could not be sh
 
 ![Agreement between two halves for 24 narrow themes](reports/narrow-themes/themes.png)
 
+A second study asked *when* people go wrong: after a loss, late in a session, by moving too fast and ten more. One
+of 13 lasted: going wrong [right after the opponent did](reports/when/README.md). It held on two fresh months, and so did
+the two habits above.
+
 So BlunderSense will not tell you that you have a weakness until it has enough games to back it up.
 
 **3. The model knows where rating helps, but it helps less than you would think.** It can point to
@@ -83,6 +87,7 @@ Blitz missed one of the marks at first. With a curve in place of a line it passe
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
 [do narrow themes last?](reports/narrow-themes/README.md),
+[when do people go wrong?](reports/when/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md),
 [are the explanations true?](reports/explanations/README.md),
 [can the app score games itself?](reports/own-scores/README.md),
@@ -160,6 +165,7 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/persistence.py` | The test of whether weaknesses last |
 | `blundersense/narrow.py` | The test of 24 narrow themes |
 | `blundersense/habits.py` | The two themes that passed, made ready for the app |
+| `blundersense/when.py`, `gifts.py` | The study of when people go wrong, and the theme that passed it |
 | `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
 | `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
 | `blundersense/picks.py` | Training positions, checked by Stockfish |

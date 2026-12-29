@@ -1,7 +1,7 @@
 //! End to end checks on a small hand written archive.
 
 use blundersense_extractor::{
-    game::{Options, Row, player_id, players_of},
+    game::{Options, Played, Row, player_id, players_of},
     parse_game,
     score::Scale,
     sink::to_batch,
@@ -128,6 +128,21 @@ fn players_are_found_without_reading_the_moves() {
             .flatten()
             .any(|ids| ids[1] == player_id(b"bob"))
     );
+}
+
+#[test]
+fn the_calendar_says_when_a_game_began_and_who_won() {
+    let game = "[Event \"Rated Blitz game\"]\n[Site \"https://lichess.org/abcd1234\"]\n\
+                [White \"Ann\"]\n[Black \"Bob\"]\n[Result \"0-1\"]\n[UTCDate \"2017.06.30\"]\n\
+                [UTCTime \"23:01:05\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1510\"]\n\
+                [TimeControl \"180+2\"]\n\n1. e4 e5 0-1\n";
+    let found = Played::read(game.as_bytes()).unwrap();
+    assert_eq!(found.game_id, "abcd1234");
+    assert_eq!((found.date, found.time), (20170630, 82865));
+    assert_eq!(found.players, [player_id(b"ann"), player_id(b"bob")]);
+    assert_eq!((found.base_s, found.inc_s, found.result), (180, 2, 'b'));
+    let unfinished = game.replace("[Result \"0-1\"]", "[Result \"*\"]");
+    assert!(Played::read(unfinished.as_bytes()).is_none());
 }
 
 #[test]

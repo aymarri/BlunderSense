@@ -15,7 +15,7 @@ how each could fail are in [plan.md](plan.md).
 | 12 | Your games and your progress | done |
 | 13 | Training that is worth doing | done |
 | 14 | More explanations, just as true | done, at the second try |
-| 15 | Second study: when do people go wrong? | |
+| 15 | Second study: when do people go wrong? | done |
 | 16 | A better model | |
 | 17 | Finish it properly | |
 
@@ -186,3 +186,20 @@ Choices:
 - **Discovered attacks and skewers are off**, though the app used to name them. Both were under 90% in the new tests.
 - **A second look.** One search is not enough for the harder reasons. A second one, a move further on, has to agree
   before the app says anything.
+
+## Stage 15: when do people go wrong?
+
+- **One of 13 themes passed**, on June and July 2017 and again on August and September:
+  [going wrong right after the opponent did](../reports/when/README.md). Tilt, tiredness and haste could not be shown for
+  single players.
+- **The two habits of stage 5 held up** on the fresh months, so they stay in the app and in the drills.
+- **The report has a third habit.** It passed three checks of its own first.
+
+Choices:
+
+- **Every theme had to show itself twice**, in two sets of decisions that don't overlap. "When winning" agreed by 0.33
+  between the halves, and its second version by nothing at all.
+- **The checks for the app were written after the study**, but before anything in them was calculated. The study could not
+  answer whether one person can be told.
+- **No drill for the third habit.** A drill asks about one position, and this habit is about noticing that there is a question.
+  Your own blunders in practice do that already.

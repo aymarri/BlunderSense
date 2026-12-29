@@ -103,6 +103,8 @@ pub struct Tags {
     own_scores: bool,
     chess_com: bool,
     date: u32,
+    time: Option<u32>,
+    result: Option<char>,
     rated: bool,
     standard: bool,
     broken_rules: bool,
@@ -126,6 +128,15 @@ impl Tags {
                 self.id = String::from_utf8_lossy(id).into_owned();
             }
             b"UTCDate" => self.date = parse_date(raw),
+            b"UTCTime" => self.time = parse_time(raw),
+            b"Result" => {
+                self.result = match raw {
+                    b"1-0" => Some('w'),
+                    b"0-1" => Some('b'),
+                    b"1/2-1/2" => Some('d'),
+                    _ => None,
+                }
+            }
             b"TimeControl" => self.time_control = parse_time_control(raw),
             b"Termination" => self.broken_rules = raw == b"Rules infraction",
             b"White" => self.players[0].name = raw.to_ascii_lowercase(),
@@ -152,9 +163,8 @@ impl Tags {
     }
 }
 
-/// Who played, White first, and how fast, without looking at the moves. `None` for games that give
-/// no rows.
-pub fn heading(pgn: &[u8]) -> Option<([u64; 2], &'static str)> {
+/// Everything above the moves. `None` for games that give no rows.
+fn read_tags(pgn: &[u8]) -> Option<Tags> {
     let mut tags = Tags {
         standard: true,
         ..Tags::default()
@@ -171,8 +181,44 @@ pub fn heading(pgn: &[u8]) -> Option<([u64; 2], &'static str)> {
         let end = rest.iter().rposition(|&b| b == b'"')?;
         tags.read(name, rest.get(start..end)?);
     }
+    tags.usable().then_some(tags)
+}
+
+/// Who played, White first, and how fast, without looking at the moves. `None` for games that give
+/// no rows.
+pub fn heading(pgn: &[u8]) -> Option<([u64; 2], &'static str)> {
+    let tags = read_tags(pgn)?;
     let (base_s, inc_s) = tags.time_control?;
-    tags.usable().then(|| (tags.ids(), speed(base_s, inc_s)))
+    Some((tags.ids(), speed(base_s, inc_s)))
+}
+
+/// A line for the calendar of games: which one, when it began, who played, and who won.
+pub struct Played {
+    pub game_id: String,
+    pub date: u32,
+    /// Seconds since midnight, UTC.
+    pub time: u32,
+    pub players: [u64; 2],
+    pub base_s: u16,
+    pub inc_s: u16,
+    /// `w`, `b` or `d`.
+    pub result: char,
+}
+
+impl Played {
+    pub fn read(pgn: &[u8]) -> Option<Played> {
+        let tags = read_tags(pgn)?;
+        let (base_s, inc_s) = tags.time_control?;
+        Some(Played {
+            players: tags.ids(),
+            date: tags.date,
+            time: tags.time?,
+            result: tags.result?,
+            game_id: tags.id,
+            base_s,
+            inc_s,
+        })
+    }
 }
 
 /// Who played, White first. `None` for games that give no rows.
@@ -474,6 +520,13 @@ fn parse_date(raw: &[u8]) -> u32 {
     } else {
         0
     }
+}
+
+/// `23:59:01` to seconds since midnight.
+fn parse_time(raw: &[u8]) -> Option<u32> {
+    let mut parts = raw.split(|&b| b == b':').map(parse_number::<u32>);
+    let (hours, minutes, seconds) = (parts.next()??, parts.next()??, parts.next()??);
+    Some(3600 * hours + 60 * minutes + seconds)
 }
 
 /// `180+2`. Correspondence games (`-`) have no clock and are skipped.
