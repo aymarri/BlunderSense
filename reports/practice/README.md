@@ -1,9 +1,11 @@
 # 3,000 positions to practise with, and two drills
 
-The app had 120 practice positions. Now it has 3,054, for ratings from 800 to 2400, and two drills for the two habits
+The app had 120 practice positions. Now it has 3,050, for ratings from 800 to 2400, and two drills for the two habits
 that [last](../narrow-themes/README.md). This page says how they were made and how far they can be trusted.
 
-**Short answer: {SHORT}**
+**Short answer: the answers are right, the drills can't be guessed, and the numbers failed.** 97% of the positions and all drill
+answers held up in a much longer search. The chances of going wrong were 10 points off for one rating, so the app doesn't show
+them. **Nobody knows yet whether practising helps.**
 
 The rules and marks were [written down first](PROTOCOL.md).
 
@@ -29,7 +31,16 @@ About 45 in 100 looked at were clear enough. The usual reason for dropping one: 
 
 ## Are the answers right?
 
-{AUDIT}
+150 random positions of the set and 100 random questions of the drills were searched again, to depth 28 or for a minute.
+
+| | Checked | Hold up | Mark |
+|---|---|---|---|
+| Positions: the same moves are right, all others clearly worse | 150 | **146 (97%)** | 95% |
+| Drills: the yes is still a yes, the no still a no | 100 | **100** | 95 |
+
+In [stage 3](../trainable-positions/README.md) only 89% held up, so the third and deeper look was worth it. The four positions that did not hold
+up are left out of the app, which leaves 3,050. Among the ones that were not checked, about 80 more are probably like them.
+
 
 ## Are the numbers right?
 
