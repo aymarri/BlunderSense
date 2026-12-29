@@ -21,6 +21,7 @@ import argparse
 import json
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,7 @@ from blundersense.own import correct
 
 EACH = 300
 PERIOD_MARK, WHOLE_MARK = 0.07, 0.03
+FACTORS = [0.8, 0.9, 1.0, 1.15, 1.3, 1.5]
 TODAY = "2026-10"
 SPEEDS = ["blitz", "rapid"]
 
@@ -99,8 +101,8 @@ def table(program: str, games: Path, factor: float, out: Path) -> pl.DataFrame:
     return load(out)
 
 
-def over_expected(rows: pl.DataFrame, chance: np.ndarray | None = None) -> float:
-    return rows["blunder"].sum() / (rows["typical"].to_numpy() if chance is None else chance).sum()
+def over_expected(rows: pl.DataFrame) -> float:
+    return rows["blunder"].sum() / rows["typical"].sum()
 
 
 def crossing(factors: list[float], values: list[float], wanted: float) -> float:
@@ -133,6 +135,15 @@ def main() -> None:
     fit(args, starts)
 
 
+def split(text: str, starts: list[int]) -> list[str]:
+    """The games of each period."""
+    parts = [[] for _ in starts]
+    for game in ("\n" + text).split("\n[Event ")[1:]:
+        date = int(re.search(r'\[UTCDate "([\d.]+)"\]', game)[1].replace(".", ""))
+        parts[period_of(date, starts)].append("[Event " + game.strip())
+    return ["\n\n".join(part) + "\n" for part in parts]
+
+
 def fit(args: argparse.Namespace, starts: list[int]) -> None:
     """The factor of each period from one half of its games, and the test on the other half."""
     change = tuple(json.loads((args.out / "change.json").read_text()))
@@ -142,55 +153,59 @@ def fit(args: argparse.Namespace, starts: list[int]) -> None:
         has_header=False,
         new_columns=["game_id", "side"],
     ).with_columns(white_to_move=pl.col("side") == "white")
-    keys = ["game_id", "white_to_move"]
     work = args.games / "tables"
     work.mkdir(exist_ok=True)
+    for name in ("games.txt", "own.pgn"):
+        for period, games in enumerate(split((args.games / name).read_text(), starts)):
+            (work / f"{period}-{name}").write_text(games)
 
-    def ready(rows: pl.DataFrame) -> pl.DataFrame:
-        when = pl.Series(np.searchsorted(starts, rows["date"].to_numpy(), side="right") - 1)
-        learn = rows["game_id"].hash(seed=4) % 2 == 0
-        return rows.with_columns(when.alias("period"), learn.alias("learn")).join(
-            sides, on=keys, how="semi"
-        )
+    def rows(job: tuple[int, str, float]) -> pl.DataFrame:
+        period, name, factor = job
+        file = work / f"{period}-{name}"
+        found = table(args.program, file, factor, file.with_suffix(f".{factor}.parquet"))
+        found = found.join(sides, on=["game_id", "white_to_move"], how="semi")
+        return found.with_columns(learn=pl.col("game_id").hash(seed=4) % 2 == 0)
 
-    own = ready(table(args.program, args.games / "own.pgn", 1.0, work / "own.parquet"))
-    own = own.with_columns(typical=pl.Series(correct(own, change)))
-    factors = [0.8, 0.9, 1.0, 1.15, 1.3, 1.5]
-    tried = [
-        ready(table(args.program, args.games / "games.txt", f, work / f"{f}.parquet"))
-        for f in factors
-    ]
+    def every(jobs: list[tuple[int, str, float]]) -> list[pl.DataFrame]:
+        with ThreadPoolExecutor(4) as pool:
+            return list(pool.map(rows, jobs))
 
-    def part(rows: pl.DataFrame, period: int, learn: bool) -> pl.DataFrame:
-        return rows.filter(pl.col("period") == period, pl.col("learn") == learn)
+    def half(found: pl.DataFrame, learn: bool) -> pl.DataFrame:
+        return found.filter(pl.col("learn") == learn)
 
+    count = range(len(starts))
+    own = every([(period, "own.pgn", 1.0) for period in count])
+    own = [found.with_columns(typical=pl.Series(correct(found, change))) for found in own]
+    tried = [every([(period, "games.txt", factor) for period in count]) for factor in FACTORS]
     chosen = []
-    for period in range(len(starts)):
-        wanted = over_expected(part(own, period, True))
-        values = [over_expected(part(rows, period, True)) for rows in tried]
+    for period in count:
+        wanted = over_expected(half(own[period], True))
+        values = [over_expected(half(found[period], True)) for found in tried]
         last = period == len(starts) - 1
-        chosen.append(1.0 if last else round(crossing(factors, values, wanted), 2))
-    result, converted, ours = [], [], []
-    for period, factor in enumerate(chosen):
-        rows = ready(table(args.program, args.games / "games.txt", factor, work / "now.parquet"))
-        test, mine = part(rows, period, False), part(own, period, False)
-        before = over_expected(part(tried[factors.index(1.0)], period, False))
-        ratio = over_expected(test) / over_expected(mine)
-        converted.append(test)
-        ours.append(mine)
+        chosen.append(1.0 if last else round(crossing(FACTORS, values, wanted), 2))
+    converted = every([(period, "games.txt", chosen[period]) for period in count])
+    plain = tried[FACTORS.index(1.0)]
+    result = []
+    for period in count:
+        test, ours = half(converted[period], False), over_expected(half(own[period], False))
+        ratio = over_expected(test) / ours
         result.append(
             {
                 "from": starts[period],
-                "factor": factor,
+                "factor": chosen[period],
                 "games in the test half": test["game_id"].n_unique(),
                 "blunders": int(test["blunder"].sum()),
                 "converted against own": ratio,
-                "not converted against own": before / over_expected(mine),
+                "not converted against own": over_expected(half(plain[period], False)) / ours,
                 "passes": abs(ratio - 1) <= PERIOD_MARK,
             }
         )
         print(result[-1], flush=True)
-    whole = over_expected(pl.concat(converted)) / over_expected(pl.concat(ours))
+
+    def together(tables: list[pl.DataFrame]) -> float:
+        return over_expected(pl.concat([half(found, False) for found in tables]))
+
+    whole = together(converted) / together(own)
     found = {"periods": result, "all": whole, "passes": abs(whole - 1) <= WHOLE_MARK}
     print("all periods together", whole)
     (args.out / "scale.json").write_text(json.dumps(found, indent=2) + "\n")
