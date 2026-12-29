@@ -9,7 +9,7 @@ use shakmaty::{CastlingMode, Chess, Move, Position};
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
 use crate::fen_of;
-use crate::score::{Score, win_probability};
+use crate::score::{Scale, Score, win_probability};
 use crate::themes;
 
 #[derive(Clone, Debug)]
@@ -18,6 +18,8 @@ pub struct Options {
     pub min_ply: u16,
     /// Also work out the narrow themes, which takes about as long as everything else together.
     pub themes: bool,
+    /// What to do with Lichess's scores. The app's own never change.
+    pub scale: Scale,
 }
 
 /// Lichess speed category, from the expected length of a 40 move game. Same as in data.py.
@@ -36,6 +38,7 @@ impl Default for Options {
         Options {
             min_ply: 10,
             themes: false,
+            scale: Scale::AsWritten,
         }
     }
 }
@@ -65,6 +68,8 @@ pub struct Row {
     pub prev_own_drop: f32,
     /// The scores come from the app's own small engine and not from Lichess.
     pub own_scores: bool,
+    /// Ratings on chess.com mean something else, see ratings.rs.
+    pub chess_com: bool,
     pub features: Features,
     pub after_win: f32,
     pub after_drop: f32,
@@ -96,6 +101,7 @@ struct Player {
 pub struct Tags {
     id: String,
     own_scores: bool,
+    chess_com: bool,
     date: u32,
     time: Option<u32>,
     result: Option<char>,
@@ -117,6 +123,7 @@ impl Tags {
             b"Annotator" => self.own_scores = raw == OWN_SCORES,
             b"Variant" => self.standard = raw == b"Standard",
             b"Site" | b"GameId" => {
+                self.chess_com |= raw.starts_with(b"https://www.chess.com/");
                 let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
                 self.id = String::from_utf8_lossy(id).into_owned();
             }
@@ -322,6 +329,17 @@ pub struct Bare {
 }
 
 impl Movetext {
+    /// Brings Lichess's scores to the size they have today.
+    pub fn rescaled(mut self, scale: Scale) -> Movetext {
+        if !self.tags.own_scores {
+            let factor = scale.factor(self.tags.date);
+            for ply in &mut self.plies {
+                ply.note.eval = ply.note.eval.map(|score| score.times(factor));
+            }
+        }
+        self
+    }
+
     /// `None` when a clock time is missing, because such a game gives no complete rows.
     pub fn bare(self) -> Option<Bare> {
         let timed = self.plies.iter().all(|ply| ply.note.clock.is_some());
@@ -389,7 +407,7 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
         tags,
         pos: last,
         plies,
-    } = text;
+    } = text.rescaled(options.scale);
     let (base_s, inc_s) = tags.time_control.expect("checked in begin_movetext");
     let ids = tags.ids();
     let ratings = [
@@ -462,6 +480,7 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     prev_opp_drop: drops[them],
                     prev_own_drop: drops[me],
                     own_scores: tags.own_scores,
+                    chess_com: tags.chess_com,
                     features: features::extract(&ply.pos),
                     after_win,
                     after_drop: drop,

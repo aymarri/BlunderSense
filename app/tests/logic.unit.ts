@@ -8,7 +8,7 @@ import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
 import { beganAt, BrokeOff, colourOf, secondsToWait, Splitter } from "../src/games.ts";
 import { habits, NEEDED, sideOf } from "../src/habits.ts";
-import { inHundred, level, rare, usualRating, verdict } from "../src/level.ts";
+import { inHundred, level, rare, strength, usualRating, verdict } from "../src/level.ts";
 import { address, batches, gamesOf } from "../src/lichess.ts";
 import { headline, wrapped } from "../src/picture.ts";
 import { EDGES, heap, pileOf, typical } from "../src/pile.ts";
@@ -233,6 +233,14 @@ test("nothing at all does not break the numbers", () => {
   assert.equal(found.enough, false);
   assert.ok(Number.isFinite(found.missing));
   assert.equal(usualRating([]), null);
+  assert.equal(strength([]), null);
+});
+
+test("ratings from chess.com count as what they mean on Lichess", () => {
+  const some = decisions(3, 1).map((d) => ({ ...d, rating: 900, strength: 1250 }));
+  assert.equal(usualRating(some), 900);
+  assert.equal(strength(some), 1250);
+  assert.equal(strength(decisions(3, 1)), usualRating(decisions(3, 1)));
 });
 
 test("rare chances are never shown as zero", () => {

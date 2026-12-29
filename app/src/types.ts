@@ -8,6 +8,8 @@ export interface Decision {
   ply: number;
   white: boolean;
   rating: number;
+  /** What that rating means on Lichess. Only for games from chess.com. */
+  strength?: number;
   speed: "bullet" | "blitz" | "rapid";
   /** Seconds left on the clock. */
   clock: number;
