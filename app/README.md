@@ -14,12 +14,22 @@ browser, so there is no server.
 | `src/engine.ts`, `src/explain.ts` | Stockfish, and what it proves about a blunder |
 | `src/main.ts` | Which page is on show, and reading games |
 | `src/home.ts`, `src/report.ts`, `src/practice.ts`, `src/findings.ts` | The pages |
+| `src/reading.ts`, `src/library.ts`, `src/store.ts` | Judges games as they arrive, and keeps them on the device |
+| `src/gamespage.ts`, `src/gamepage.ts`, `src/chances.ts` | The list of games, and one game with its winning chances |
+| `src/progress.ts`, `src/trend.ts` | Is the level changing? Checked in [reports/progress](../reports/progress/README.md) |
+| `src/patterns.ts` | Openings and stages of the game, as plain facts |
+| `src/keeping.ts` | Save a copy, open a copy, delete everything |
+| `src/practising.ts`, `src/practice.ts`, `src/tasks.ts` | The daily session, and the positions and drills it is made of |
+| `src/memory.ts` | When a position comes back: after 1, 3, 8, 21 and 60 days |
+| `src/punish.ts` | Plays a mistake out on the board |
+| `src/trial.ts`, `src/trialbox.ts` | The test of whether a drill helps one person, see [reports/training-test](../reports/training-test/README.md) |
 | `src/board.ts` | The board: drag, tap or keyboard, smooth moves, four colours |
 | `src/pile.ts`, `src/crowd.ts` | Blunders piled up as dots, and the hundred pawns |
 | `src/check.ts` | The page at `#check`, which tries every part on the visitor's device |
 | `public/model.bin` | The trained model, written by `python -m blundersense.export` |
 | `public/habits.bin` | Two small models for the habits, written by `python -m blundersense.habits` |
 | `public/engine/` | Stockfish 19, the small single threaded build of [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.2 |
+| `public/practice/` | The practice positions, one small file for each level and drill, see [reports/practice](../reports/practice/README.md) |
 | `public/example.pgn` | 105 real games of one player from June 2017. Names, links and openings are removed |
 
 ## How it looks
@@ -84,6 +94,16 @@ out what a real device makes of it.
   shows a countdown. After three waits it gives up.
 - **The connection breaks:** it asks for the games that are still missing, up to three times. After
   that the report is made from the games that arrived, and says so.
+
+## What is kept
+
+Everything stays in IndexedDB on the device: the games, what was found in them, and when each player was
+last read. Results carry a stamp of the model and the chess code. When either changes, the games are
+judged again without a new download. If a browser refuses to store anything, the app works as before and
+just forgets.
+
+Practice keeps two more things there: when each position comes back, and on which days somebody
+practised. A saved copy holds both.
 
 ## Publish it
 

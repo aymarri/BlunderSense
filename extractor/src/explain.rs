@@ -11,6 +11,7 @@ use shakmaty::{
 };
 
 use crate::features::value;
+use crate::fen_of;
 use crate::tactics::{self, WINS_MATERIAL};
 
 mod slow;
@@ -25,6 +26,9 @@ const PATIENCE: usize = 3;
 const MUST_COST: f64 = 0.15;
 /// A gain has to hold up over this many moves at the end of a line.
 const LOOK_BACK: usize = 6;
+/// How far a second look is followed, and how much of its end has to agree.
+const PROOF_MOVES: usize = 16;
+const PROOF_END: usize = 4;
 
 #[derive(Debug, Deserialize)]
 pub struct Question {
@@ -40,6 +44,16 @@ pub struct Question {
     /// Winning chances of the player, from 0 to 1, with the best move and after the move played.
     pub before: Option<f64>,
     pub after: Option<f64>,
+    /// Best play from the positions that an earlier answer asked to look at.
+    #[serde(default)]
+    pub proof: Proof<Vec<String>>,
+}
+
+/// Something for each side of an explanation: what went wrong, and what was missed.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Proof<T> {
+    pub wrong: Option<T>,
+    pub missed: Option<T>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -87,6 +101,9 @@ pub struct Answer {
     pub missed: Option<Claim>,
     /// Why the best move solves the problem, when that is simple to say.
     pub cure: Option<String>,
+    /// Positions that need a look of their own before there is something to say about them. With
+    /// the lines from there in `Question::proof`, the same question gets its full answer.
+    pub look: Proof<String>,
 }
 
 /// A pattern found in a line, before it is put into words.
@@ -247,6 +264,62 @@ fn worth_saying(found: &Found, gained: i32, difference: i32) -> bool {
         (_, Some(_)) => WINS_MATERIAL,
     };
     gained >= least && difference >= least.min(WINS_MATERIAL)
+}
+
+/// The simplest reason that is worth saying and holds up. Or the position that has to be looked at
+/// first, when that is not known yet.
+fn first_proven(
+    all: Vec<Found>,
+    fits: impl Fn(&Found) -> bool,
+    gained: impl Fn(&Found) -> i32,
+    line: &Line,
+    start: i32,
+    proof: Option<&[String]>,
+) -> (Option<Found>, Option<String>) {
+    for found in all.into_iter().filter(fits) {
+        if !needs_proof(found.kind) {
+            return (Some(found), None);
+        }
+        let after = &line.stops[1];
+        let Some(proof) = proof else {
+            return (None, Some(fen_of(after)));
+        };
+        if holds(&found, gained(&found), start, after, proof) {
+            return (Some(found), None);
+        }
+    }
+    (None, None)
+}
+
+/// Some reasons only show over several moves, and one line is not enough to trust them.
+fn needs_proof(kind: Kind) -> bool {
+    matches!(kind, Kind::Pawn | Kind::Later | Kind::Threat)
+}
+
+/// Whether a second look, from the position after the first move of a line, comes to a similar
+/// gain for `winner`. `start` is what that side had before.
+fn holds(found: &Found, claimed: i32, start: i32, after: &Chess, proof: &[String]) -> bool {
+    let winner = !after.turn();
+    let line = Line::follow(after, &proof[..proof.len().min(PROOF_MOVES)]);
+    let mut last: Vec<i32> = (line.stops.iter().skip(1).rev().take(PROOF_END))
+        .map(|pos| balance(pos, winner) - start)
+        .collect();
+    if line.mates() {
+        // An even number of moves means that the winner had the last one.
+        return line.moves.len().is_multiple_of(2);
+    }
+    if last.is_empty() {
+        return false;
+    }
+    last.sort_unstable();
+    // Twice the median, to stay with whole numbers.
+    let middle = last[(last.len() - 1) / 2] + last[last.len() / 2];
+    let least = match found.kind {
+        Kind::Pawn => 3,
+        Kind::Later => 2 * claimed.min(3),
+        _ => 2 * WINS_MATERIAL,
+    };
+    middle >= least
 }
 
 /// The mated king stands behind its own pieces, which is what makes it a back rank mate.
@@ -512,17 +585,19 @@ pub fn explain(question: &Question) -> Option<Answer> {
             with: 1.0 - after,
         });
         let lost = |found: &Found| reply.secured(!us, found).map_or(0, |b| b + now);
-        let found = reasons(&reply, tactics::captured(played), odds)
-            .into_iter()
-            .find(|found| {
-                let lost = lost(found);
-                let avoidable = match best.settled(us) {
-                    Some(b) => b - now + lost,
-                    None if best.moves.is_empty() || best_mates => lost,
-                    None => 0,
-                };
-                worth_saying(found, lost, avoidable)
-            });
+        let fits = |found: &Found| {
+            let lost = lost(found);
+            let avoidable = match best.settled(us) {
+                Some(b) => b - now + lost,
+                None if best.moves.is_empty() || best_mates => lost,
+                None => 0,
+            };
+            worth_saying(found, lost, avoidable)
+        };
+        let all = reasons(&reply, tactics::captured(played), odds);
+        let proof = question.proof.wrong.as_deref();
+        let (found, look) = first_proven(all, fits, lost, &reply, -now, proof);
+        answer.look.wrong = look;
         if let Some(found) = found {
             let text = words::wrong(&pos, played, &reply, &found, lost(&found));
             if let (Some(&better), Some(&first)) = (best.moves.first(), reply.moves.first())
@@ -543,13 +618,16 @@ pub fn explain(question: &Question) -> Option<Answer> {
         let gained = |found: &Found| best.secured(us, found).map_or(0, |b| b - now);
         let kept = reply.settled(us).map_or(0, |b| (b - now).max(0));
         let said = answer.wrong.as_ref().map(|claim| claim.kind);
-        let found = reasons(&best, 0, odds).into_iter().find(|found| {
+        let fits = |found: &Found| {
             let gained = gained(found);
             // One sentence about an ending is enough.
             let ending = found.kind == Kind::PawnEnding;
             !(ending && (said == Some(Kind::PawnEnding) || !found.decided))
                 && worth_saying(found, gained, gained - kept)
-        });
+        };
+        let proof = question.proof.missed.as_deref();
+        let (found, look) = first_proven(reasons(&best, 0, odds), fits, gained, &best, now, proof);
+        answer.look.missed = look;
         if let Some(found) = found {
             let text = words::missed(&pos, &best, &found, gained(&found));
             answer.missed = Some(claim(&best, &found, text));
@@ -570,17 +648,25 @@ pub fn explain_json(question: &str) -> String {
 mod tests {
     use super::*;
 
+    fn words(text: &str) -> Vec<String> {
+        text.split_whitespace().map(String::from).collect()
+    }
+
+    /// Where a second look is asked for, it sees the same line.
     fn ask(fen: &str, played: &str, best: &str, reply: &str) -> Answer {
-        let words = |text: &str| text.split_whitespace().map(String::from).collect();
-        explain(&Question {
+        let mut question = Question {
             fen: fen.into(),
             played: played.into(),
             best: words(best),
             reply: words(reply),
             before: None,
             after: None,
-        })
-        .unwrap()
+            proof: Proof::default(),
+        };
+        let first = explain(&question).unwrap();
+        question.proof.wrong = first.look.wrong.map(|_| question.reply[1..].to_vec());
+        question.proof.missed = first.look.missed.map(|_| question.best[1..].to_vec());
+        explain(&question).unwrap()
     }
 
     fn wrong(fen: &str, played: &str, reply: &str) -> Option<(Kind, String)> {
@@ -595,7 +681,6 @@ mod tests {
 
     /// With the winning chances of the player before and after the move.
     fn judged(fen: &str, played: &str, lines: (&str, &str), chances: (f64, f64)) -> Answer {
-        let words = |text: &str| text.split_whitespace().map(String::from).collect();
         explain(&Question {
             fen: fen.into(),
             played: played.into(),
@@ -603,6 +688,7 @@ mod tests {
             reply: words(lines.1),
             before: Some(chances.0),
             after: Some(chances.1),
+            proof: Proof::default(),
         })
         .unwrap()
     }
@@ -752,13 +838,28 @@ mod tests {
     }
 
     #[test]
-    fn a_pawn_that_falls() {
+    fn a_pawn_that_falls_needs_a_second_look() {
         let fen = "4k3/8/8/8/8/2b5/1P5P/6K1 w - - 0 1";
-        let (kind, text) = wrong(fen, "g1h1", "c3b2 h1g2").unwrap();
+        let mut question = Question {
+            fen: fen.into(),
+            played: "g1h1".into(),
+            best: vec![],
+            reply: words("c3b2 h1g2"),
+            before: None,
+            after: None,
+            proof: Proof::default(),
+        };
+        let first = explain(&question).unwrap();
+        assert!(first.wrong.is_none());
+        let wanted = "4k3/8/8/8/8/8/1b5P/7K w - - 0 2";
+        assert_eq!(first.look.wrong.as_deref(), Some(wanted));
+        // Only when it leads to more is a pawn the reason for a blunder.
+        question.proof.wrong = Some(words("h1g2 b2e5 g2f3 e5h2 f3g2"));
+        let (kind, text) = said(explain(&question).unwrap().wrong.unwrap());
         assert_eq!((kind, text.as_str()), (Kind::Pawn, "Now Bxb2 wins a pawn."));
-        // Taken back, so nothing was won.
-        let guarded = "4k3/8/8/8/8/2b5/1P5P/2K5 w - - 0 1";
-        assert!(wrong(guarded, "h2h3", "c3b2 c1b2").is_none());
+        question.proof.wrong = Some(words("h1g2 b2e5 h2h4"));
+        let second = explain(&question).unwrap();
+        assert!(second.wrong.is_none() && second.look.wrong.is_none());
     }
 
     #[test]
@@ -857,6 +958,7 @@ mod tests {
             reply: ["g8e7", "f5e6", "e7c6"].map(String::from).to_vec(),
             before: Some(0.5),
             after: Some(after),
+            proof: Proof::default(),
         };
         assert!(explain(&question(0.2)).unwrap().wrong.is_some());
         assert!(explain(&question(0.4)).unwrap().wrong.is_none());

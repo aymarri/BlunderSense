@@ -59,8 +59,9 @@ def pick(text: str, sampled: set[int], per_speed: int, players: int, each: int =
     for part in ("\n" + text).split("\n[Event ")[1:]:
         game = "[Event " + part.strip()
         tags = tags_of(game)
-        base, increment = map(int, tags["TimeControl"].split("+"))
-        speed = speed_of(base, increment)
+        base, _, increment = tags["TimeControl"].partition("+")
+        # A few games have a tenth of a second as their increment. The app leaves them out too.
+        speed = speed_of(int(base), int(increment)) if increment.isdigit() else None
         ids = [player_id(tags["White"]), player_id(tags["Black"])]
         mine = [side for side in (0, 1) if ids[side] in sampled]
         place = tags["Site"].rsplit("/", 1)[1]

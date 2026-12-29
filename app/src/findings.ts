@@ -38,6 +38,15 @@ const FINDINGS: Finding[] = [
   },
   {
     state: "holds",
+    title: "“You are getting better”, only when it is more than luck",
+    text:
+      "2,000 made-up players who never change were told so at least 90% of the time, in every case. The " +
+      "price: with 100 games, even a player who blunders 40% less at the end is noticed only one time in " +
+      "three. Nobody has followed real players yet.",
+    source: "progress",
+  },
+  {
+    state: "holds",
     title: "Two habits do last",
     text:
       "Putting a piece where it can be taken, and blundering with a capture. Your report shows them once " +
@@ -63,7 +72,11 @@ const FINDINGS: Finding[] = [
   {
     state: "open",
     title: "Does practising help?",
-    text: "Nobody has tested that here yet, so nothing in this app promises it.",
+    text:
+      "Nobody has shown that yet, so nothing in this app promises it. You can find out for yourself: the " +
+      "app draws one of its two drills, and 200 games later it compares that habit with the other one. " +
+      "On made-up players it was wrong at most one time in twenty.",
+    source: "training-test",
   },
 ];
 

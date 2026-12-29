@@ -158,7 +158,8 @@ def players(
     ids = np.intersect1d(ids, own["mover_id"].to_numpy())
 
     def columns(rows: pl.DataFrame, change=NONE):
-        rows = rows.filter(pl.col("mover_id").is_in(ids))
+        # As a series, because a plain list of numbers this large does not fit Python's default.
+        rows = rows.filter(pl.col("mover_id").is_in(pl.Series(ids, dtype=pl.UInt64).implode()))
         z = inputs(rows, change)[:, 1]
         who = np.searchsorted(ids, rows["mover_id"].to_numpy())
         return z, rows["blunder"].to_numpy().astype(float), who

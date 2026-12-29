@@ -4,11 +4,14 @@
 //! moves and explanations all happen here, in the same code the studies used.
 
 use serde::{Deserialize, Serialize};
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
+use shakmaty::{CastlingMode, Chess, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
+use crate::fen_of;
 use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
+use crate::ratings::{chess_com_speed, on_lichess};
+use crate::score::Scale;
 use crate::split::{self, Kept, annotated_games};
 use crate::themes::{self, WAYS};
 use crate::{bare_game, parse_game, replay_game};
@@ -81,6 +84,9 @@ struct Decision {
     ply: u16,
     white: bool,
     rating: u16,
+    /// What that rating means on Lichess, for games from chess.com.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    strength: Option<u16>,
     speed: &'static str,
     clock: u16,
     /// Winning chances before the move, and how much of them the move threw away.
@@ -122,10 +128,6 @@ struct Legal {
     over: bool,
 }
 
-fn fen_of(pos: &Chess) -> String {
-    Fen::from_position(pos, EnPassantMode::Legal).to_string()
-}
-
 const TEN_MOVES: u16 = 20;
 /// Lichess draws the same line: this many pieces, not counting kings and pawns.
 const ENDGAME: usize = 6;
@@ -142,18 +144,27 @@ fn phase(ply: u16, pos: &Chess) -> u8 {
 
 fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
-    let options = Options::default();
+    let options = Options {
+        scale: Scale::ByDate,
+        ..Options::default()
+    };
     let mut found = Games::default();
     let read = annotated_games(pgn.as_bytes(), |game| {
         let rows = parse_game(game, &options);
         let before = found.decisions.len();
-        for row in rows {
-            let kind = speed(row.base_s, row.inc_s);
+        for mut row in rows {
+            let mut kind = speed(row.base_s, row.inc_s);
             let usable = matches!(kind, "bullet" | "blitz" | "rapid");
             if row.mover_id != me || !usable || row.win_before < BLUNDER {
                 continue;
             }
             let blunder = row.after_drop >= BLUNDER;
+            let rating = row.mover_rating;
+            if row.chess_com {
+                kind = chess_com_speed(row.base_s, row.inc_s);
+                row.mover_rating = on_lichess(rating, kind);
+                row.opp_rating = on_lichess(row.opp_rating, kind);
+            }
             found.decisions.push(Decision {
                 chance: chance(judge, &row),
                 habits: blunder.then(|| habits(judge, &row)).flatten(),
@@ -161,7 +172,8 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 date: row.date,
                 ply: row.ply,
                 white: row.white_to_move,
-                rating: row.mover_rating,
+                rating,
+                strength: row.chess_com.then_some(row.mover_rating),
                 speed: kind,
                 clock: row.clock_s,
                 before: row.win_before,

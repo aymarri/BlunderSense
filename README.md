@@ -16,8 +16,9 @@ It is the idea behind expected goals in football, applied to blunders.
 ## The app
 
 Type a Lichess name and see which of your blunders are unusual for your level, why they were
-blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
-no server and no account.
+blunders, and which positions to practise. Every game has its own page, and with 60 games or more you
+see whether you are getting better. Everything runs in your browser, on a phone too. There is no server
+and no account, and your games are only kept on your device.
 
 **Try it: https://aymarri.github.io/BlunderSense/**
 
@@ -67,8 +68,9 @@ up about a third of the time, and 98% of its 1,113 claims were true.
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
 [do narrow themes last?](reports/narrow-themes/README.md),
-[which positions are worth training?](reports/trainable-positions/README.md) and
-[are the explanations true?](reports/explanations/README.md)
+[which positions are worth training?](reports/trainable-positions/README.md),
+[are the explanations true?](reports/explanations/README.md) and
+[are you getting better?](reports/progress/README.md)
 
 ## Beat a 2250
 
