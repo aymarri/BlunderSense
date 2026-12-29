@@ -19,7 +19,7 @@ const TEXT = '"Instrument Sans Variable", system-ui, sans-serif';
 /** What the picture says. "I" without a name, because the visitor is the one who shows it. */
 export function headline(found: Level, name?: string): string {
   const who = name ? `${name} blunders` : "I blunder";
-  const others = `players at ${name ? "the same" : "my"} level`;
+  const others = `others at ${name ? "this" : "my"} level`;
   const percent = Math.round(Math.abs(found.ratio - 1) * 100);
   if (found.high < 1) return `${who} about ${percent}% less often than ${others}.`;
   if (found.low > 1) return `${who} about ${percent}% more often than ${others}.`;

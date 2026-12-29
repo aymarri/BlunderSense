@@ -1002,7 +1002,7 @@ test("a picture of the report, with the name only for those who want it", async 
   await ask(page, "Tester");
   await page.getByText("A picture of this").click();
   const picture = page.locator(".sharing img");
-  await expect(picture).toHaveAttribute("alt", /^I blunder about .* players at my level\.$/);
+  await expect(picture).toHaveAttribute("alt", /^I blunder about .* others at my level\.$/);
   const saved = page.waitForEvent("download");
   await page.getByRole("link", { name: "Save the picture" }).click();
   const file = readFileSync(await (await saved).path());

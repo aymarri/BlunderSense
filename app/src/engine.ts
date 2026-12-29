@@ -89,7 +89,10 @@ export class Engine {
     const talk = new Promise<T>((done, fail) => {
       const wait = () => {
         clearTimeout(watch);
-        watch = window.setTimeout(() => this.#die(), SILENCE);
+        const since = Date.now();
+        // A phone that slept in between stopped the engine too, so that does not count as silence.
+        const slept = () => Date.now() - since > 1.5 * SILENCE;
+        watch = window.setTimeout(() => (slept() ? wait() : this.#die()), SILENCE);
       };
       this.#fail = fail;
       this.#hear = (line) => {

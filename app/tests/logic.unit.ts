@@ -363,8 +363,8 @@ test("dots in a pile never touch the next pile or leave the room", () => {
 
 test("a picture speaks for whoever shows it", () => {
   const found = { ...level([], 0), ratio: 0.77, low: 0.6, high: 0.95 };
-  assert.equal(headline(found), "I blunder about 23% less often than players at my level.");
-  assert.match(headline(found, "Anna"), /^Anna blunders about 23% less often than players at the same/);
+  assert.equal(headline(found), "I blunder about 23% less often than others at my level.");
+  assert.match(headline(found, "Anna"), /^Anna blunders about 23% less often than others at this/);
   assert.match(headline({ ...found, high: 1.1 }), /about as often as/);
   const lines = wrapped("one two three four", 9, (text) => text.length);
   assert.deepEqual(lines, ["one two", "three", "four"]);
