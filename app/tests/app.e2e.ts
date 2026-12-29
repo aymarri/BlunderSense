@@ -70,7 +70,7 @@ const rowsOf = (name: string) =>
   JSON.parse(readFileSync(new URL(`../public/practice/${name}.json`, import.meta.url), "utf8"));
 /** Only these positions, so that a test knows what it will see. */
 const serve = (page: Page, name: string, rows: unknown[]) =>
-  page.route(`**/practice/${name}.json`, (route) => route.fulfill({ json: rows }));
+  page.route(`**/practice/${name}.json*`, (route) => route.fulfill({ json: rows }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -568,7 +568,7 @@ test("scoring can be paused, looked at half way and stopped", async ({ page }) =
 });
 
 test("an engine that does not load leaves the analysed games", async ({ page }) => {
-  await page.route("**/stockfish-19-lite-single.wasm", (route) => route.abort());
+  await page.route("**/stockfish-19-lite-single.wasm*", (route) => route.abort());
   await partly(page, games(4), plain(8));
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(" in 3 games");
@@ -849,7 +849,7 @@ on(390, 660)("the self check tries every part, on one screen and without the nam
 
 test("the self check says what is broken, and can be run again", async ({ page }) => {
   await sites(page, 429, 503);
-  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.route("**/engine/*.wasm*", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("link", { name: "Findings" }).click();
   await page.getByRole("link", { name: "Does it work here?" }).click();
@@ -859,7 +859,7 @@ test("the self check says what is broken, and can be run again", async ({ page }
   await expect(page.locator("#check")).toContainText("It answered with error 503.");
   await page.unroute("https://lichess.org/**");
   await page.unroute("https://api.chess.com/**");
-  await page.unroute("**/engine/*.wasm");
+  await page.unroute("**/engine/*.wasm*");
   await sites(page, 200, 200);
   await page.getByRole("button", { name: "Run it again" }).click();
   await expect(page.locator("#check .lead")).toHaveText("All 6 parts work.");
@@ -915,7 +915,7 @@ test("a pasted link to a profile is understood", async ({ page }) => {
 });
 
 test("the example can be stopped too", async ({ page }) => {
-  await page.route("**/model.bin", async (route) => {
+  await page.route("**/model.bin*", async (route) => {
     await new Promise((done) => setTimeout(done, 3000));
     await route.continue().catch(() => {});
   });
@@ -1005,11 +1005,11 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
 });
 
 test("an engine that does not load is said out loud, and tried again", async ({ page }) => {
-  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.route("**/engine/*.wasm*", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("link", { name: "See an example report" }).click();
   await expect(page.locator(".told")).toContainText("The engine could not start here.");
-  await page.unroute("**/engine/*.wasm");
+  await page.unroute("**/engine/*.wasm*");
   await page.getByRole("button", { name: "More common" }).click();
   await expect(page.locator(".told")).toContainText(/This allows|The engine prefers|You /);
 });
