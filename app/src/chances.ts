@@ -1,7 +1,7 @@
 /** A player's winning chances over one game. The chart is also the way to walk through the game. */
 import { type Area, line, plot, words } from "./chart.ts";
 import { draw, make } from "./dom.ts";
-import { rare } from "./level.ts";
+import { kindOf } from "./level.ts";
 import type { Blunder } from "./types.ts";
 
 const HEIGHT = 124;
@@ -98,7 +98,7 @@ export class Chances {
       const lost = Math.max(0, blunder.before - blunder.lost);
       const chosen = this.#at === ply + 1;
       const dot = { cx: x(ply + 1), cy: y(this.#values[ply + 1] ?? lost), r: chosen ? 7 : 5 };
-      svg.append(draw("circle", { class: rare(blunder) ? "yours" : "shared", ...dot }));
+      svg.append(draw("circle", { class: kindOf(blunder), ...dot }));
     }
     const value = this.#values[this.#at];
     if (value !== null && value !== undefined && !this.#blunders.has(this.#at - 1)) {

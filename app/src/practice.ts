@@ -266,12 +266,14 @@ export function training(tools: Tools, { tasks, heading, answered, end }: Run): 
   }
 
   /** Who else gets it wrong. Only afterwards, because before that it is a hint. */
-  function others(task: Find): void {
-    crowd.show(task.chance, false);
-    const whose = task.level ? `players rated ${task.level} blunder` : "players at your level go wrong";
-    after.replaceChildren(
+  function others({ chance, level }: Find): void {
+    after.replaceChildren();
+    if (chance === null) return;
+    crowd.show(chance, false);
+    const whose = level ? `players rated ${level} blunder` : "players at your level go wrong";
+    after.append(
       crowd.element,
-      make("p", { class: "soft" }, `${sentence(inHundred(task.chance))} ${whose} here.`),
+      make("p", { class: "soft" }, `${sentence(inHundred(chance))} ${whose} here.`),
     );
   }
 
