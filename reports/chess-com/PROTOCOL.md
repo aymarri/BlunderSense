@@ -61,3 +61,9 @@ report then says why.
    the line itself, instead of first a shift for each band and then a line through the shifts. The
    result means the same, and a band with few games cannot pull at it. Changed before any game of
    this sample had engine scores.
+2. **Which correction.** Stage 10 found two: one for the engine alone, and one for games that nobody
+   had asked an engine about. The app uses the second for every game it scores itself, and all games
+   from chess.com are such games. So the study uses the second as well. Written down before any game of
+   this sample had engine scores.
+3. **More players.** The first draw had too few games at the ends of the rating range, so 1,200
+   opponents of players in those bands were added, as the section on data allows.

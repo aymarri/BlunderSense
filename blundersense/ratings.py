@@ -279,7 +279,7 @@ def main() -> None:
     parser.add_argument("--single", help="fit: start of the names of the tables")
     parser.add_argument("--whole", help="fit: start of the names of the tables")
     parser.add_argument("--who", type=Path)
-    parser.add_argument("--change", type=Path, default=Path("reports/own-scores/change.json"))
+    parser.add_argument("--change", type=Path, default=Path("reports/own-scores/unasked.json"))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.step == "move":
@@ -303,7 +303,8 @@ def main() -> None:
         lines = who.select(pl.format("{} {}", "game_id", "side"))
         (args.out / "whole.pgn.sides").write_text("\n".join(lines.to_series()) + "\n")
         return
-    change = tuple(json.loads(args.change.read_text()))
+    # Rounded like OWN_CHANGE in extractor/src/web.rs, which the app adds to games it scored itself.
+    change = tuple(round(part, 3) for part in json.loads(args.change.read_text())["change"])
     who = pl.read_csv(args.who, schema_overrides={"player": pl.UInt64, "game_id": pl.String})
     found = study(tables(args.single, change), tables(args.whole, change), who)
     text = json.dumps(found, indent=2)
