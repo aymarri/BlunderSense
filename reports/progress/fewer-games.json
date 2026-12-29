@@ -1,0 +1,182 @@
+[
+  {
+    "name": "nothing changes",
+    "results": [
+      {
+        "games": 40,
+        "players": 2000,
+        "fewer": 3,
+        "more": 0,
+        "same": 1997,
+        "no change seen": 0.9985
+      },
+      {
+        "games": 50,
+        "players": 2000,
+        "fewer": 2,
+        "more": 4,
+        "same": 1994,
+        "no change seen": 0.997
+      },
+      {
+        "games": 60,
+        "players": 2000,
+        "fewer": 4,
+        "more": 4,
+        "same": 1992,
+        "no change seen": 0.996
+      },
+      {
+        "games": 70,
+        "players": 2000,
+        "fewer": 6,
+        "more": 6,
+        "same": 1988,
+        "no change seen": 0.994
+      },
+      {
+        "games": 80,
+        "players": 2000,
+        "fewer": 12,
+        "more": 5,
+        "same": 1983,
+        "no change seen": 0.9915
+      }
+    ]
+  },
+  {
+    "name": "good and bad days",
+    "results": [
+      {
+        "games": 40,
+        "players": 2000,
+        "fewer": 1,
+        "more": 7,
+        "same": 1992,
+        "no change seen": 0.996
+      },
+      {
+        "games": 50,
+        "players": 2000,
+        "fewer": 5,
+        "more": 9,
+        "same": 1986,
+        "no change seen": 0.993
+      },
+      {
+        "games": 60,
+        "players": 2000,
+        "fewer": 13,
+        "more": 18,
+        "same": 1969,
+        "no change seen": 0.9845
+      },
+      {
+        "games": 70,
+        "players": 2000,
+        "fewer": 18,
+        "more": 11,
+        "same": 1971,
+        "no change seen": 0.9855
+      },
+      {
+        "games": 80,
+        "players": 2000,
+        "fewer": 17,
+        "more": 19,
+        "same": 1964,
+        "no change seen": 0.982
+      }
+    ]
+  },
+  {
+    "name": "20% fewer at the end",
+    "results": [
+      {
+        "games": 40,
+        "players": 2000,
+        "fewer": 16,
+        "more": 1,
+        "same": 1983,
+        "no change seen": 0.9915
+      },
+      {
+        "games": 50,
+        "players": 2000,
+        "fewer": 35,
+        "more": 0,
+        "same": 1965,
+        "no change seen": 0.9825
+      },
+      {
+        "games": 60,
+        "players": 2000,
+        "fewer": 50,
+        "more": 0,
+        "same": 1950,
+        "no change seen": 0.975
+      },
+      {
+        "games": 70,
+        "players": 2000,
+        "fewer": 73,
+        "more": 1,
+        "same": 1926,
+        "no change seen": 0.963
+      },
+      {
+        "games": 80,
+        "players": 2000,
+        "fewer": 93,
+        "more": 0,
+        "same": 1907,
+        "no change seen": 0.9535
+      }
+    ]
+  },
+  {
+    "name": "40% fewer at the end",
+    "results": [
+      {
+        "games": 40,
+        "players": 2000,
+        "fewer": 99,
+        "more": 0,
+        "same": 1901,
+        "no change seen": 0.9505
+      },
+      {
+        "games": 50,
+        "players": 2000,
+        "fewer": 170,
+        "more": 0,
+        "same": 1830,
+        "no change seen": 0.915
+      },
+      {
+        "games": 60,
+        "players": 2000,
+        "fewer": 290,
+        "more": 0,
+        "same": 1710,
+        "no change seen": 0.855
+      },
+      {
+        "games": 70,
+        "players": 2000,
+        "fewer": 396,
+        "more": 0,
+        "same": 1604,
+        "no change seen": 0.802
+      },
+      {
+        "games": 80,
+        "players": 2000,
+        "fewer": 528,
+        "more": 0,
+        "same": 1472,
+        "no change seen": 0.736
+      }
+    ]
+  }
+]

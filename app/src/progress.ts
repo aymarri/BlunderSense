@@ -10,6 +10,11 @@ import { CLUSTER, SPREAD } from "./level.ts";
 const DRIFT = 0.15;
 const NINETY = 1.645;
 
+/** With fewer games even a big change is seen less than one time in ten. */
+export const FEWEST = 60;
+/** With more games, ordinary good and bad days start to look like a change. */
+export const MOST = 1000;
+
 /** One game: the chance that a typical player blunders, for every decision, and how often it happened. */
 export interface Sitting {
   chances: number[];
