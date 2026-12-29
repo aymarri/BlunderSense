@@ -67,6 +67,8 @@ pub struct Row {
     pub prev_own_drop: f32,
     /// The scores come from the app's own small engine and not from Lichess.
     pub own_scores: bool,
+    /// Ratings on chess.com mean something else, see ratings.rs.
+    pub chess_com: bool,
     pub features: Features,
     pub after_win: f32,
     pub after_drop: f32,
@@ -98,6 +100,7 @@ struct Player {
 pub struct Tags {
     id: String,
     own_scores: bool,
+    chess_com: bool,
     date: u32,
     rated: bool,
     standard: bool,
@@ -117,6 +120,7 @@ impl Tags {
             b"Annotator" => self.own_scores = raw == OWN_SCORES,
             b"Variant" => self.standard = raw == b"Standard",
             b"Site" | b"GameId" => {
+                self.chess_com |= raw.starts_with(b"https://www.chess.com/");
                 let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
                 self.id = String::from_utf8_lossy(id).into_owned();
             }
@@ -388,6 +392,7 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     prev_opp_drop: drops[them],
                     prev_own_drop: drops[me],
                     own_scores: tags.own_scores,
+                    chess_com: tags.chess_com,
                     features: features::extract(&ply.pos),
                     after_win,
                     after_drop: drop,
