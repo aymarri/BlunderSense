@@ -51,3 +51,18 @@ same marks: 95% in all, 90% for each kind.
   depth 14 for the quick look. September was not looked at for this before.
 - If something fails and is changed after that, the next test uses other games of that month, and both
   results are published.
+
+## Changes, all of them before the test
+
+Made on 29 December 2026 while tuning on November, before any blunder of September was drawn.
+
+- **Depth 16 and a second look.** With the quick look at depth 14, only 88% of the claims held up on 1,000 tuning
+  blunders. Pawns (66%), threats (81%) and material that falls later (88%) were the reason. The app now looks at depth 16. Before
+  it says one of these three, it also looks at the position after the first move of the line, and the second line
+  has to come to a similar gain. For a pawn it has to come to more than a pawn, because a single pawn is rarely why a move is
+  a blunder. On the same blunders 95% held up, and 48% of the blunders got an explanation instead of 56%.
+- **A mistake in the checker.** It looked for the pawn that falls on the board before the blunder. If the blunder was
+  the move of that pawn, it was not there yet. Now it looks at the board after the blunder.
+- **Lichess's scores of September.** Lichess scored on a smaller scale until about 6 September 2026, as
+  reports/own-scores found. Without a conversion only the clearer blunders of early September would be drawn, and
+  the share with an explanation would look too good. So these scores are converted first.
