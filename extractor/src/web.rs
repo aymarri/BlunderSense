@@ -40,7 +40,7 @@ enum Request {
 /// The app's own engine finds slightly other blunders than Lichess, and nobody asked to have these
 /// games analysed. Both change how likely a blunder is. This is added to the log odds z of the
 /// model: `a + b * z + c * (rating - 1500) / 400`. Learned and tested in reports/own-scores.
-pub const OWN_CHANGE: [f64; 3] = [0.0, 0.0, 0.0];
+pub const OWN_CHANGE: [f64; 3] = [-0.160, -0.080, -0.023];
 
 /// Chance of a blunder for a typical player, whoever scored the game.
 fn chance(judge: &Judge, row: &Row) -> f64 {
@@ -238,6 +238,15 @@ mod tests {
 
     fn ask(request: Value) -> Value {
         serde_json::from_str(&answer(None, &request.to_string())).unwrap()
+    }
+
+    #[test]
+    fn the_corrections_are_those_of_the_study() {
+        let study = include_str!("../../reports/own-scores/unasked.json");
+        let found: Value = serde_json::from_str(study).unwrap();
+        for (i, part) in OWN_CHANGE.iter().enumerate() {
+            assert!((found["change"][i].as_f64().unwrap() - part).abs() < 0.000_51);
+        }
     }
 
     #[test]
