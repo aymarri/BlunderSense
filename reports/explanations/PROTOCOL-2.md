@@ -18,7 +18,7 @@ Written before any of the new explanations were tested. The first study is in [R
 | --- | --- | --- |
 | Pawn | A pawn can be taken for nothing, or falls | The first move of the reply takes it, and the line ends at least one pawn worse |
 | Later | Material falls some moves later | The line is followed to a quiet point, and there at least 2 points are gone |
-| Threat | A quiet move threatens mate or a piece, and both can't be stopped for free | Passing would allow it, and the line loses at least 2 points or ends in mate |
+| Threat | A quiet move threatens mate or a piece, and both can't be stopped for free | Passing would allow it, and the line loses at least 3 points or ends in mate |
 | Pawn ending | Kings and pawns only, and it is lost, or no longer won | The engine is sure about the side that wins, and was not before the move |
 | Perpetual check | The game is drawn by checks that never end | Every move of that side in the line is a check, and a position comes back |
 | Missed draw | The better move would have held the game by such checks | The same, for the line of the better move |
@@ -63,6 +63,10 @@ Made on 29 December 2026 while tuning on November, before any blunder of Septemb
   a blunder. On the same blunders 95% held up, and 48% of the blunders got an explanation instead of 56%.
 - **A mistake in the checker.** It looked for the pawn that falls on the board before the blunder. If the blunder was
   the move of that pawn, it was not there yet. Now it looks at the board after the blunder.
+- **Small threats.** On 3,000 tuning blunders, threats that win only 2 points held up in 63 of 76 cases, and
+  all others in 107 of 110. So a threat has to win at least 3 points. Before this change, 95.7% of 1,594 claims were
+  right and 50% of the blunders got an explanation. After it, 96.5% and 48%. True claims matter more here
+  than one in two.
 - **Lichess's scores of September.** Lichess scored on a smaller scale until about 6 September 2026, as
   reports/own-scores found. Without a conversion only the clearer blunders of early September would be drawn, and
   the share with an explanation would look too good. So these scores are converted first.
