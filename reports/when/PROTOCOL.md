@@ -131,3 +131,8 @@ level come from the players of June and July 2017. The chances come from the mod
 
 It is shown from the point on where a player's own games count for at least as much as what is known about
 players in general. If a mark fails, the theme stays out of the app.
+
+**Changed on the same day, before anything was calculated:** the app's model takes 20 hours of computing for all these
+games. So the numbers in "Learning" come from the typical player of the study, who was learned from other games of the
+same months. Mark 1 is tested with the app's model as planned, on 500 of the players of August and September, drawn at
+random, with about 100 games each.
