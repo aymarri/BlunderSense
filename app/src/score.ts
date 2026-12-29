@@ -41,6 +41,12 @@ export interface Setting {
   backwards: boolean;
 }
 
+/** Chosen in reports/own-scores: the cheapest that is close enough to Lichess. */
+export const SETTING: Setting = { nodes: 20_000, again: 0, low: 0, high: 0, backwards: true };
+
+/** Megabytes that an engine may use to remember positions. */
+export const HASH = 16;
+
 /** The model starts at half move 10 and wants to know what the two moves before it lost. */
 const FIRST = 7;
 

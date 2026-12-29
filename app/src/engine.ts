@@ -1,5 +1,5 @@
 /** Stockfish, running in the visitor's browser. */
-import { readScore, winning } from "./score.ts";
+import { NEW_GAME, orders, readScore, type Score, winning } from "./score.ts";
 
 export interface Look {
   /** Winning chances of the side to move, 0 to 1. */
@@ -26,6 +26,21 @@ const PATIENCE = 10_000;
 /** An engine that says nothing for this long has crashed. Even slow phones speak up more often. */
 const SILENCE = 60_000;
 
+/** Loaded here and not in the engine's worker, where a failed download goes unnoticed. */
+const programs = new Map<string, Promise<Blob>>();
+function program(path: string): Promise<Blob> {
+  const known = programs.get(path);
+  if (known) return known;
+  const loading = fetch(`${path}.wasm`).then(async (answer) => {
+    if (!answer.ok) throw new Error(`The engine is missing: error ${answer.status}.`);
+    return new Blob([await answer.arrayBuffer()], { type: "application/wasm" });
+  });
+  programs.set(path, loading);
+  // It may work the next time.
+  loading.catch(() => programs.delete(path));
+  return loading;
+}
+
 export class Engine {
   /** True once it has failed. It will not recover, but a new one may work. */
   dead = false;
@@ -35,22 +50,19 @@ export class Engine {
   #fail: (error: Error) => void = () => {};
   #seen = new Map<string, Look>();
 
-  constructor(path = "engine/stockfish-19-lite-single") {
-    this.#queue = this.#start(path);
+  /** `hash` is how many megabytes it may use to remember positions. */
+  constructor(hash = 32, path = "engine/stockfish-19-lite-single") {
+    this.#queue = this.#start(path, hash);
     this.#queue.catch(() => {});
   }
 
-  /** Loads the engine here and not in its worker, where a failed download goes unnoticed. */
-  async #start(path: string): Promise<void> {
+  async #start(path: string, hash: number): Promise<void> {
     try {
-      const answer = await fetch(`${path}.wasm`);
-      if (!answer.ok) throw new Error(`The engine is missing: error ${answer.status}.`);
-      const bytes = new Blob([await answer.arrayBuffer()], { type: "application/wasm" });
-      const address = URL.createObjectURL(bytes);
+      const address = URL.createObjectURL(await program(path));
       this.#worker = new Worker(`${path}.js#${encodeURIComponent(address)}`);
       this.#worker.onmessage = ({ data }) => typeof data === "string" && this.#hear(data);
       this.#worker.onerror = () => this.#die();
-      await this.#talk(["uci", "setoption name Hash value 32", "isready"], (line) =>
+      await this.#talk(["uci", `setoption name Hash value ${hash}`, "isready"], (line) =>
         line === "readyok" ? true : undefined,
       );
       URL.revokeObjectURL(address);
@@ -90,21 +102,38 @@ export class Engine {
     return talk.finally(() => clearTimeout(watch));
   }
 
-  /** The best line from a position. One search at a time, the rest wait. */
+  /** One talk at a time, the rest wait. */
+  #next<T>(commands: string[], listen: (line: string) => T | undefined): Promise<T> {
+    const talk = this.#queue.then(() => this.#talk(commands, listen));
+    this.#queue = talk.catch(() => {});
+    return talk;
+  }
+
+  /** Forgets the last game, so that a score never depends on what came before it. */
+  newGame(): Promise<unknown> {
+    return this.#next([NEW_GAME, "isready"], (line) => line === "readyok" || undefined);
+  }
+
+  /** The score after these moves for the side to move, always with the same number of nodes. */
+  score(moves: string[], nodes: number): Promise<Score> {
+    let last: Score = { kind: "cp", value: 0 };
+    return this.#next(orders(moves, nodes), (line) => {
+      last = readScore(line) ?? last;
+      return line.startsWith("bestmove") ? last : undefined;
+    });
+  }
+
+  /** The best line from a position. */
   look(fen: string, depth = 14): Promise<Look> {
     const key = `${depth} ${fen}`;
     const known = this.#seen.get(key);
     if (known) return Promise.resolve(known);
-    const search = this.#queue.then(() => {
-      let last: Look | null = null;
-      const orders = ["ucinewgame", `position fen ${fen}`, `go depth ${depth} movetime ${PATIENCE}`];
-      return this.#talk(orders, (line) => {
-        last = readInfo(line) ?? last;
-        return line.startsWith("bestmove") ? (last ?? { chance: 0.5, line: [], nodes: 0 }) : undefined;
-      });
-    });
-    this.#queue = search.catch(() => {});
-    return search.then((look) => {
+    let last: Look | null = null;
+    const search = [NEW_GAME, `position fen ${fen}`, `go depth ${depth} movetime ${PATIENCE}`];
+    return this.#next(search, (line) => {
+      last = readInfo(line) ?? last;
+      return line.startsWith("bestmove") ? (last ?? { chance: 0.5, line: [], nodes: 0 }) : undefined;
+    }).then((look) => {
       this.#seen.set(key, look);
       return look;
     });

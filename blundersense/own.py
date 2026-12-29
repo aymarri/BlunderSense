@@ -2,9 +2,11 @@
 
 The rules and pass marks are in reports/own-scores/PROTOCOL.md, written before any result.
 
-Every step reads tables from the extractor, made with `--model app/public/model.bin` so that they
-have the chance of a typical player in the column `typical`:
+`pick` chooses the test games. The other steps read tables from the extractor, made with
+`--model app/public/model.bin` so that they have the chance of a typical player in the column
+`typical`:
 
+    python -m blundersense.own pick  --games g.pgn --players p.txt --out data/own/test
     python -m blundersense.own learn --lichess l.parquet --own o.parquet --out reports/own-scores
     python -m blundersense.own test  --lichess l.parquet --own o.parquet --out reports/own-scores
     python -m blundersense.own unasked --own o.parquet --out reports/own-scores
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -21,10 +24,10 @@ import polars as pl
 
 from blundersense.data import BLUNDER, load
 from blundersense.level import CLUSTER, NINETY, SPREAD, covered, estimate
-from blundersense.persistence import log_odds, probability
+from blundersense.persistence import log_odds, player_id, probability
 
 RATINGS = [0, 1200, 1600, 2000, 4000]
-CLOCKS = [0, 10, 30, 60, 180, 100_000]
+CLOCKS = [0, 10, 30, 60, 180, 65_535]
 # A band with fewer blunders than this says more about luck than about the engine.
 ENOUGH = 300
 TRIES = 1000
@@ -200,20 +203,60 @@ def unasked(rows: pl.DataFrame, line: tuple[float, float]) -> dict:
     }
 
 
+def pick(text: str, wanted: set[int], count: int, most: int) -> dict[str, list]:
+    """At most `most` games for each of `count` players, dealt in turn into two halves.
+
+    Games between two of the players are left out, so that every game belongs to one of them.
+    """
+    theirs: dict[int, list] = {}
+    for game in ("\n" + text).split("\n[Event ")[1:]:
+        tags = dict(re.findall(r'^\[(\w+) "(.*)"\]$', "[Event " + game, re.M))
+        ids = [player_id(tags["White"]), player_id(tags["Black"])]
+        mine = [side for side in (0, 1) if ids[side] in wanted]
+        if len(mine) == 1:
+            place = tags["Site"].rsplit("/", 1)[1]
+            entry = (tags["UTCDate"], tags["UTCTime"], place, mine[0], "[Event " + game.strip())
+            theirs.setdefault(ids[mine[0]], []).append(entry)
+    rng = np.random.default_rng(10)
+    enough = sorted(who for who, games in theirs.items() if len(games) >= most)
+    chosen = rng.permutation(np.array(enough, dtype=np.uint64))[:count]
+    out: dict[str, list] = {"all": [], "scored": [], "sides": []}
+    for who in chosen.tolist():
+        games = sorted(theirs[who])
+        some = sorted(rng.permutation(len(games))[:most].tolist())
+        for turn, at in enumerate(some):
+            *_, place, side, game = games[at]
+            out["all"].append(game)
+            if turn % 2 == 0:
+                out["scored"].append(game)
+            out["sides"].append(f"{place} {('white', 'black')[side]}")
+    return out
+
+
 def everything(path: Path) -> pl.DataFrame:
     return pl.read_parquet(path, columns=["game_id", "ply", "win_before", "after_drop"])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["learn", "test", "unasked"])
+    parser.add_argument("step", choices=["pick", "learn", "test", "unasked"])
     parser.add_argument("--lichess", type=Path)
-    parser.add_argument("--own", type=Path, required=True)
+    parser.add_argument("--own", type=Path)
+    parser.add_argument("--games", type=Path, help="pick: games of many players")
+    parser.add_argument("--players", type=Path, help="pick: numbers of the players to pick from")
+    parser.add_argument("--count", type=int, default=400, help="pick: how many players")
     parser.add_argument("--sides", type=Path, help="whose moves count: lines of game and side")
     parser.add_argument("--name", help="name of the result, when it is not the step")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.step == "pick":
+        wanted = {int(line) for line in args.players.read_text().split()}
+        for name, lines in pick(args.games.read_text(), wanted, args.count, 16).items():
+            gap = "\n" if name == "sides" else "\n\n"
+            (args.out / f"{name}.txt").write_text(gap.join(lines) + "\n")
+            print(f"{len(lines)} {name}")
+        return
     line_file = args.out / "line.json"
     own = load(args.own)
     if args.step == "learn":
@@ -237,6 +280,7 @@ def main() -> None:
         own = own.join(sides, on=keys, how="semi")
         lichess = load(args.lichess)
         same = lichess.join(sides, on=keys, how="semi")
+        half = same.join(own.select("game_id").unique(), on="game_id", how="semi")
         chosen = pl.scan_parquet(args.own).select("game_id", "ply").collect()
         white = chosen.with_columns((pl.col("ply") % 2 == 0).alias("white_to_move"))
         moves = white.join(sides, on=keys, how="semi").select("game_id", "ply")
@@ -245,8 +289,8 @@ def main() -> None:
                 everything(args.lichess).join(moves, on=["game_id", "ply"], how="semi"),
                 everything(args.own),
             ),
-            "shift": shifts(same, own, line),
-            "players": players(lichess, own, line),
+            "shift": shifts(half, own, line),
+            "players": players(same, own, line),
         }
     else:
         found = unasked(own, tuple(json.loads(line_file.read_text())))

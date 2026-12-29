@@ -69,3 +69,14 @@ second half, blunders divided by expected blunders must be between 0.97 and 1.03
 within 1 point of what happened in every rating band, speed and band of time left.
 
 If this fails, the report says that levels from such games are not reliable, and shows no level.
+
+## Changes
+
+All of these were made while looking at the learning games only, before any test game was scored.
+
+1. **A scale.** The small engine gives smaller numbers than Lichess for the same position: about 1.0
+   where Lichess says 1.2. The app multiplies them by one number, learned on the learning games, before
+   anything else happens. The line in log odds follows after that.
+2. **Test games.** The first 900 MB of September have 1,493 players with at least 16 analysed games. 800
+   of them are drawn at random, then 400 of those with 16 games from bullet to rapid that are not
+   against each other. That gives 6,400 games, of which the app scores 3,200.
