@@ -15,7 +15,7 @@ It is the idea behind expected goals in football, applied to blunders.
 
 ## The app
 
-Type a Lichess name and see which of your blunders are unusual for your level, why they were
+Type a Lichess or chess.com name and see which of your blunders are unusual for your level, why they were
 blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
 no server and no account.
 
@@ -71,6 +71,12 @@ converted by its date. A second test failed too, because of bullet. In the third
 app's scores and Lichess's gave the same number of blunders over expected, within 1%.
 
 ![Blunders in 100 moves since 2017, by Lichess's scores](reports/own-scores/scores.png)
+
+**6. The same rating means more on chess.com.** Players rated 1000 in rapid there blunder about as often as 1270s on
+Lichess. That was [measured](reports/chess-com/README.md) on 8,800 public games. It held in the test for bullet and
+rapid. Blitz missed one of the marks, so blitz games from chess.com are shown without a comparison.
+
+![What a rating on chess.com means on Lichess](reports/chess-com/conversion.png)
 
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
@@ -181,5 +187,6 @@ cheating. Usernames are turned into numbers by the extractor and never appear in
 
 ## Credits
 
-Built by Ammar. Games come from the [Lichess open database](https://database.lichess.org) (CC0).
+Built by Ammar. Games come from the [Lichess open database](https://database.lichess.org) (CC0), and for one
+study from the public data service of chess.com.
 Released under the [GNU GPL v3](LICENSE).
