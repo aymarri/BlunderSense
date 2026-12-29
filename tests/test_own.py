@@ -20,7 +20,7 @@ def games(count: int, seed: int = 0, shift: float = 0.0, slope: float = 1.0) -> 
             "mover_id": (game // 20).astype(np.uint64),
             "mover_rating": rng.integers(800, 2400, count)[game],
             "clock_s": rng.integers(0, 400, size),
-            "speed": rng.choice(["blitz", "rapid"], count)[game],
+            "speed": rng.choice(["bullet", "blitz", "rapid"], count)[game],
             "typical": typical,
             "win_before": np.full(size, 0.6),
             "after_drop": np.where(rng.random(size) < truth, 0.4, 0.02),
@@ -30,24 +30,43 @@ def games(count: int, seed: int = 0, shift: float = 0.0, slope: float = 1.0) -> 
 
 def test_a_change_is_found_again():
     rows = games(8000, shift=0.3, slope=0.9)
-    a, b, c = own.fit(rows)
+    a, b, c, d = own.fit(rows)
     assert (a, b) == (pytest.approx(0.3, abs=0.06), pytest.approx(-0.1, abs=0.03))
     assert c == pytest.approx(0, abs=0.03)
-    assert own.correct(rows, (a, b, c)).sum() == pytest.approx(rows["blunder"].sum(), rel=1e-6)
+    assert d == pytest.approx(0, abs=0.05)
+    assert own.correct(rows, (a, b, c, d)).sum() == pytest.approx(rows["blunder"].sum(), rel=1e-6)
 
 
 def test_ratings_below_1500_do_not_wrap_around():
     rows = games(10).with_columns(pl.lit(1100).cast(pl.UInt16).alias("mover_rating"))
-    change = own.correct(rows, (0.0, 0.0, 0.5))
+    change = own.correct(rows, (0.0, 0.0, 0.5, 0.0))
     assert log_odds(change) == pytest.approx(log_odds(rows["typical"].to_numpy()) - 0.5)
 
 
 def test_two_changes_in_a_row_are_one():
     rows = games(50)
-    first, then = (0.1, -0.05, -0.04), (-0.2, 0.03, 0.02)
+    first, then = (0.1, -0.05, -0.04, 0.07), (-0.2, 0.03, 0.02, -0.05)
     x = own.inputs(rows, first)
-    step = probability(x[:, 1] + then[0] + then[1] * x[:, 1] + then[2] * x[:, 2])
+    step = probability(x[:, 1] + x @ np.array(then))
     assert own.correct(rows, own.both(first, then)) == pytest.approx(step)
+
+
+def test_bullet_has_a_part_of_its_own():
+    rows = games(4000)
+    # Every other blunder in bullet goes unseen.
+    unseen = (pl.col("speed") == "bullet") & (pl.int_range(pl.len()) % 2 == 0)
+    fewer = rows.with_columns(blunder=pl.col("blunder") & ~unseen)
+    *_, d = own.fit(fewer)
+    assert d < -0.5
+    slow = fewer.filter(pl.col("speed") != "bullet")
+    assert own.fit(slow)[3] == pytest.approx(0, abs=1e-6)
+
+
+def test_only_the_side_that_got_a_second_look_counts():
+    rows = games(3).with_columns(white_to_move=pl.col("ply") % 2 == 0)
+    left = own.looked_at(rows, pl.DataFrame({"game_id": ["1"], "white_to_move": [True]}))
+    assert left.filter(pl.col("game_id") == "1")["white_to_move"].all()
+    assert len(left.filter(pl.col("game_id") != "1")) == 50
 
 
 def test_the_same_table_twice_is_the_same_everywhere():

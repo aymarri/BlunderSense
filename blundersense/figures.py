@@ -2,7 +2,8 @@
 
     python -m blundersense.figures --results reports/first-results \
         --test data/rows/2026-11.parquet --persistence reports/persistence \
-        --gaps reports/trainable-positions --narrow reports/narrow-themes
+        --gaps reports/trainable-positions --narrow reports/narrow-themes \
+        --scores reports/own-scores
 """
 
 from __future__ import annotations
@@ -212,6 +213,33 @@ def gaps(results: dict, path: Path) -> None:
     save(figure, path)
 
 
+def score_sizes(months: dict, scale: dict, path: Path) -> None:
+    """Blunders by Lichess's scores, month after month, and the factor of each period."""
+    names = list(months)
+    values = [month["blunders in 100 moves"] for month in months.values()]
+    figure, axes = plt.subplots(figsize=(8, 3.4))
+    axes.plot(range(len(names)), values, color=BLUE, linewidth=2)
+    years = [i for i, name in enumerate(names) if name.endswith("-01")]
+    axes.set_xticks(years, [names[i][:4] for i in years])
+    axes.set_ylim(0, 11.5)
+    axes.set_ylabel("blunders in 100 moves")
+    axes.grid(axis="x", visible=False)
+    axes.set_title("Same kind of games, scored by Lichess", pad=12)
+    starts = []
+    for period in scale["periods"]:
+        month = str(max(period["from"], 20170401))
+        starts.append(names.index(f"{month[:4]}-{month[4:6]}"))
+    for start, end, period in zip(starts, [*starts[1:], None], scale["periods"], strict=True):
+        if start:
+            axes.axvline(start, color=GRID, linewidth=1.2)
+        middle = (start + (len(names) if end is None else end)) / 2
+        # The last two periods are too short for a label of their own.
+        if end is not None and end - start > 3:
+            label = f"x{period['factor']:.2f}"
+            axes.text(middle, 10.6, label, ha="center", color=INK, fontsize=9)
+    save(figure, path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--results", type=Path)
@@ -219,6 +247,7 @@ def main() -> None:
     parser.add_argument("--persistence", type=Path)
     parser.add_argument("--gaps", type=Path)
     parser.add_argument("--narrow", type=Path)
+    parser.add_argument("--scores", type=Path)
     args = parser.parse_args()
 
     if args.results and args.test:
@@ -235,6 +264,11 @@ def main() -> None:
     if args.narrow:
         found = json.loads((args.narrow / "results.json").read_text())
         narrow(found["themes"], args.narrow / "themes.png")
+    if args.scores:
+        months, scale = (
+            json.loads((args.scores / f"{name}.json").read_text()) for name in ("months", "scale")
+        )
+        score_sizes(months, scale, args.scores / "scores.png")
 
 
 if __name__ == "__main__":
