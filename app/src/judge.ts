@@ -16,12 +16,13 @@ export class Judges {
     return this.#all.length;
   }
 
-  static async start(): Promise<Judges> {
+  /** One core stays free for the page itself. More than four would only cost memory. */
+  static async start(
+    count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
+  ): Promise<Judges> {
     const names = ["blundersense.wasm", "model.bin", "habits.bin"];
     const [wasm, model, habits] = await Promise.all(names.map(file));
     const judges = new Judges();
-    // One core stays free for the page itself. More than four would only cost memory.
-    const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const workers = Array.from(
       { length: count },
       () => new Worker(new URL("./judge.worker.ts", import.meta.url), { type: "module" }),

@@ -3,11 +3,12 @@
 use std::ops::ControlFlow;
 
 use pgn_reader::{Nag, RawComment, RawTag, SanPlus, Visitor};
-use shakmaty::{Chess, Move, Position};
+use serde::Serialize;
+use shakmaty::{CastlingMode, Chess, Move, Position};
 
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
-use crate::score::{Score, win_probability};
+use crate::score::{Scale, Score, win_probability};
 use crate::themes;
 
 #[derive(Clone, Debug)]
@@ -16,6 +17,8 @@ pub struct Options {
     pub min_ply: u16,
     /// Also work out the narrow themes, which takes about as long as everything else together.
     pub themes: bool,
+    /// What to do with Lichess's scores. The app's own never change.
+    pub scale: Scale,
 }
 
 /// Lichess speed category, from the expected length of a 40 move game. Same as in data.py.
@@ -34,6 +37,7 @@ impl Default for Options {
         Options {
             min_ply: 10,
             themes: false,
+            scale: Scale::AsWritten,
         }
     }
 }
@@ -61,6 +65,8 @@ pub struct Row {
     pub prev_opp_drop: f32,
     /// How much the mover gave away on their own previous move.
     pub prev_own_drop: f32,
+    /// The scores come from the app's own small engine and not from Lichess.
+    pub own_scores: bool,
     pub features: Features,
     pub after_win: f32,
     pub after_drop: f32,
@@ -78,6 +84,9 @@ pub struct Row {
     pub chosen: Move,
 }
 
+/// The app signs the games that its own engine scored. See app/src/score.ts.
+const OWN_SCORES: &[u8] = b"BlunderSense";
+
 #[derive(Default)]
 struct Player {
     name: Vec<u8>,
@@ -88,6 +97,7 @@ struct Player {
 #[derive(Default)]
 pub struct Tags {
     id: String,
+    own_scores: bool,
     date: u32,
     rated: bool,
     standard: bool,
@@ -104,6 +114,7 @@ impl Tags {
                     .get(..5)
                     .is_some_and(|w| w.eq_ignore_ascii_case(b"rated"))
             }
+            b"Annotator" => self.own_scores = raw == OWN_SCORES,
             b"Variant" => self.standard = raw == b"Standard",
             b"Site" | b"GameId" => {
                 let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
@@ -136,8 +147,9 @@ impl Tags {
     }
 }
 
-/// Who played, White first, without looking at the moves. `None` for games that give no rows.
-pub fn players_of(pgn: &[u8]) -> Option<[u64; 2]> {
+/// Who played, White first, and how fast, without looking at the moves. `None` for games that give
+/// no rows.
+pub fn heading(pgn: &[u8]) -> Option<([u64; 2], &'static str)> {
     let mut tags = Tags {
         standard: true,
         ..Tags::default()
@@ -154,7 +166,13 @@ pub fn players_of(pgn: &[u8]) -> Option<[u64; 2]> {
         let end = rest.iter().rposition(|&b| b == b'"')?;
         tags.read(name, rest.get(start..end)?);
     }
-    tags.usable().then(|| tags.ids())
+    let (base_s, inc_s) = tags.time_control?;
+    tags.usable().then(|| (tags.ids(), speed(base_s, inc_s)))
+}
+
+/// Who played, White first. `None` for games that give no rows.
+pub fn players_of(pgn: &[u8]) -> Option<[u64; 2]> {
+    heading(pgn).map(|(ids, _)| ids)
 }
 
 struct Ply {
@@ -170,14 +188,13 @@ pub struct Movetext {
     plies: Vec<Ply>,
 }
 
-pub struct RowVisitor<'a> {
-    pub options: &'a Options,
-}
+/// Reads one usable game with all its comments.
+pub struct GameVisitor;
 
-impl Visitor for RowVisitor<'_> {
+impl Visitor for GameVisitor {
     type Tags = Tags;
     type Movetext = Movetext;
-    type Output = Vec<Row>;
+    type Output = Option<Movetext>;
 
     fn begin_tags(&mut self) -> ControlFlow<Self::Output, Tags> {
         ControlFlow::Continue(Tags {
@@ -198,7 +215,7 @@ impl Visitor for RowVisitor<'_> {
 
     fn begin_movetext(&mut self, tags: Tags) -> ControlFlow<Self::Output, Movetext> {
         if !tags.usable() {
-            return ControlFlow::Break(Vec::new());
+            return ControlFlow::Break(None);
         }
         ControlFlow::Continue(Movetext {
             tags,
@@ -209,7 +226,7 @@ impl Visitor for RowVisitor<'_> {
 
     fn san(&mut self, text: &mut Movetext, san: SanPlus) -> ControlFlow<Self::Output> {
         let Ok(chosen) = san.san.to_move(&text.pos) else {
-            return ControlFlow::Break(Vec::new());
+            return ControlFlow::Break(None);
         };
         let before = text.pos.clone();
         text.pos.play_unchecked(chosen);
@@ -245,17 +262,54 @@ impl Visitor for RowVisitor<'_> {
         ControlFlow::Continue(())
     }
 
-    fn end_game(&mut self, text: Movetext) -> Vec<Row> {
-        rows(text, self.options)
+    fn end_game(&mut self, text: Movetext) -> Option<Movetext> {
+        Some(text)
     }
 }
 
-fn rows(text: Movetext, options: &Options) -> Vec<Row> {
+/// A game for an engine to score.
+#[derive(Debug, Serialize)]
+pub struct Bare {
+    pub id: String,
+    /// Every move the way engines write them.
+    pub moves: Vec<String>,
+    /// The last move ended the game, so there is nothing left to score after it.
+    pub over: bool,
+}
+
+impl Movetext {
+    /// Brings Lichess's scores to the size they have today.
+    pub fn rescaled(mut self, scale: Scale) -> Movetext {
+        if !self.tags.own_scores {
+            let factor = scale.factor(self.tags.date);
+            for ply in &mut self.plies {
+                ply.note.eval = ply.note.eval.map(|score| score.times(factor));
+            }
+        }
+        self
+    }
+
+    /// `None` when a clock time is missing, because such a game gives no complete rows.
+    pub fn bare(self) -> Option<Bare> {
+        let timed = self.plies.iter().all(|ply| ply.note.clock.is_some());
+        timed.then(|| Bare {
+            id: self.tags.id,
+            over: self.pos.is_game_over(),
+            moves: self
+                .plies
+                .iter()
+                .map(|ply| ply.chosen.to_uci(CastlingMode::Standard).to_string())
+                .collect(),
+        })
+    }
+}
+
+pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
     let Movetext {
         tags,
         pos: last,
         plies,
-    } = text;
+    } = text.rescaled(options.scale);
     let (base_s, inc_s) = tags.time_control.expect("checked in begin_movetext");
     let ids = tags.ids();
     let ratings = [
@@ -284,6 +338,10 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
             win_probability(score.clamped_cp())
         } else if after_pos.is_stalemate() || after_pos.is_insufficient_material() {
             0.5
+        } else if before.is_none() {
+            // The app's own engine leaves out the opening moves, which give no rows anyway.
+            clocks[me] = clock_after;
+            continue;
         } else {
             break;
         };
@@ -329,6 +387,7 @@ fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     win_before,
                     prev_opp_drop: drops[them],
                     prev_own_drop: drops[me],
+                    own_scores: tags.own_scores,
                     features: features::extract(&ply.pos),
                     after_win,
                     after_drop: drop,

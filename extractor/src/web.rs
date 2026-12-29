@@ -7,11 +7,12 @@ use serde::{Deserialize, Serialize};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
-use crate::game::{Options, Row, player_id, speed};
+use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
-use crate::parse_game;
-use crate::split::annotated_games;
+use crate::score::Scale;
+use crate::split::{annotated_games, timed_games};
 use crate::themes::{self, WAYS};
+use crate::{bare_game, parse_game};
 
 /// A blunder throws away at least this much winning chances. Same as in data.py.
 pub const BLUNDER: f32 = 0.20;
@@ -24,11 +25,39 @@ enum Request {
         player: String,
         pgn: String,
     },
+    /// The games in `pgn` that have no engine scores yet, as moves for an engine.
+    Bare {
+        pgn: String,
+    },
     /// Every legal move, with the position it leads to.
     Moves {
         fen: String,
     },
     Explain(Question),
+}
+
+/// The app's own engine finds slightly other blunders than Lichess, which changes how likely one is.
+/// This is added to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400 + d * bullet`.
+/// Learned and tested in reports/own-scores.
+pub const OWN_CHANGE: [f64; 4] = [-0.095, -0.029, -0.035, 0.073];
+
+/// Chance of a blunder for a typical player, whoever scored the game.
+fn chance(judge: &Judge, row: &Row) -> f64 {
+    let chance = judge.chance(row);
+    if row.own_scores {
+        corrected(chance, row)
+    } else {
+        chance
+    }
+}
+
+fn corrected(chance: f64, row: &Row) -> f64 {
+    let [a, b, c, d] = OWN_CHANGE;
+    let z = (chance / (1.0 - chance)).ln();
+    let rating = (f64::from(row.mover_rating) - 1500.0) / 400.0;
+    let bullet = f64::from(u8::from(speed(row.base_s, row.inc_s) == "bullet"));
+    let changed = z + a + b * z + c * rating + d * bullet;
+    1.0 / (1.0 + (-changed).exp())
 }
 
 /// The two themes that passed stage 5, in the order of `Judge::habits`.
@@ -64,6 +93,9 @@ struct Decision {
     /// Chance that a typical player of this rating blunders here.
     chance: f64,
     blunder: bool,
+    /// The scores come from the app's own engine.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    own: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     habits: Option<Habits>,
     fen: String,
@@ -94,7 +126,10 @@ fn fen_of(pos: &Chess) -> String {
 
 fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
-    let options = Options::default();
+    let options = Options {
+        scale: Scale::ByDate,
+        ..Options::default()
+    };
     let mut found = Games::default();
     let read = annotated_games(pgn.as_bytes(), |game| {
         let rows = parse_game(game, &options);
@@ -106,7 +141,7 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 continue;
             }
             found.decisions.push(Decision {
-                chance: judge.chance(&row),
+                chance: chance(judge, &row),
                 habits: (row.after_drop >= BLUNDER)
                     .then(|| habits(judge, &row))
                     .flatten(),
@@ -120,12 +155,26 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 before: row.win_before,
                 lost: row.after_drop,
                 blunder: row.after_drop >= BLUNDER,
+                own: row.own_scores,
                 fen: fen_of(&row.pos),
                 played: row.chosen.to_uci(CastlingMode::Standard).to_string(),
                 san: SanPlus::from_move(row.pos, row.chosen).to_string(),
             });
         }
         found.games += usize::from(found.decisions.len() > before);
+        true
+    });
+    read.expect("reading from memory cannot fail");
+    found
+}
+
+fn bare(pgn: &str) -> Vec<Bare> {
+    let mut found = Vec::new();
+    let read = timed_games(pgn.as_bytes(), false, |game| {
+        let speed = heading(game).map(|(_, speed)| speed);
+        if matches!(speed, Some("bullet" | "blitz" | "rapid")) {
+            found.extend(bare_game(game));
+        }
         true
     });
     read.expect("reading from memory cannot fail");
@@ -170,6 +219,7 @@ pub fn answer(judge: Option<&Judge>, request: &str) -> String {
         (Ok(Request::Games { player, pgn }), Some(judge)) => {
             serde_json::to_string(&games(judge, &player, &pgn))
         }
+        (Ok(Request::Bare { pgn }), _) => serde_json::to_string(&bare(&pgn)),
         (Ok(Request::Moves { fen }), _) => serde_json::to_string(&moves(&fen)),
         (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain(&question)),
         _ => Ok("null".into()),
@@ -187,6 +237,38 @@ mod tests {
     }
 
     #[test]
+    fn the_corrections_are_those_of_the_study() {
+        let study = include_str!("../../reports/own-scores/unasked-2.json");
+        let found: Value = serde_json::from_str(study).unwrap();
+        let change = found["change"].as_array().unwrap();
+        assert_eq!(change.len(), OWN_CHANGE.len());
+        for (learned, here) in change.iter().zip(OWN_CHANGE) {
+            assert!((learned.as_f64().unwrap() - here).abs() < 0.000_51);
+        }
+    }
+
+    #[test]
+    fn corrects_bullet_in_its_own_way() {
+        let pgn = include_str!("../tests/data/sample.pgn");
+        let options = Options {
+            min_ply: 0,
+            ..Options::default()
+        };
+        let mut rows = Vec::new();
+        annotated_games(pgn.as_bytes(), |game| {
+            rows.extend(parse_game(game, &options));
+            true
+        })
+        .unwrap();
+        let mut row = rows.swap_remove(0);
+        // The numbers are from `correct` in blundersense/own.py.
+        for (base, rating, expected) in [(60, 1900, 0.100606), (300, 1100, 0.100335)] {
+            (row.base_s, row.inc_s, row.mover_rating) = (base, 0, rating);
+            assert!((corrected(0.1, &row) - expected).abs() < 1e-6);
+        }
+    }
+
+    #[test]
     fn lists_legal_moves_with_their_positions() {
         let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
         let found = ask(serde_json::json!({"do": "moves", "fen": start}));
@@ -195,6 +277,29 @@ mod tests {
         let e4 = list.iter().find(|m| m["uci"] == "e2e4").unwrap();
         assert_eq!(e4["san"], "e4");
         assert!(e4["fen"].as_str().unwrap().contains(" b KQkq "));
+    }
+
+    #[test]
+    fn lists_games_that_still_need_scores() {
+        let pgn = include_str!("../tests/data/sample.pgn");
+        let ids = |pgn: &str| -> Vec<Value> {
+            let found = ask(serde_json::json!({"do": "bare", "pgn": pgn}));
+            found.as_array().unwrap().clone()
+        };
+        assert_eq!(ids(pgn).len(), 1, "one game in there has no scores");
+        let found = ids(&without(pgn, "[%eval "));
+        let game = found.iter().find(|g| g["id"] == "aaaaaaaa").unwrap();
+        assert_eq!(game["moves"].as_array().unwrap().len(), 7);
+        assert_eq!(game["moves"][0], "e2e4");
+        assert_eq!(game["over"], true, "it ended in checkmate");
+        assert!(found.iter().all(|g| g["id"] != "bbbbbbbb"), "casual game");
+    }
+
+    /// Cuts every command that starts like this out of the comments.
+    fn without(pgn: &str, start: &str) -> String {
+        let mut parts = pgn.split(start);
+        let first = parts.next().unwrap().to_string();
+        parts.fold(first, |all, part| all + part.split_once(']').unwrap().1)
     }
 
     #[test]

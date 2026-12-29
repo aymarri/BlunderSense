@@ -10,8 +10,8 @@ how each could fail are in [plan.md](plan.md).
 | 1 to 7 | Model, studies, explanations and the first app | done |
 | 8 | Solid ground | done |
 | 9 | Redesign | done |
-| 10 | Any game, not only analysed ones | next |
-| 11 | chess.com | |
+| 10 | Any game, not only analysed ones | done |
+| 11 | chess.com | next |
 | 12 | Your games and your progress | |
 | 13 | Training that is worth doing | |
 | 14 | More explanations, just as true | |
@@ -73,3 +73,30 @@ Choices:
 - **No Games tab yet**, because there would be nothing behind it.
 - **Every page has its own address** after the `#`, so the back button works everywhere. That part of an
   address is never sent to a server.
+
+## Stage 10: any game
+
+- Games without engine scores are scored on the visitor's own device, with Stockfish. They can watch the
+  report grow, pause, look at the rest of the app, and nothing is scored twice.
+- Lichess's scores come first where they exist. The report says how many games came from where.
+- **The first test failed**, and it is [published](../reports/own-scores/README.md). It showed that Lichess
+  has changed the size of its scores several times since 2017. So the levels in the app were off for
+  games from most other times. Now every score is converted by the date of its game.
+- **The second test failed too**, because the small engine behaves differently in bullet. The third and last
+  one passed on 600 new players: the same number of blunders over expected as with Lichess's scores, within 1%.
+- The conversion of older scores needed two studies. The first had too few games, and three of eight
+  periods failed. In the second, with 1,000 more games for each, all eight passed.
+- Players of 2021 and 2022 blundered about 8% more often than players with the same rating today. The
+  report says so to anyone with games from then.
+- Games that nobody had analysed are no different: 1.01 times the expected blunders, which is within luck.
+
+Choices:
+
+- **A fixed number of positions, not of seconds.** A slow phone takes longer but finds the same blunders.
+- **A second look only where it matters**: at the visitor's own moves that lose 8 to 40 points of winning
+  chances.
+- **40 games in one go**, newest first. That is enough for a first answer and takes minutes, not an hour.
+- **Periods, not months.** Lichess's scores change on certain days and stay the same in between. Eight
+  periods can be measured well, 116 months can't.
+- **A game analysed years later** gets the wrong factor, because the file does not say when it was
+  analysed. The app can't know.

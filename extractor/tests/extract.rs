@@ -3,6 +3,7 @@
 use blundersense_extractor::{
     game::{Options, Row, player_id, players_of},
     parse_game,
+    score::Scale,
     sink::to_batch,
     split::annotated_games,
 };
@@ -16,6 +17,7 @@ fn rows(min_ply: u16) -> Vec<Row> {
             &Options {
                 min_ply,
                 themes: true,
+                ..Options::default()
             },
         ));
         true
@@ -74,6 +76,26 @@ fn min_ply_skips_the_opening() {
 }
 
 #[test]
+fn an_opening_without_scores_does_not_matter() {
+    let whole = String::from_utf8_lossy(include_bytes!("data/sample.pgn"));
+    let game = whole.split("\n[Event ").next().unwrap();
+    let late = game.replacen("[%eval 0.3] ", "", 2);
+    let options = Options {
+        min_ply: 4,
+        ..Options::default()
+    };
+    let [all, some] = [game, late.as_str()].map(|g| parse_game(g.as_bytes(), &options));
+    assert_eq!((all.len(), some.len()), (3, 3));
+    for (a, b) in all.iter().zip(&some) {
+        assert_eq!(
+            (a.ply, a.clock_s, a.win_before),
+            (b.ply, b.clock_s, b.win_before)
+        );
+        assert_eq!(a.after_drop, b.after_drop);
+    }
+}
+
+#[test]
 fn rows_convert_to_arrow() {
     let batch = to_batch(&rows(0)).unwrap();
     assert_eq!(batch.num_rows(), 6);
@@ -106,4 +128,26 @@ fn players_are_found_without_reading_the_moves() {
             .flatten()
             .any(|ids| ids[1] == player_id(b"bob"))
     );
+}
+
+#[test]
+fn scores_can_be_made_larger_but_never_the_apps_own() {
+    let whole = String::from_utf8_lossy(include_bytes!("data/sample.pgn"));
+    let game = whole.split("\n[Event ").next().unwrap();
+    let own = game.replacen("\n", "\n[Annotator \"BlunderSense\"]\n", 1);
+    let read = |pgn: &str, scale| {
+        let options = Options {
+            min_ply: 0,
+            scale,
+            ..Options::default()
+        };
+        let rows = parse_game(pgn.as_bytes(), &options);
+        rows.iter().map(|r| r.eval_cp).collect::<Vec<_>>()
+    };
+    let before = read(game, Scale::AsWritten);
+    assert!(before.contains(&40));
+    let doubled = read(game, Scale::Times(2.0));
+    let pairs = before.iter().zip(&doubled);
+    assert!(pairs.clone().all(|(a, b)| 2 * a == *b || a.abs() == 1000));
+    assert_eq!(read(&own, Scale::Times(2.0)), before);
 }

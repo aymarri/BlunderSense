@@ -3,16 +3,17 @@ import { test } from "node:test";
 import { journeys, pieces } from "../src/board.ts";
 import { browserIn } from "../src/check.ts";
 import { fallen } from "../src/crowd.ts";
-import { readInfo, winning } from "../src/engine.ts";
+import { readInfo } from "../src/engine.ts";
+import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
 import {
   address,
-  analysedGames,
   batches,
   beganAt,
   BrokeOff,
+  colourOf,
+  gamesOf,
   nameIn,
-  ratingIn,
   secondsToWait,
   Splitter,
   validName,
@@ -80,7 +81,8 @@ async function asking(answers: (() => Response)[]) {
   let error: unknown;
   try {
     const wait = async (seconds: number, why: string) => void waits.push([seconds, why]);
-    for await (const games of analysedGames("Tester", undefined, wait)) {
+    const wish = { analysed: true, most: 300, wait };
+    for await (const games of gamesOf("Tester", wish)) {
       names.push(...games.map((g) => g.match(/lichess\.org\/(\w+)/)![1]));
     }
   } catch (caught) {
@@ -158,11 +160,10 @@ test("only names that Lichess allows are sent to it", () => {
   for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!validName(bad), bad);
 });
 
-test("the rating comes from the right side of the board", () => {
-  const text = '[White "Anna"]\n[Black "Ben"]\n[WhiteElo "1500"]\n[BlackElo "1800"]\n';
-  assert.equal(ratingIn(text, "ben"), 1800);
-  assert.equal(ratingIn(text, "ANNA"), 1500);
-  assert.equal(ratingIn(text, "carl"), null);
+test("the player's side is found whatever the capitals", () => {
+  const text = '[White "Anna"]\n[Black "Ben"]\n[WhiteElo "1500"]\n';
+  assert.equal(colourOf(text, "anna"), "white");
+  assert.equal(colourOf(text, "BEN"), "black");
 });
 
 test("engine lines are read, and bounds are ignored", () => {
@@ -172,9 +173,9 @@ test("engine lines are read, and bounds are ignored", () => {
   assert.equal(readInfo(line.replace("cp 100", "cp 100 lowerbound")), null);
   assert.equal(readInfo("info depth 5 currmove e2e4 currmovenumber 1"), null);
   assert.equal(readInfo(line)!.nodes, 4);
-  const mated = { chance: winning("cp", -1000), line: [], nodes: 0 };
+  const mated = { chance: winning({ kind: "cp", value: -1000 }), line: [], nodes: 0 };
   assert.deepEqual(readInfo("info depth 0 score mate 0"), mated);
-  assert.ok(winning("mate", 3) > 0.97 && winning("mate", -3) < 0.03);
+  assert.ok(winning({ kind: "mate", value: 3 }) > 0.97 && winning({ kind: "mate", value: -3 }) < 0.03);
 });
 
 /** Games of 25 decisions where a typical player blunders 6 times in 100. */
@@ -192,8 +193,8 @@ test("a typical player is called typical", () => {
   const found = level(decisions(100, 1.5), 100);
   assert.ok(Math.abs(found.ratio - 1) < 0.02);
   assert.ok(found.low < 1 && found.high > 1 && found.enough);
-  assert.equal(verdict(found), "You blunder about as often as players at your level");
-  assert.match(verdict(found, false), /^This player blunders .* the same level$/);
+  assert.equal(verdict(found), "You blunder about as often as others at your level");
+  assert.match(verdict(found, false), /^This player blunders .* this level$/);
 });
 
 test("a clear difference is reported, but pulled towards typical", () => {

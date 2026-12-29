@@ -61,6 +61,16 @@ const FINDINGS: Finding[] = [
     source: "explanations",
   },
   {
+    state: "holds",
+    title: "Your phone can score games as well as Lichess",
+    text:
+      "Most games have no engine scores, so Stockfish works them out on your device. On 600 new players, " +
+      "both gave the same number of blunders over expected, within 1%. Two earlier tests failed. The " +
+      "first one showed that Lichess has changed the size of its scores over the years, and the app now " +
+      "makes up for that.",
+    source: "own-scores",
+  },
+  {
     state: "open",
     title: "Does practising help?",
     text: "Nobody has tested that here yet, so nothing in this app promises it.",
@@ -69,9 +79,16 @@ const FINDINGS: Finding[] = [
 
 const STATES = { holds: "Holds up", fails: "Does not hold up", open: "Not known" };
 
-export function findings(): HTMLElement[] {
+/** `forget` deletes everything that is kept on this device. */
+export function findings(forget: () => Promise<void>): HTMLElement[] {
   const outside = (href: string, text: string) =>
     make("a", { href, target: "_blank", rel: "noopener" }, text);
+  const gone = make("p", { role: "status" });
+  const clear = () =>
+    forget().then(
+      () => (gone.textContent = "Done. Nothing is kept here any more."),
+      () => (gone.textContent = "This browser did not allow it. Its own settings can delete it."),
+    );
   return [
     make("h1", { tabindex: "-1" }, "What we found, and what we did not"),
     make(
@@ -118,6 +135,14 @@ export function findings(): HTMLElement[] {
       "Your games go straight from Lichess to this browser and are judged here. There is no server and " +
         "no account, and nobody else sees your name or your games.",
     ),
+    make(
+      "p",
+      {},
+      "Your name, your board colour and the games that were scored here are kept in this browser, so " +
+        "that it does not have to score them twice.",
+    ),
+    make("button", { type: "button", class: "plain", onclick: clear }, "Delete all of that"),
+    gone,
     make(
       "footer",
       {},

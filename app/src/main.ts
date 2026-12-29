@@ -7,9 +7,11 @@ import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
 import { findings } from "./findings.ts";
 import {
-  analysedGames,
   batches,
-  lastRating,
+  colourOf,
+  gamesOf,
+  idOf,
+  MOST_GAMES,
   nameIn,
   Problem,
   REMEMBER,
@@ -17,12 +19,15 @@ import {
   type Wait,
 } from "./games.ts";
 import { contrast } from "./home.ts";
+import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
-import { usualRating } from "./level.ts";
+import { level, usualRating } from "./level.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
 import { chooser, forLevel, fromOwn, nearest, training } from "./practice.ts";
 import { ownTasks, type Report, report, type Tools } from "./report.ts";
+import type { Waiting } from "./scorer.ts";
+import { forgetAll, savedGames } from "./store.ts";
 import type { Decision, Judged } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
 
@@ -30,16 +35,34 @@ const TOO_OLD =
   "This browser is too old for BlunderSense. It needs one from 2023 or later. On an iPhone or iPad " +
   "that means iOS 16.4.";
 
-const VIEWS = ["home", "reading", "nothing", "report", "practice", "findings", "check"] as const;
+const VIEWS = [
+  "home",
+  "reading",
+  "scoring",
+  "nothing",
+  "report",
+  "practice",
+  "findings",
+  "check",
+] as const;
 type View = (typeof VIEWS)[number];
 /** Which tab is lit. Reading games ends in the report. */
-const TAB: Partial<Record<View, string>> = { reading: "report", nothing: "report" };
+const TAB: Partial<Record<View, string>> = {
+  reading: "report",
+  scoring: "report",
+  nothing: "report",
+};
 
 let rust: Promise<Rust> | undefined;
 let engine: Engine | undefined;
 /** The report on show, or a player who has nothing to show. */
 let latest: Report | undefined;
-let empty: { player: string; rating: number | null } | undefined;
+let empty: { player: string } | undefined;
+/** Games being scored on this device. It goes on while the visitor looks at other pages. */
+let job: Job | undefined;
+const MISSING = "The download broke off, so some games may be missing.";
+/** How many games to score in one go. Enough for a first answer, and minutes on a phone. */
+const A_GO = 40;
 
 const ready = (): Promise<Rust> => {
   rust ??= file("blundersense.wasm").then(Rust.start);
@@ -74,13 +97,14 @@ function show(view: View): void {
   for (const name of VIEWS) byId(name).hidden = name !== view;
   const tab = TAB[view] ?? view;
   const known = byId<HTMLAnchorElement>("report-tab");
-  known.hidden = !latest && !empty && tab !== "report";
+  known.hidden = !latest && !empty && !job && tab !== "report";
   if (latest) known.href = latest.real ? `#player=${latest.player}` : "#example";
-  else if (empty) known.href = `#player=${empty.player}`;
+  else if (empty ?? job) known.href = `#player=${(empty ?? job)!.player}`;
   for (const link of document.querySelectorAll<HTMLElement>("[data-tab]")) {
     if (link.dataset.tab === tab) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  tellJob();
   scrollTo(0, 0);
   byId(view).querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
@@ -96,6 +120,7 @@ function begin(title: string): () => boolean {
     byId("enough").click();
   };
   latest = empty = undefined;
+  endJob();
   byId("problem").textContent = "";
   byId("reading-title").textContent = title;
   show("reading");
@@ -200,68 +225,170 @@ async function judge(
   }
   if (trouble && !whole.games) throw new Problem(trouble);
   whole.decisions.sort((a, b) => a.date - b.date || a.ply - b.ply);
-  return { ...whole, stopped: stop.signal.aborted, trouble };
+  return { ...whole, stopped: stop.signal.aborted, trouble: trouble && MISSING };
 }
 
-function present(found: Report, with_: Tools): void {
+function display(found: Report, with_: Tools): void {
   latest = found;
   byId("report").replaceChildren(...report(found, with_));
   show("report");
 }
 
+/** Analysed games first, because they cost nothing. This device scores more when they are too few. */
 async function read(player: string): Promise<void> {
   const here = begin(`Reading the games of ${player}`);
   try {
-    const judged = await judge(player, (signal, wait) => analysedGames(player, signal, wait));
+    const kept = await savedGames(player);
+    const judged = await judge(player, async function* (signal, wait) {
+      const seen = new Set<string>();
+      for await (const games of gamesOf(player, { analysed: true, most: MOST_GAMES, signal, wait })) {
+        for (const game of games) seen.add(idOf(game));
+        yield games;
+      }
+      // Lichess may have analysed a game since it was scored here. Then its scores count.
+      const own = kept.filter(({ id }) => !seen.has(id));
+      if (own.length) yield own.map(({ pgn }) => pgn);
+    });
     if (!here()) return;
-    if (judged.games) {
-      const with_ = await tools();
-      if (!here()) return;
-      present({ player, real: true, judged, trouble: judged.trouble }, with_);
-    } else if (judged.stopped) {
+    remember(player);
+    const enough = level(judged.decisions, judged.games).enough;
+    if (enough || (judged.stopped && judged.games)) return await present(player, judged, here);
+    if (judged.stopped) {
       history.replaceState(null, "", "./");
       return show("home");
-    } else {
-      const rating = await lastRating(player);
-      if (!here()) return;
-      nothing(player, rating);
     }
-    try {
-      localStorage.setItem(REMEMBER, player);
-    } catch {
-      // Private windows may refuse. Typing the name again is no disaster.
-    }
+    await scoreMore(player, judged, here);
   } catch (error) {
     if (!here()) return;
     sorry(error, "Something went wrong while judging your games.");
   }
 }
 
-function nothing(player: string, rating: number | null): void {
-  empty = { player, rating };
+function remember(player: string): void {
+  try {
+    localStorage.setItem(REMEMBER, player);
+  } catch {
+    // Private windows may refuse. Typing the name again is no disaster.
+  }
+}
+
+async function present(player: string, judged: Judged & { trouble?: string }, here = () => true) {
+  const with_ = await tools();
+  if (!here()) return;
+  const more = () => {
+    const still = begin(`Looking for more games of ${player}`);
+    scoreMore(player, judged, still).catch((error) => {
+      if (still()) sorry(error, "Something went wrong while looking for more games.");
+    });
+  };
+  display({ player, real: true, judged, trouble: judged.trouble, more }, with_);
+}
+
+/** The newest games without scores, until there are enough for one go. */
+async function unscored(player: string, known: Set<string>, signal: AbortSignal, wait: Wait) {
+  const { rust } = await tools();
+  const found: Waiting[] = [];
+  for await (const games of gamesOf(player, { analysed: false, most: MOST_GAMES, signal, wait })) {
+    for (const pgn of games) {
+      if (known.has(idOf(pgn))) continue;
+      const [bare] = rust.bare(pgn);
+      const side = colourOf(pgn, player);
+      if (bare && worth(bare)) found.push({ pgn, bare, side });
+      if (found.length === A_GO) return found;
+    }
+  }
+  return found;
+}
+
+/** Scores the next games here and shows how it goes, until the visitor asks for the report. */
+async function scoreMore(player: string, judged: Judged, here: () => boolean): Promise<void> {
+  const stop = new AbortController();
+  byId("enough").onclick = () => stop.abort();
+  byId("so-far").textContent = "Looking for games that nobody has analysed yet.";
+  const saved = (await savedGames(player)).map(({ id }) => id);
+  const known = new Set([...saved, ...judged.decisions.map(({ game }) => game)]);
+  let trouble: string | undefined;
+  const games = await unscored(player, known, stop.signal, waiting(stop.signal)).catch((error) => {
+    if (stop.signal.aborted) return [];
+    // Without more games, the ones that are there still make a report.
+    if (!judged.games || !(error instanceof Problem)) throw error;
+    trouble = "Lichess did not hand over more games just now. Try again in a few minutes.";
+    return [];
+  });
+  if (!here()) return;
+  if (!games.length) {
+    if (judged.games) return present(player, { ...judged, trouble }, here);
+    return nothing(player);
+  }
+  const pile = new Pile(() => {}, true);
+  pile.element.inert = true;
+  byId("growing").replaceChildren(pile.element, legend());
+  const mine = new Job(player, judged, Judges.start(1), (now) => {
+    if (job !== now) return;
+    pile.fill(now.judged.decisions);
+    byId("status").textContent = status(now);
+    byId("pause").textContent = now.progress.paused ? "Go on" : "Pause";
+    byId<HTMLButtonElement>("look").disabled = !now.judged.games;
+    tellJob();
+    if (now.over && !byId("scoring").hidden) {
+      job = undefined;
+      if (now.judged.games) void present(player, { ...now.judged, trouble: now.trouble });
+      else sorry(new Problem(now.trouble ?? "No game could be scored."), "");
+    }
+  });
+  job = mine;
+  byId("look").onclick = () => void present(player, snapshot(mine));
+  byId("pause").onclick = mine.pause;
+  show("scoring");
+  void mine.run(games);
+}
+
+/** The report must not change under the eyes of a reader. */
+const snapshot = ({ judged: { games, decisions } }: Job): Judged => ({
+  games,
+  decisions: [...decisions],
+});
+
+function endJob(): void {
+  const ended = job;
+  job = undefined;
+  ended?.stop();
+  tellJob();
+}
+
+/** A job that goes on would only fill the place again. */
+async function forget(): Promise<void> {
+  endJob();
+  await forgetAll();
+  byId<HTMLInputElement>("player").value = "";
+  boardColour();
+}
+
+/** The strip at the edge of every page, except where the job has the page to itself. */
+function tellJob(): void {
+  const box = byId("job");
+  const running = job;
+  box.hidden = !running || !byId("scoring").hidden || !byId("reading").hidden;
+  if (!running || box.hidden) return;
+  const renew = () => void present(running.player, snapshot(running));
+  box.replaceChildren(...strip(running, latest?.judged.games ?? 0, renew, endJob));
+}
+
+function nothing(player: string): void {
+  empty = { player };
   byId("nothing").replaceChildren(
-    make("h1", { tabindex: "-1" }, `${player} has no analysed games yet.`),
+    make("h1", { tabindex: "-1" }, `${player} has no games to read yet.`),
     make(
       "p",
       { class: "lead" },
-      "BlunderSense uses the computer analysis on Lichess, and Lichess only analyses a game when " +
-        "somebody asks for it.",
-    ),
-    make(
-      "p",
-      {},
-      "Open one of your finished games there and request a computer analysis. After about 15 to 20 " +
-        "games, come back for a first answer. Bullet, blitz and rapid games count, if they are rated.",
+      "BlunderSense reads rated bullet, blitz and rapid games on Lichess. After about 15 of them, come " +
+        "back for a first answer.",
     ),
     make("p", {}, "You can practise already. These positions are picked by rating, not by your games."),
     make(
       "div",
       { class: "row" },
-      make(
-        "a",
-        { class: "main", href: "#practice=set" },
-        rating ? "Practise positions for my rating" : "Practise positions",
-      ),
+      make("a", { class: "main", href: "#practice=set" }, "Practise positions"),
       make("a", { class: "plain", href: "#example" }, "See an example report"),
     ),
   );
@@ -280,7 +407,7 @@ async function example(): Promise<void> {
       history.replaceState(null, "", "./");
       return show("home");
     }
-    present({ player: "Example", real: false, judged }, with_);
+    display({ player: "Example", real: false, judged }, with_);
   } catch (error) {
     if (!here()) return;
     sorry(error, "The example could not be loaded. Try again.");
@@ -290,7 +417,7 @@ async function example(): Promise<void> {
 /** The page to choose on, or a session: "own", "set" for the nearest rating, or a rating. */
 async function practise(what: string | null): Promise<void> {
   const decisions: Decision[] = latest?.judged.decisions ?? [];
-  const rating = usualRating(decisions) ?? empty?.rating ?? null;
+  const rating = usualRating(decisions);
   const own = ownTasks(decisions.filter((d) => d.blunder));
   const wanted = what === "own" && own.length ? own : null;
   if (!what || (what === "own" && !wanted)) {
@@ -323,12 +450,13 @@ function route(): void {
     byId<HTMLInputElement>("player").value = value;
     if (latest?.real && latest.player === value) return show("report");
     if (empty?.player === value) return show("nothing");
+    if (job?.player === value && !job.over) return show("scoring");
     return void read(value);
   }
   if (page === "example") return latest?.real === false ? show("report") : void example();
   if (page === "practice") return void practise(value);
   if (page === "findings" || page === "check") {
-    byId(page).replaceChildren(...(page === "check" ? checkPage() : findings()));
+    byId(page).replaceChildren(...(page === "check" ? checkPage() : findings(forget)));
     return show(page);
   }
   show("home");

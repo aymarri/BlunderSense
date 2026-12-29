@@ -78,12 +78,27 @@
         <p><button type="button" id="enough" class="plain">Stop here and show the report</button></p>
       </section>
 
+      <section id="scoring" hidden>
+        <h1 tabindex="-1">Your device is scoring your latest games.</h1>
+        <p>
+          Nobody asked Lichess to analyse these, so Stockfish does it here, newest first. Games that
+          are done are kept on this device.
+        </p>
+        <p id="status" class="lead"></p>
+        <div id="growing"></div>
+        <div class="row">
+          <button type="button" id="look" class="main">Show the report so far</button>
+          <button type="button" id="pause" class="plain">Pause</button>
+        </div>
+      </section>
+
       <section id="nothing" hidden></section>
       <section id="report" hidden></section>
       <section id="practice" hidden></section>
       <section id="findings" hidden></section>
       <section id="check" hidden></section>
     </main>
+    <aside id="job" aria-label="Scoring games" hidden></aside>
     <noscript>BlunderSense needs JavaScript, because all the work happens in your browser.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
