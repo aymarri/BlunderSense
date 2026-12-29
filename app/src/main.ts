@@ -135,19 +135,33 @@ function tellTabs(tab?: string): void {
 /** Gives up on the games being read, because the visitor went somewhere else. */
 let leave = () => {};
 
-/** Starts a new reading. The answer says whether the visitor is still waiting for it. */
-function begin(title: string): () => boolean {
+interface Turn {
+  /** Whether the visitor is still waiting for it. */
+  here: () => boolean;
+  /** Says when the visitor has seen enough, which can be before anything has started. */
+  stop: AbortSignal;
+}
+
+function begin(title: string): Turn {
   let here = true;
+  const enough = new AbortController();
+  byId("enough").onclick = () => enough.abort();
   leave = () => {
     here = false;
-    byId("enough").click();
+    enough.abort();
   };
   latest = empty = undefined;
   endJob();
   byId("problem").textContent = "";
   byId("reading-title").textContent = title;
   show("reading");
-  return () => here;
+  return { here: () => here, stop: enough.signal };
+}
+
+/** Stopped before there was anything to show. */
+function home(): void {
+  history.replaceState(null, "", "./");
+  show("home");
 }
 
 /** Makes a new report the one on show, on whichever of its pages the visitor is. */
@@ -166,7 +180,8 @@ function display(found: Report, with_: Tools): void {
 /** Games kept here, then new ones that the site has analysed, because they cost nothing. This device
  * scores more when they are too few. */
 async function read(who: Who): Promise<void> {
-  const here = begin(`Reading the games of ${who.name}`);
+  const turn = begin(`Reading the games of ${who.name}`);
+  const { here, stop } = turn;
   try {
     check();
     const [saved, visit] = await Promise.all([savedGames(who), lastVisit(who)]);
@@ -178,13 +193,14 @@ async function read(who: Who): Promise<void> {
     const { stopped, trouble, ...reading } = await judge({
       player: who.name,
       start,
+      stop,
       ready: (kept) => void save(who, kept),
-      async *source(signal, wait) {
+      async *source(wait) {
         const again = saved.filter(({ decisions }) => !decisions).map(({ pgn }) => pgn);
         for (let i = 0; i < again.length; i += 6) yield again.slice(i, i + 6);
         if (!who.site.scores) return;
         const since = visit && visit.asked - A_WEEK;
-        const wish = { analysed: true, most, since, signal, wait };
+        const wish = { analysed: true, most, since, signal: stop, wait };
         for await (const games of who.site.games(who.name, wish)) {
           arrived += games.length;
           yield games.filter((game) => !done.has(idOf(game)));
@@ -205,11 +221,8 @@ async function read(who: Who): Promise<void> {
       if (!stopped && !trouble && kept.some(({ pgn }) => isOwn(pgn))) await scoreNew(who, kept);
       return;
     }
-    if (stopped) {
-      history.replaceState(null, "", "./");
-      return show("home");
-    }
-    await scoreMore(who, kept, here);
+    if (stopped) return home();
+    await scoreMore(who, kept, turn);
   } catch (error) {
     if (!here()) return;
     sorry(error, "Something went wrong while judging your games.");
@@ -218,15 +231,16 @@ async function read(who: Who): Promise<void> {
 
 /** Reads analysed games from before the oldest one that is here. */
 async function readOlder(who: Who, start: Kept[]): Promise<void> {
-  const here = begin(`Reading older games of ${who.name}`);
+  const { here, stop } = begin(`Reading older games of ${who.name}`);
   try {
     const until = Math.min(...start.filter(({ pgn }) => !isOwn(pgn)).map(began));
     const { kept, fresh, stopped, trouble } = await judge({
       player: who.name,
       start,
+      stop,
       ready: (kept) => void save(who, kept),
-      source: (signal, wait) =>
-        who.site.games(who.name, { analysed: true, most: MOST_GAMES, until, signal, wait }),
+      source: (wait) =>
+        who.site.games(who.name, { analysed: true, most: MOST_GAMES, until, signal: stop, wait }),
     });
     if (!here()) return;
     const visit = await lastVisit(who);
@@ -242,9 +256,9 @@ async function present(who: Who, kept: Kept[], trouble?: string, here = () => tr
   if (!here()) return;
   remember(who);
   const more = () => {
-    const still = begin(`Looking for more games of ${who.name}`);
-    scoreMore(who, kept, still).catch((error) => {
-      if (still()) sorry(error, "Something went wrong while looking for more games.");
+    const turn = begin(`Looking for more games of ${who.name}`);
+    scoreMore(who, kept, turn).catch((error) => {
+      if (turn.here()) sorry(error, "Something went wrong while looking for more games.");
     });
   };
   const older = visit?.more ? () => void readOlder(who, kept) : undefined;
@@ -276,23 +290,24 @@ async function unscored(
 }
 
 /** Scores the next games here and shows how it goes, until the visitor asks for the report. */
-async function scoreMore(who: Who, kept: Kept[], here: () => boolean): Promise<void> {
+async function scoreMore(who: Who, kept: Kept[], { here, stop }: Turn): Promise<void> {
   const { title } = who.site;
   const { games: judged } = judgedOf(kept);
-  const stop = new AbortController();
-  byId("enough").onclick = () => stop.abort();
   byId("so-far").textContent = "Looking for games without engine scores.";
   let trouble: string | undefined;
-  const wish = { signal: stop.signal, wait: waiting(stop.signal) };
+  const wish = { signal: stop, wait: waiting(stop) };
   const games = await unscored(who, kept, wish).catch((error) => {
-    if (stop.signal.aborted) return [];
+    if (stop.aborted) return [];
     // Without more games, the ones that are there still make a report.
     if (!judged || !(error instanceof Problem)) throw error;
     trouble = `${title} did not hand over more games just now. Try again in a few minutes.`;
     return [];
   });
   if (!here()) return;
-  if (!games.length) return judged ? present(who, kept, trouble, here) : nothing(who);
+  if (!games.length) {
+    if (judged) return present(who, kept, trouble, here);
+    return stop.aborted ? home() : nothing(who);
+  }
   remember(who);
   score(who, kept, games);
   show("scoring");
@@ -395,22 +410,20 @@ function nothing(who: Who): void {
 }
 
 async function example(): Promise<void> {
-  const here = begin("Reading the example games");
+  const { here, stop } = begin("Reading the example games");
   try {
     check();
     const { kept } = await judge({
       player: EXAMPLE,
       start: [],
+      stop,
       source: async function* () {
         yield* batches(new Response(await file("example.pgn")), 6);
       },
     });
     const with_ = await tools();
     if (!here()) return;
-    if (!kept.length) {
-      history.replaceState(null, "", "./");
-      return show("home");
-    }
+    if (!kept.length) return home();
     display({ kept }, with_);
   } catch (error) {
     if (!here()) return;
