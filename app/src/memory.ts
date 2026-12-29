@@ -9,6 +9,10 @@ export interface Find {
   right: string[];
   /** How many players at this level go wrong here, 0 to 1. Null when nobody knows. */
   chance: number | null;
+  /** What was played in the real game, for a position of the set. */
+  played?: string;
+  /** That lost 20 points or more. */
+  blunder?: boolean;
   /** The rating of the set, or the day of the own game. */
   level?: number;
   date?: number;

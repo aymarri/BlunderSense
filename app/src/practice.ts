@@ -99,8 +99,8 @@ export function chooser(
       make(
         "p",
         {},
-        "Real positions that many players of this rating get wrong, each with a clear answer that a " +
-          "deep search has confirmed.",
+        "Positions from real games that many players of this rating get wrong, each with a clear " +
+          "answer that a deep search has confirmed.",
       ),
       make("div", { class: "row" }, make("label", { for: "level" }, "Rating"), pick, start),
     ),
@@ -265,16 +265,25 @@ export function training(tools: Tools, { tasks, heading, answered, end }: Run): 
     others(task);
   }
 
-  /** Who else gets it wrong. Only afterwards, because before that it is a hint. */
-  function others({ chance, level }: Find): void {
+  /** What others do here. Only afterwards, because before that it is a hint. */
+  function others({ fen, right, chance, played, blunder, level }: Find): void {
     after.replaceChildren();
-    if (chance === null) return;
-    crowd.show(chance, false);
-    const whose = level ? `players rated ${level} blunder` : "players at your level go wrong";
-    after.append(
-      crowd.element,
-      make("p", { class: "soft" }, `${sentence(inHundred(chance))} ${whose} here.`),
-    );
+    const soft = (text: string) => make("p", { class: "soft" }, text);
+    if (chance !== null) {
+      crowd.show(chance, false);
+      after.append(
+        crowd.element,
+        soft(`${sentence(inHundred(chance))} players at your level go wrong here.`),
+      );
+    }
+    const real = rust.moves(fen).find((m) => m.uci === played);
+    if (!real) return;
+    const did = right.includes(real.uci)
+      ? `found ${real.san}`
+      : blunder
+        ? `went wrong with ${real.san}`
+        : `played ${real.san}, a smaller mistake`;
+    after.append(soft(`In the real game, a player rated about ${level} ${did}.`));
   }
 
   function question(task: Ask) {

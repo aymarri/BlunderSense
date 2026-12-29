@@ -377,6 +377,8 @@ def balanced(items: list[dict], most: int) -> list[dict]:
 
 
 def finish(work: Path) -> tuple[dict, dict[str, list]]:
+    # A few candidates are in both the set and a drill. There the later one, the drill, takes the
+    # place of the other, and nobody meets the same position twice.
     items = {item["id"]: item for item in json.loads((work / "candidates.json").read_text())}
     answers = {}
     for name in ("set", "drill"):
@@ -398,7 +400,7 @@ def finish(work: Path) -> tuple[dict, dict[str, list]]:
     numbers = honest(sets)
     for level in LEVELS:
         files[str(level)] = [
-            [p["fen"], p["right"], round(float(shifted(p["here"], numbers["shift"])), 2)]
+            [p["fen"], p["right"], p["played"], int(p["blunder"])]
             for p in sets
             if p["level"] == level
         ]
@@ -416,6 +418,15 @@ def finish(work: Path) -> tuple[dict, dict[str, list]]:
         "candidates": {name: dict(c) for name, c in count.items()},
         "positions": {str(level): len(files[str(level)]) for level in LEVELS},
         "all positions": len(sets),
+        "blundered in the real game": {
+            "all": round(100 * float(np.mean([p["blunder"] for p in sets])), 1),
+            **{
+                str(level): round(
+                    100 * float(np.mean([p["blunder"] for p in sets if p["level"] == level])), 1
+                )
+                for level in LEVELS
+            },
+        },
         "chances": numbers,
         "drills": drills,
     }
