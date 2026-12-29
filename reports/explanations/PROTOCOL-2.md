@@ -96,3 +96,12 @@ On all 6,000 blunders seen so far, 96.7% of the claims would then be right, and 
 
 **Second test:** 3,000 other blunders of September 2026, from a later part of the same file, with the same marks. It runs
 once. If it fails as well, all new kinds stay out of the app, and there is no third test in this stage.
+
+## How the second test went
+
+Added on 29 December 2026, after it. 95.6% of 1,320 claims were right, so it **passed**. Discovered attack got 28 of 32
+(87.5%) and stays out of the app, as decided above. So do skewers: 7 of 8 in each test is too few for the rule on 10 examples,
+but 14 of 16 together is under 90%.
+
+The first start of this test stopped with a programming error in the part about better moves, before it showed or saved any
+result. The error was fixed and the test finished on the same blunders.

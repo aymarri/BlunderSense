@@ -457,6 +457,8 @@ def measure(args: argparse.Namespace) -> None:
         for side in ("wrong", "missed"):
             if answer[side] and answer[side]["kind"] in args.off:
                 answer[side] = None
+        # It is about what went wrong, so it makes no sense on its own.
+        answer["cure"] = answer["wrong"] and answer["cure"]
     claims = [
         (question, side, answer[side])
         for question, answer in zip(asked, told, strict=True)

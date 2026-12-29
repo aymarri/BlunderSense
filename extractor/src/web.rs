@@ -241,12 +241,22 @@ fn moves(fen: &str) -> Option<Vec<Legal>> {
 }
 
 /// Too often wrong in reports/explanations, or too rare to know. So the app keeps quiet instead.
-const SWITCHED_OFF: [Kind; 3] = [Kind::Promotion, Kind::PawnEnding, Kind::Perpetual];
+const SWITCHED_OFF: [Kind; 5] = [
+    Kind::Promotion,
+    Kind::PawnEnding,
+    Kind::Perpetual,
+    Kind::DiscoveredAttack,
+    Kind::Skewer,
+];
 
 fn explain(question: &Question) -> Option<Answer> {
     let mut answer = explain::explain(question)?;
     for claim in [&mut answer.wrong, &mut answer.missed] {
         claim.take_if(|c| SWITCHED_OFF.contains(&c.kind));
+    }
+    if answer.wrong.is_none() {
+        // It is about what went wrong, so it makes no sense on its own.
+        answer.cure = None;
     }
     Some(answer)
 }
