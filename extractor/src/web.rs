@@ -89,6 +89,9 @@ struct Decision {
     /// What that rating means on Lichess, for games from chess.com.
     #[serde(skip_serializing_if = "Option::is_none")]
     strength: Option<u16>,
+    /// Nobody knows what that rating means for the model, so `chance` means nothing.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    apart: bool,
     speed: &'static str,
     clock: u16,
     /// Winning chances before the move, and how much of them the move threw away.
@@ -145,10 +148,12 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 continue;
             }
             let rating = row.mover_rating;
+            let mut strength = None;
             if row.chess_com {
                 kind = chess_com_speed(row.base_s, row.inc_s);
-                row.mover_rating = on_lichess(rating, kind);
-                row.opp_rating = on_lichess(row.opp_rating, kind);
+                strength = on_lichess(rating, kind);
+                row.mover_rating = strength.unwrap_or(rating);
+                row.opp_rating = on_lichess(row.opp_rating, kind).unwrap_or(row.opp_rating);
             }
             found.decisions.push(Decision {
                 chance: chance(judge, &row),
@@ -160,7 +165,8 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 ply: row.ply,
                 white: row.white_to_move,
                 rating,
-                strength: row.chess_com.then_some(row.mover_rating),
+                strength,
+                apart: row.chess_com && strength.is_none(),
                 speed: kind,
                 clock: row.clock_s,
                 before: row.win_before,

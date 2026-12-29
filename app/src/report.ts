@@ -4,7 +4,16 @@ import { clock, count, day, make } from "./dom.ts";
 import { type Engine, NO_ENGINE } from "./engine.ts";
 import { claims, reasonFor, stops, type Stop } from "./explain.ts";
 import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
-import { inHundred, type Level, level, rare, strength, usualRating, verdict } from "./level.ts";
+import {
+  comparable,
+  inHundred,
+  type Level,
+  level,
+  rare,
+  strength,
+  usualRating,
+  verdict,
+} from "./level.ts";
 import { legend, Pile } from "./pile.ts";
 import type { Decision, Judged } from "./types.ts";
 import type { Site, Who } from "./sites.ts";
@@ -25,8 +34,11 @@ export interface Tools {
   engine: () => Engine;
 }
 
-export function report({ who, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+export function report(shown: Report, tools: Tools): HTMLElement[] {
+  const { who, trouble, more: grow } = shown;
+  const judged = comparable(shown.judged);
   const { decisions, games } = judged;
+  if (!games && shown.judged.games) return uncompared(shown, tools);
   const found = level(decisions, games);
   const blunders = decisions.filter((d) => d.blunder);
   const rating = usualRating(decisions);
@@ -99,7 +111,77 @@ export function report({ who, judged, trouble, more: grow }: Report, tools: Tool
           habit.length ? "Two habits" : "Too early",
           ...ways(blunders, habit),
         ),
-      more("What this is based on", count(games, "game"), ...basis(judged, who)),
+      more(
+        "What this is based on",
+        count(games, "game"),
+        ...basis(judged, who),
+        leftOut(shown.judged),
+      ),
+    ),
+    ...(blunders.length ? [panel.element] : []),
+  ];
+}
+
+const STUDY = "https://github.com/aymarri/BlunderSense/tree/main/reports/chess-com";
+
+/** The speeds in which nobody knows what a rating on chess.com means for the model. */
+function apart({ decisions }: Judged): { speeds: string; games: number } | null {
+  const some = decisions.filter((d) => d.apart);
+  if (!some.length) return null;
+  const names = ["bullet", "blitz", "rapid"].filter((name) => some.some((d) => d.speed === name));
+  return {
+    speeds: names.join(" and ").replace(" and ", names.length > 2 ? ", " : " and "),
+    games: new Set(some.map((d) => d.game)).size,
+  };
+}
+
+const why = (speeds: string): (string | HTMLElement)[] => [
+  "To compare you with others, the app has to know what your rating means on Lichess. For " +
+    `${speeds} on chess.com, our test could not say that well enough. `,
+  make("a", { href: STUDY, target: "_blank", rel: "noopener" }, "What we measured"),
+];
+
+function leftOut(judged: Judged): HTMLElement | false {
+  const some = apart(judged);
+  return (
+    !!some &&
+    make("p", {}, `${count(some.games, "more game")} are not counted here. `, ...why(some.speeds))
+  );
+}
+
+/** For games that no other player can be compared with: the blunders alone, the worst first. */
+function uncompared({ who, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+  const blunders = judged.decisions.filter((d) => d.blunder).sort((a, b) => b.lost - a.lost);
+  const panel = blunderPanel(tools, who?.site, ["Worse", "Less bad"]);
+  let at = 0;
+  panel.step = (by) => {
+    at = Math.min(blunders.length - 1, Math.max(0, at + by));
+    panel.show(blunders[at], at, blunders.length);
+  };
+  if (blunders.length) queueMicrotask(() => panel.step(0));
+  return [
+    make(
+      "div",
+      { class: "message" },
+      make(
+        "h1",
+        { tabindex: "-1" },
+        `${count(blunders.length, "blunder")} in ${count(judged.games, "game")}.`,
+      ),
+      trouble && make("p", { class: "problem" }, trouble),
+      make("p", { class: "summary" }, "Whether that is a lot for your level, this page can't say."),
+      make("p", {}, ...why(apart(judged)!.speeds)),
+      make(
+        "p",
+        { class: "next" },
+        make(
+          "a",
+          { class: "main", href: blunders.length ? "#practice=own" : "#practice=set" },
+          blunders.length ? "Replay your worst blunders" : "Practise positions for my rating",
+        ),
+        grow &&
+          make("button", { type: "button", class: "plain grow", onclick: grow }, "Score more games here"),
+      ),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -288,10 +370,14 @@ function sides({ decisions }: Judged): HTMLElement {
 /** Fewer seconds than this, and it was the clock that went wrong. Same as in stage 3. */
 const ENOUGH_TIME = 30;
 
-/** The ten blunders that fewest others would make, leaving out those made in a hurry. */
+/**
+ * The ten blunders that fewest others would make, leaving out those made in a hurry. Where nobody
+ * can be compared, the ten worst.
+ */
 export function ownTasks(blunders: Decision[], most = 10): Decision[] {
   const calm = blunders.filter((d) => d.clock >= ENOUGH_TIME);
-  return calm.sort((a, b) => a.chance - b.chance).slice(0, most);
+  const fair = calm.filter((d) => !d.apart).sort((a, b) => a.chance - b.chance);
+  return (fair.length ? fair : calm.sort((a, b) => b.lost - a.lost)).slice(0, most);
 }
 
 interface Panel {
@@ -301,7 +387,11 @@ interface Panel {
 }
 
 /** One blunder: the board, how common it is, and why it was bad. */
-function blunderPanel({ rust, engine }: Tools, site?: Site): Panel {
+function blunderPanel(
+  { rust, engine }: Tools,
+  site?: Site,
+  [before, after] = ["Rarer", "More common"],
+): Panel {
   const board = new Board();
   const crowd = new Crowd();
   const place = make("p", { class: "soft" });
@@ -311,8 +401,8 @@ function blunderPanel({ rust, engine }: Tools, site?: Site): Panel {
   const told = make("div", { class: "told", role: "status" });
   const step = (text: string, by: number) =>
     make("button", { type: "button", class: "plain", onclick: () => panel.step(by) }, text);
-  const back = step("Rarer", -1);
-  const on = step("More common", 1);
+  const back = step(before, -1);
+  const on = step(after, 1);
   const element = make(
     "div",
     { class: "blunder" },
@@ -401,6 +491,7 @@ function blunderPanel({ rust, engine }: Tools, site?: Site): Panel {
     show(blunder, at, of) {
       current = blunder;
       picture(blunder);
+      for (const known of [crowd.element, common]) known.toggleAttribute("hidden", !!blunder.apart);
       crowd.show(blunder.chance);
       title.textContent = blunder.san;
       place.textContent = `${day(blunder.date)}, blunder ${at + 1} of ${of}`;

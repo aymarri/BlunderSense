@@ -10,7 +10,7 @@ import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { contrast } from "./home.ts";
 import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
-import { level, strength } from "./level.ts";
+import { comparable, level, strength } from "./level.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
@@ -184,7 +184,7 @@ async function judge(
     byId("so-far").textContent =
       `${count(read, "game")} judged, ${count(whole.decisions.length, "decision")} ` +
       `looked at, ${count(blunders, "blunder")} found.`;
-    pile.fill(whole.decisions);
+    pile.fill(comparable(whole).decisions);
   };
   say();
   const running = new Set<Promise<void>>();
@@ -256,7 +256,9 @@ async function read(who: Who): Promise<void> {
       if (own.length) yield own.map(({ pgn }) => pgn);
     });
     if (!here()) return;
-    const enough = level(judged.decisions, judged.games).enough;
+    const fair = comparable(judged);
+    // Games that cannot be compared never say enough, however many there are.
+    const enough = level(fair.decisions, fair.games).enough || (judged.games > 0 && !fair.games);
     if (enough || (judged.stopped && judged.games)) return await present(who, judged, here);
     if (judged.stopped) {
       history.replaceState(null, "", "./");
@@ -331,7 +333,7 @@ async function scoreMore(who: Who, judged: Judged, here: () => boolean): Promise
     : `${title} does not hand out engine scores, so Stockfish works them out here, newest first.`;
   const mine = new Job(who, judged, Judges.start(1), (now) => {
     if (job !== now) return;
-    pile.fill(now.judged.decisions);
+    pile.fill(comparable(now.judged).decisions);
     byId("status").textContent = status(now);
     byId("pause").textContent = now.progress.paused ? "Go on" : "Pause";
     byId<HTMLButtonElement>("look").disabled = !now.judged.games;
