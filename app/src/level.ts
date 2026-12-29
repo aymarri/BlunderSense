@@ -105,8 +105,15 @@ export function inHundred(chance: number): string {
 }
 
 /** The player's usual rating: the middle one, which a single odd game cannot move. */
-export function usualRating(decisions: Decision[]): number | null {
-  const byGame = new Map(decisions.map((d) => [d.game, d.rating]));
+export function usualRating(
+  decisions: Decision[],
+  of: (d: Decision) => number = (d) => d.rating,
+): number | null {
+  const byGame = new Map(decisions.map((d) => [d.game, of(d)]));
   const ratings = [...byGame.values()].sort((a, b) => a - b);
   return ratings.length ? ratings[ratings.length >> 1] : null;
 }
+
+/** The same on Lichess, where the model and the practice positions come from. */
+export const strength = (decisions: Decision[]): number | null =>
+  usualRating(decisions, (d) => d.strength ?? d.rating);

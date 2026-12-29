@@ -10,7 +10,7 @@ import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { contrast } from "./home.ts";
 import { Job, status, strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
-import { level, usualRating } from "./level.ts";
+import { level, strength } from "./level.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
@@ -423,7 +423,7 @@ async function example(): Promise<void> {
 /** The page to choose on, or a session: "own", "set" for the nearest rating, or a rating. */
 async function practise(what: string | null): Promise<void> {
   const decisions: Decision[] = latest?.judged.decisions ?? [];
-  const rating = usualRating(decisions);
+  const rating = strength(decisions);
   const own = ownTasks(decisions.filter((d) => d.blunder));
   const wanted = what === "own" && own.length ? own : null;
   if (!what || (what === "own" && !wanted)) {
