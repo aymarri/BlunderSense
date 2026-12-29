@@ -1,0 +1,60 @@
+# Stage 11: the rules, written before looking
+
+The model learned from Lichess games. Its idea of "a player rated 1500" is a Lichess 1500. On
+chess.com the same number means another strength, and not by the same amount in bullet, blitz and
+rapid. This page fixes how we find out what a chess.com rating means for the model, and when the
+result is good enough to compare a visitor with other players of their rating. It was pushed before
+any of these games had engine scores.
+
+## Data
+
+Public games from the chess.com data service, one request at a time. No name, no game and no address
+leaves the machine or goes into this repository, only sums.
+
+- Players: drawn at random from the public player lists of 28 countries. Two large ones, the United
+  States and India, have no list there. For each player one random month of 2026 is read.
+- Games: rated standard bullet, blitz and rapid, with clock times, not longer than what Lichess calls
+  rapid. Speeds are the ones chess.com uses: under 3 minutes is bullet, under 10 is blitz, counted as
+  the starting time plus 40 times the increment.
+- If a rating band stays short of games, opponents of players in that band are added the same way.
+
+Two sets, with no player in both:
+
+| Set | Size | Used for |
+|---|---|---|
+| single games | at most 2 for each player and speed, about 1,600 for each speed, spread over the ratings as evenly as the sample allows | half of the players: learning the conversion. The other half: testing it |
+| whole players | about 250 players with 16 games in their month | whether the 90% range holds |
+
+All games are scored with the app's own engine, setting and correction from stage 10, unchanged.
+
+## The conversion
+
+For each speed, a straight line from a chess.com rating to the Lichess rating with which the model
+expects the blunders that really happened. It is found by trying: the model judges every game with
+ratings moved by -600 to +1000 points, and in each band of ratings the shift with the best likelihood
+is taken. The line goes through these bands, weighted by how sure each one is. The 95% interval
+comes from drawing the players again and again.
+
+## Pass marks
+
+On the test half and the whole players, for each speed on its own:
+
+1. **Sure enough.** The 95% interval of the conversion is no wider than 150 points to either side, at
+   600, 1000, 1400 and 1800.
+2. **Right for the speed.** Blunders divided by expected blunders is between 0.95 and 1.05.
+3. **Right in every band.** In every band of 400 rating points with at least 300 blunders, the expected
+   and the real number are within 1 blunder in 100 decisions of each other.
+
+And for all speeds together:
+
+4. Blunders divided by expected blunders is between 0.97 and 1.03.
+5. **Range.** The 90% range from one half of a player's games holds for the other half for at least 87%
+   of the whole players.
+
+A speed that fails 1, 2 or 3 is shown without a comparison to other players: its blunders can be
+replayed, but they do not count for the level. If 4 or 5 fails, that goes for all three speeds. The
+report then says why.
+
+## Changes
+
+None yet.
