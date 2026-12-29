@@ -144,6 +144,7 @@ test("a blunder can be chosen by dot, by slider and by button", async ({ page })
   await stands(page);
   await page.locator("#report circle.yours").first().click();
   await expect(title).toHaveText("Kc1");
+  await page.getByText("Show me why").click();
   await page.getByRole("button", { name: "Rf1#" }).click();
   await expect(page.locator(".blunder .board")).toHaveAttribute("aria-label", /^After Rf1#/);
 });

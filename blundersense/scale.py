@@ -26,6 +26,7 @@ import json
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +35,7 @@ import polars as pl
 from blundersense.data import load
 from blundersense.own import correct
 
+RESULTS = Path("reports/own-scores")
 EACH = 300
 PERIOD_MARK, WHOLE_MARK = 0.07, 0.03
 FACTORS = [0.8, 0.9, 1.0, 1.15, 1.3, 1.5]
@@ -62,6 +64,18 @@ def months(tables: Path) -> dict[str, dict[str, float]]:
     for path in sorted(tables.glob("*.parquet")):
         found[path.stem] = sizes(load(path, speeds=SPEEDS))
     return found
+
+
+@cache
+def periods() -> tuple[list[int], list[float]]:
+    found = json.loads((RESULTS / "scale.json").read_text())["periods"]
+    return [one["from"] for one in found], [one["factor"] for one in found]
+
+
+def factor_on(date: int) -> float:
+    """What to multiply Lichess's scores with in a game of this day, written like 20260906."""
+    starts, factors = periods()
+    return factors[period_of(date, starts)]
 
 
 def period_of(date: int, starts: list[int]) -> int:
@@ -137,7 +151,7 @@ def main() -> None:
             print(month, *(f"{value:8.2f}" for value in row.values()), flush=True)
         (args.out / "months.json").write_text(json.dumps(found, indent=1) + "\n")
         return
-    starts = json.loads(Path("reports/own-scores/periods.json").read_text())["starts"]
+    starts = json.loads((RESULTS / "periods.json").read_text())["starts"]
     known = frozenset(sides_in(args.known)["game_id"]) if args.known else frozenset()
     if args.step == "pick":
         games, sides = pick(args.games, args.program, starts, args.each, known)

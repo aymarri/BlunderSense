@@ -3,11 +3,13 @@
 import json
 
 import chess
+import chess.engine
 import pytest
 
-from blundersense import explain
+from blundersense import explain, scale
 
 GAME = """[Event "Rated Blitz game"]
+[UTCDate "2026.09.01"]
 [White "a"]
 [Black "b"]
 [WhiteElo "1500"]
@@ -31,11 +33,26 @@ def facts(fen: str, played: str, found: dict, side: str = "wrong") -> list[str]:
     return explain.facts(chess.Board(fen), chess.Move.from_uci(played), found, side)
 
 
+@pytest.fixture(autouse=True)
+def sizes(monkeypatch):
+    """Scores of 5 September 2026 and before count double."""
+    monkeypatch.setattr(scale, "periods", lambda: ([0, 20260906], [2.0, 1.0]))
+
+
 def test_blunders_are_found_by_the_projects_own_rule():
-    (found,) = explain.blunders_in(GAME)
+    (found,) = explain.blunders_in(GAME.replace("2026.09.01", "2026.09.06"))
     assert found["played"] == "f3e5"
     assert found["rating"] == 1500
     assert found["before"] - found["after"] >= explain.BLUNDER
+
+
+def test_old_scores_are_made_as_large_as_those_of_today():
+    small = GAME.replace("-4.0", "-1.6")
+    assert explain.blunders_in(small.replace("2026.09.01", "2026.09.06")) == []
+    (found,) = explain.blunders_in(small)
+    assert found["played"] == "f3e5"
+    mate = explain.resized(chess.engine.PovScore(chess.engine.Mate(3), chess.WHITE), 2.0)
+    assert mate.white() == chess.engine.Mate(3)
 
 
 def test_true_fork_passes_and_false_ones_do_not():

@@ -4,9 +4,10 @@
 //! moves and explanations all happen here, in the same code the studies used.
 
 use serde::{Deserialize, Serialize};
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
+use shakmaty::{CastlingMode, Chess, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
+use crate::fen_of;
 use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
 use crate::ratings::{chess_com_speed, on_lichess};
@@ -137,10 +138,6 @@ struct Legal {
     over: bool,
 }
 
-fn fen_of(pos: &Chess) -> String {
-    Fen::from_position(pos, EnPassantMode::Legal).to_string()
-}
-
 const TEN_MOVES: u16 = 20;
 /// Lichess draws the same line: this many pieces, not counting kings and pawns.
 const ENDGAME: usize = 6;
@@ -243,13 +240,23 @@ fn moves(fen: &str) -> Option<Vec<Legal>> {
     Some(list.collect())
 }
 
-/// Too often wrong in reports/explanations, so the app keeps quiet instead.
-const SWITCHED_OFF: [Kind; 1] = [Kind::Promotion];
+/// Too often wrong in reports/explanations, or too rare to know. So the app keeps quiet instead.
+const SWITCHED_OFF: [Kind; 5] = [
+    Kind::Promotion,
+    Kind::PawnEnding,
+    Kind::Perpetual,
+    Kind::DiscoveredAttack,
+    Kind::Skewer,
+];
 
 fn explain(question: &Question) -> Option<Answer> {
     let mut answer = explain::explain(question)?;
     for claim in [&mut answer.wrong, &mut answer.missed] {
         claim.take_if(|c| SWITCHED_OFF.contains(&c.kind));
+    }
+    if answer.wrong.is_none() {
+        // It is about what went wrong, so it makes no sense on its own.
+        answer.cure = None;
     }
     Some(answer)
 }

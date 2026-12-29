@@ -16,6 +16,9 @@ export interface Reason {
 /** Moves within this much of the best one are right too. Same as in stage 3. */
 export const AS_GOOD = 0.05;
 
+/** Deep enough for the words to hold up. Tested in reports/explanations. */
+const DEPTH = 16;
+
 /** What a wrong move costs, when there is nothing simpler to say about it. */
 export function costOf({ before, after }: Pick<Reason, "before" | "after">): string {
   // The set was checked by a slower search, which can see more than the engine in the browser.
@@ -35,17 +38,27 @@ export async function reasonFor(
   const legal = rust.moves(fen);
   const move = legal.find((m) => m.uci === played);
   if (!move) throw new Error(`${played} is not a legal move.`);
-  const best = await engine.look(fen);
+  const best = await engine.look(fen, DEPTH);
   const reply = move.over
     ? { chance: move.check ? 0 : 0.5, line: [], nodes: 0 }
-    : await engine.look(move.fen);
+    : await engine.look(move.fen, DEPTH);
   const [before, after] = [best.chance, 1 - reply.chance];
+  const question = { fen, played, best: best.line, reply: reply.line, before, after };
+  let words = rust.explain(question);
+  // Some reasons are only said when a look from a little further on agrees.
+  const wanted = words?.look;
+  if (wanted?.wrong || wanted?.missed) {
+    const from = async (place?: string | null) =>
+      place ? (await engine.look(place, DEPTH)).line : null;
+    const proof = { wrong: await from(wanted.wrong), missed: await from(wanted.missed) };
+    words = rust.explain({ ...question, proof });
+  }
   return {
     before,
     after,
     best: legal.find((m) => m.uci === best.line[0]),
     reply: reply.line,
-    words: rust.explain({ fen, played, best: best.line, reply: reply.line, before, after }),
+    words,
   };
 }
 

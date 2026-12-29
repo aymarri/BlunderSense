@@ -17,6 +17,11 @@ pub mod web;
 use game::{Bare, GameVisitor, Movetext, Options, Row, Step};
 use pgn_reader::Reader;
 use score::Scale;
+use shakmaty::{Chess, EnPassantMode, fen::Fen};
+
+fn fen_of(pos: &Chess) -> String {
+    Fen::from_position(pos, EnPassantMode::Legal).to_string()
+}
 
 /// `None` for games that are unrated, non standard, or unusable.
 fn read(pgn: &[u8]) -> Option<Movetext> {

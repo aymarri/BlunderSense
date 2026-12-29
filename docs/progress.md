@@ -14,7 +14,7 @@ how each could fail are in [plan.md](plan.md).
 | 11 | chess.com | done |
 | 12 | Your games and your progress | done |
 | 13 | Training that is worth doing | done |
-| 14 | More explanations, just as true | |
+| 14 | More explanations, just as true | done, at the second try |
 | 15 | Second study: when do people go wrong? | |
 | 16 | A better model | |
 | 17 | Finish it properly | |
@@ -169,3 +169,20 @@ Choices:
 - **The test shows its result once**, after five sessions and 200 more games. Somebody who looks after every
   game finds an effect in the end, even if there is none.
 - **The example player's blunders never become your exercises.**
+
+## Stage 14: more explanations, just as true
+
+- New reasons: a pawn that falls, material that falls some moves later, and threats that can't be met.
+- One short sentence, and "Show me why" for the rest: a second sentence and the moves on the board.
+- The better move gets a sentence too, when it can be proven. All 289 in the last test were right.
+- [Tested twice](../reports/explanations/README.md). The first test failed: 94.5% of the claims were true, and the mark is
+  95%. The second passed with 95.6%, on 3,000 other blunders.
+- The goal of explaining half of all blunders was missed. It is 40%.
+
+Choices:
+
+- **Fewer explanations, not a lower mark.** Material that falls later has to come to three points now. That costs
+  about 5 blunders in 100 their explanation.
+- **Discovered attacks and skewers are off**, though the app used to name them. Both were under 90% in the new tests.
+- **A second look.** One search is not enough for the harder reasons. A second one, a move further on, has to agree
+  before the app says anything.

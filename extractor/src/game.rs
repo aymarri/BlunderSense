@@ -4,10 +4,11 @@ use std::ops::ControlFlow;
 
 use pgn_reader::{Nag, RawComment, RawTag, SanPlus, Visitor};
 use serde::Serialize;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position, fen::Fen};
+use shakmaty::{CastlingMode, Chess, Move, Position};
 
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
+use crate::fen_of;
 use crate::score::{Scale, Score, win_probability};
 use crate::themes;
 
@@ -332,7 +333,7 @@ impl Movetext {
             steps.push(Step {
                 uci: ply.chosen.to_uci(CastlingMode::Standard).to_string(),
                 san: SanPlus::from_move(ply.pos.clone(), ply.chosen).to_string(),
-                fen: Fen::from_position(after, EnPassantMode::Legal).to_string(),
+                fen: fen_of(after),
                 win: win_after(after, index % 2, ply.note.eval),
                 clock: ply.note.clock,
             });

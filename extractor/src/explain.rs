@@ -11,7 +11,13 @@ use shakmaty::{
 };
 
 use crate::features::value;
+use crate::fen_of;
 use crate::tactics::{self, WINS_MATERIAL};
+
+mod slow;
+mod words;
+
+pub use words::name;
 
 /// How many of the winner's own moves may pass before the point of a line shows.
 const PATIENCE: usize = 3;
@@ -20,6 +26,9 @@ const PATIENCE: usize = 3;
 const MUST_COST: f64 = 0.15;
 /// A gain has to hold up over this many moves at the end of a line.
 const LOOK_BACK: usize = 6;
+/// How far a second look is followed, and how much of its end has to agree.
+const PROOF_MOVES: usize = 16;
+const PROOF_END: usize = 4;
 
 #[derive(Debug, Deserialize)]
 pub struct Question {
@@ -35,6 +44,16 @@ pub struct Question {
     /// Winning chances of the player, from 0 to 1, with the best move and after the move played.
     pub before: Option<f64>,
     pub after: Option<f64>,
+    /// Best play from the positions that an earlier answer asked to look at.
+    #[serde(default)]
+    pub proof: Proof<Vec<String>>,
+}
+
+/// Something for each side of an explanation: what went wrong, and what was missed.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Proof<T> {
+    pub wrong: Option<T>,
+    pub missed: Option<T>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -52,12 +71,20 @@ pub enum Kind {
     RemovedDefender,
     Promotion,
     Stalemate,
+    Pawn,
+    Later,
+    Threat,
+    PawnEnding,
+    Perpetual,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Claim {
     pub kind: Kind,
+    /// One short sentence.
     pub text: String,
+    /// What there is to say on top of that, for those who ask why.
+    pub detail: Option<String>,
     /// The proof, in ordinary chess notation, as far as it is needed.
     pub line: Vec<String>,
     /// Squares worth marking on a board.
@@ -74,6 +101,9 @@ pub struct Answer {
     pub missed: Option<Claim>,
     /// Why the best move solves the problem, when that is simple to say.
     pub cure: Option<String>,
+    /// Positions that need a look of their own before there is something to say about them. With
+    /// the lines from there in `Question::proof`, the same question gets its full answer.
+    pub look: Proof<String>,
 }
 
 /// A pattern found in a line, before it is put into words.
@@ -84,6 +114,34 @@ struct Found {
     /// The piece that falls, where it stands before the line starts, and what it is.
     target: Option<(Square, Role)>,
     others: Vec<(Square, Role)>,
+    /// The move that is threatened.
+    threat: Option<String>,
+    /// An ending is won, and not just no longer lost.
+    decided: bool,
+}
+
+impl Found {
+    fn new(kind: Kind, until: usize, target: Option<(Square, Role)>) -> Found {
+        Found {
+            kind,
+            until,
+            target,
+            others: Vec::new(),
+            threat: None,
+            decided: false,
+        }
+    }
+
+    fn with(self, others: Vec<(Square, Role)>) -> Found {
+        Found { others, ..self }
+    }
+}
+
+/// Winning chances of the side that starts a line, had the line been avoided, and with it.
+#[derive(Clone, Copy)]
+struct Odds {
+    without: f64,
+    with: f64,
 }
 
 /// A line of play with the position before every move and after the last.
@@ -160,55 +218,108 @@ fn role_at(pos: &Chess, sq: Square) -> Option<Role> {
     pos.board().role_at(sq)
 }
 
-pub fn name(role: Role) -> &'static str {
-    match role {
-        Role::Pawn => "pawn",
-        Role::Knight => "knight",
-        Role::Bishop => "bishop",
-        Role::Rook => "rook",
-        Role::Queen => "queen",
-        Role::King => "king",
-    }
-}
-
-/// Looks for one simple reason why the side to move at the start of the line comes out ahead.
+/// Reasons why the side to move at the start of the line comes out ahead, the simplest first.
 /// `landed` is what the other side took on the move before.
-fn reason(line: &Line, landed: i32) -> Option<Found> {
+fn reasons(line: &Line, landed: i32, odds: Option<Odds>) -> Vec<Found> {
     let start = &line.stops[0];
-    let first = *line.moves.first()?;
+    let Some(&first) = line.moves.first() else {
+        return Vec::new();
+    };
     if line.mates() {
         // An odd number of moves means the side that started gave the mate.
         if line.moves.len().is_multiple_of(2) {
-            return None;
+            return Vec::new();
         }
         let last = line.moves.len() - 1;
         let back = tactics::is_back_rank_mate(&line.stops[last], line.moves[last])
             && walled_in(&line.stops[last + 1]);
-        return Some(Found {
-            kind: if back { Kind::BackRankMate } else { Kind::Mate },
-            until: line.moves.len(),
-            target: None,
-            others: Vec::new(),
-        });
+        let kind = if back { Kind::BackRankMate } else { Kind::Mate };
+        return vec![Found::new(kind, line.moves.len(), None)];
     }
-    hanging(start, first, landed)
-        .or_else(|| fork(line))
-        .or_else(|| skewer(line))
-        .or_else(|| discovered(line))
-        .or_else(|| pin(line))
-        .or_else(|| trapped(line))
-        .or_else(|| removed_defender(line))
-        .or_else(|| promotion(line))
+    let quick = [
+        hanging(start, first, landed),
+        fork(line),
+        skewer(line),
+        discovered(line),
+        pin(line),
+        trapped(line),
+        removed_defender(line),
+    ];
+    let mut found: Vec<Found> = quick.into_iter().flatten().collect();
+    found.extend(slow::reasons(line, odds));
+    found
 }
 
-/// Whether a gain is big enough to talk about. A knight or bishop that only comes out as a point or
-/// two is too close to call.
-fn worth_saying(found: &Found, gained: i32) -> bool {
-    match found.target {
-        None => true,
-        Some((_, Role::Knight | Role::Bishop)) => gained >= 3,
-        Some(_) => gained >= WINS_MATERIAL,
+/// Whether a gain is big enough to talk about, and to blame on the move: `gained` is what the line
+/// brings in, and `difference` how much of that the other move would have saved.
+fn worth_saying(found: &Found, gained: i32, difference: i32) -> bool {
+    let least = match (found.kind, found.target) {
+        (Kind::Pawn, _) => 1,
+        // A new queen that costs a rook on the way is not what the sentence promises.
+        (Kind::Promotion, _) => 5,
+        // Of those that came to two points, one in seven did not hold up.
+        (Kind::Later | Kind::Threat, _) => 3,
+        (_, None) => return true,
+        // A knight or bishop that only comes out as a point or two is too close to call.
+        (_, Some((_, Role::Knight | Role::Bishop))) => 3,
+        (_, Some(_)) => WINS_MATERIAL,
+    };
+    gained >= least && difference >= least.min(WINS_MATERIAL)
+}
+
+/// The simplest reason that is worth saying and holds up. Or the position that has to be looked at
+/// first, when that is not known yet.
+fn first_proven(
+    all: Vec<Found>,
+    fits: impl Fn(&Found) -> bool,
+    gained: impl Fn(&Found) -> i32,
+    line: &Line,
+    start: i32,
+    proof: Option<&[String]>,
+) -> (Option<Found>, Option<String>) {
+    for found in all.into_iter().filter(fits) {
+        if !needs_proof(found.kind) {
+            return (Some(found), None);
+        }
+        let after = &line.stops[1];
+        let Some(proof) = proof else {
+            return (None, Some(fen_of(after)));
+        };
+        if holds(&found, gained(&found), start, after, proof) {
+            return (Some(found), None);
+        }
     }
+    (None, None)
+}
+
+/// Some reasons only show over several moves, and one line is not enough to trust them.
+fn needs_proof(kind: Kind) -> bool {
+    matches!(kind, Kind::Pawn | Kind::Later | Kind::Threat)
+}
+
+/// Whether a second look, from the position after the first move of a line, comes to a similar
+/// gain for `winner`. `start` is what that side had before.
+fn holds(found: &Found, claimed: i32, start: i32, after: &Chess, proof: &[String]) -> bool {
+    let winner = !after.turn();
+    let line = Line::follow(after, &proof[..proof.len().min(PROOF_MOVES)]);
+    let mut last: Vec<i32> = (line.stops.iter().skip(1).rev().take(PROOF_END))
+        .map(|pos| balance(pos, winner) - start)
+        .collect();
+    if line.mates() {
+        // An even number of moves means that the winner had the last one.
+        return line.moves.len().is_multiple_of(2);
+    }
+    if last.is_empty() {
+        return false;
+    }
+    last.sort_unstable();
+    // Twice the median, to stay with whole numbers.
+    let middle = last[(last.len() - 1) / 2] + last[last.len() / 2];
+    let least = match found.kind {
+        Kind::Pawn => 3,
+        _ => 2 * claimed.min(3),
+    };
+    middle >= least
 }
 
 /// The mated king stands behind its own pieces, which is what makes it a back rank mate.
@@ -225,12 +336,7 @@ fn hanging(start: &Chess, first: Move, landed: i32) -> Option<Found> {
     let target = Some((first.to(), role));
     let gain = tactics::capture_gain(start, first);
     if gain - landed >= WINS_MATERIAL {
-        return Some(Found {
-            kind: Kind::HangingPiece,
-            until: 1,
-            target,
-            others: Vec::new(),
-        });
+        return Some(Found::new(Kind::HangingPiece, 1, target));
     }
     // On paper the piece is protected, but a protector that is pinned to its king cannot take back.
     let loser = !start.turn();
@@ -245,12 +351,7 @@ fn hanging(start: &Chess, first: Move, landed: i32) -> Option<Found> {
         return None;
     }
     let sq = stuck.first()?;
-    Some(Found {
-        kind: Kind::PinnedDefender,
-        until: 1,
-        target,
-        others: vec![(sq, role_at(&next, sq)?)],
-    })
+    Some(Found::new(Kind::PinnedDefender, 1, target).with(vec![(sq, role_at(&next, sq)?)]))
 }
 
 /// The winner's later captures in a line: the index of the move, where it came from and landed.
@@ -292,14 +393,9 @@ fn fork(line: &Line) -> Option<Found> {
             && untouched(line, from, i)
     })?;
     let others = targets.iter().filter(|&&sq| sq != prize);
-    Some(Found {
-        kind: Kind::Fork,
-        until: until + 1,
-        target: Some((prize, role_at(after, prize)?)),
-        others: others
-            .filter_map(|&sq| Some((sq, role_at(after, sq)?)))
-            .collect(),
-    })
+    let others = others.filter_map(|&sq| Some((sq, role_at(after, sq)?)));
+    let target = Some((prize, role_at(after, prize)?));
+    Some(Found::new(Kind::Fork, until + 1, target).with(others.collect()))
 }
 
 fn is_slider(role: Role) -> bool {
@@ -321,12 +417,8 @@ fn skewer(line: &Line) -> Option<Found> {
             && untouched(line, from, i)
             && attacks::between(giver, to).contains(king)
     })?;
-    Some(Found {
-        kind: Kind::Skewer,
-        until: until + 1,
-        target: Some((prize, role_at(after, prize)?)),
-        others: Vec::new(),
-    })
+    let target = Some((prize, role_at(after, prize)?));
+    Some(Found::new(Kind::Skewer, until + 1, target))
 }
 
 fn discovered(line: &Line) -> Option<Found> {
@@ -344,12 +436,9 @@ fn discovered(line: &Line) -> Option<Found> {
             && !start.board().attacks_from(from).contains(to)
             && after.board().attacks_from(from).contains(to)
     })?;
-    Some(Found {
-        kind: Kind::DiscoveredAttack,
-        until: until + 1,
-        target: Some((prize, role_at(after, prize)?)),
-        others: vec![(slider, role_at(after, slider)?)],
-    })
+    let target = Some((prize, role_at(after, prize)?));
+    let others = vec![(slider, role_at(after, slider)?)];
+    Some(Found::new(Kind::DiscoveredAttack, until + 1, target).with(others))
 }
 
 /// Pieces that the first move of the line pinned to the king.
@@ -367,12 +456,8 @@ fn pin(line: &Line) -> Option<Found> {
     let (until, _, prize) = harvest(line).find(|&(i, _, to)| {
         fresh.contains(to) && untouched(line, to, i) && no_way_out(after, to)
     })?;
-    Some(Found {
-        kind: Kind::Pin,
-        until: until + 1,
-        target: Some((prize, role_at(after, prize)?)),
-        others: Vec::new(),
-    })
+    let target = Some((prize, role_at(after, prize)?));
+    Some(Found::new(Kind::Pin, until + 1, target))
 }
 
 fn trapped(line: &Line) -> Option<Found> {
@@ -400,12 +485,8 @@ fn trapped(line: &Line) -> Option<Found> {
     } else {
         Kind::TrappedPiece
     };
-    (attacked && was_safe && now_falls && no_way_out(after, home)).then(|| Found {
-        kind,
-        until: until + 1,
-        target: Some((home, role)),
-        others: Vec::new(),
-    })
+    (attacked && was_safe && now_falls && no_way_out(after, home))
+        .then(|| Found::new(kind, until + 1, Some((home, role))))
 }
 
 /// The first move takes a piece that was the only one protecting another, which then falls.
@@ -422,81 +503,14 @@ fn removed_defender(line: &Line) -> Option<Found> {
             && board.attacks_to(to, loser, board.occupied()) == Bitboard::from_square(first.to())
             && unprotected(&line.stops[i], to, loser)
     })?;
-    Some(Found {
-        kind: Kind::RemovedDefender,
-        until: until + 1,
-        target: Some((prize, role_at(after, prize)?)),
-        others: vec![(first.to(), guard)],
-    })
+    let target = Some((prize, role_at(after, prize)?));
+    Some(Found::new(Kind::RemovedDefender, until + 1, target).with(vec![(first.to(), guard)]))
 }
 
-fn promotion(line: &Line) -> Option<Found> {
-    let mut own = line.moves.iter().enumerate().step_by(2).take(PATIENCE);
-    let (at, m) = own.find(|(_, m)| m.is_promotion())?;
-    if line.moves.get(at + 1)?.to() == m.to() {
-        return None;
-    }
-    // Walk back to where the pawn stood when the line began.
-    let earlier = line.moves[..at].iter().rev().skip(1).step_by(2);
-    let home = earlier.fold(m.from()?, |sq, step| match step.from() {
-        Some(from) if step.to() == sq => from,
-        _ => sq,
-    });
-    Some(Found {
-        kind: Kind::Promotion,
-        until: at + 1,
-        target: Some((home, Role::Pawn)),
-        others: Vec::new(),
-    })
-}
-
-/// "the rook on a1", "your rook on a1" or "their rook on a1".
-fn piece(whose: &str, (sq, role): (Square, Role)) -> String {
-    format!("{whose} {} on {sq}", name(role))
-}
-
-/// How many of the winner's moves a mating line takes.
-fn moves_to_mate(found: &Found) -> usize {
-    found.until.div_ceil(2)
-}
-
-/// What the piece brings in once everything is counted: "wins it", or what it costs to win it.
-fn prize(target: Role, gained: i32) -> String {
-    let worth = i32::from(value(target));
-    match (target, worth - gained) {
-        (_, ..=0) => format!("wins the {}", name(target)),
-        (Role::Rook | Role::Queen, _) => {
-            format!("wins the {} for less than it is worth", name(target))
-        }
-        _ => "wins material".into(),
-    }
-}
-
-/// Why the piece that fell could be taken, when that was not so before the move.
-fn exposure(pos: &Chess, played: Move, after: &Chess, taker: Move) -> Option<String> {
-    let us = pos.turn();
-    let (from, to, sq) = (played.from()?, played.to(), taker.to());
-    let (old, new) = (pos.board(), after.board());
-    let mover = name(played.role());
-    let target = name(new.role_at(sq)?);
-    let attacker = taker.from()?;
-    let guards = |board: &shakmaty::Board| board.attacks_to(sq, us, board.occupied());
-    if guards(old).contains(from) && !guards(new).contains(to) {
-        return Some(format!("The {mover} was protecting your {target} on {sq}"));
-    }
-    if attacks::between(attacker, sq).contains(from) {
-        return Some(format!(
-            "Moving the {mover} opened the way to your {target} on {sq}"
-        ));
-    }
-    let lost = guards(old) & !guards(new) & !Bitboard::from_square(from);
-    let blocked = lost
-        .into_iter()
-        .find(|&guard| attacks::between(guard, sq).contains(to))?;
-    let guard = name(new.role_at(blocked)?);
-    Some(format!(
-        "The {mover} now stands between your {target} on {sq} and the {guard} that was protecting it"
-    ))
+/// Nothing on the board but kings and pawns.
+fn only_pawns(pos: &Chess) -> bool {
+    let board = pos.board();
+    board.occupied() == board.pawns() | board.kings()
 }
 
 fn unprotected(pos: &Chess, sq: Square, owner: Color) -> bool {
@@ -504,231 +518,7 @@ fn unprotected(pos: &Chess, sq: Square, owner: Color) -> bool {
     board.attacks_to(sq, owner, board.occupied()).is_empty()
 }
 
-fn say_wrong(pos: &Chess, played: Move, line: &Line, found: &Found, gained: i32) -> String {
-    let after = &line.stops[0];
-    let us = pos.turn();
-    let first = line.moves[0];
-    let san = &line.sans(1)[0];
-    let count = moves_to_mate(found);
-    let fallen = found.target.map(|t| piece("your", t)).unwrap_or_default();
-    let wins = found.target.map(|(_, role)| prize(role, gained));
-    let wins = wins.unwrap_or_default();
-    match found.kind {
-        Kind::BackRankMate if count == 1 => format!(
-            "This allows {san}, checkmate on the back rank. Your king had no square to escape to."
-        ),
-        Kind::Mate if count == 1 => format!("This allows {san}, which is checkmate."),
-        Kind::BackRankMate => format!(
-            "This allows checkmate on the back rank in {count} moves, starting with {san}. Your \
-             king has no square to escape to."
-        ),
-        Kind::Mate => format!("This allows checkmate in {count} moves, starting with {san}."),
-        Kind::HangingPiece => {
-            let (sq, role) = found.target.expect("something hangs");
-            let loose = unprotected(after, sq, us);
-            if sq == played.to() {
-                if played.is_capture() {
-                    return format!("Taking on {sq} costs too much: {san} takes back and {wins}.");
-                }
-                let why = if loose {
-                    "Nothing protects it there".to_string()
-                } else if value(first.role()) < value(role) {
-                    let taker = name(first.role());
-                    format!("It is protected, but the {taker} is worth less")
-                } else {
-                    "It is attacked more often than it is protected".to_string()
-                };
-                return format!(
-                    "This puts your {} on a square where it can be taken: {san} {wins}. {why}.",
-                    name(role)
-                );
-            }
-            let threatened = match tactics::passed(pos) {
-                Some(p) => tactics::winnable(&p)
-                    .iter()
-                    .any(|&(s, gain)| s == sq && gain >= WINS_MATERIAL),
-                None => tactics::static_gain(pos.board(), sq, !us) >= WINS_MATERIAL,
-            };
-            if threatened {
-                return format!(
-                    "Your {} on {sq} was already under attack, and it still is: {san} {wins}.",
-                    name(role)
-                );
-            }
-            match exposure(pos, played, after, first) {
-                Some(why) => format!("{why}. Now {san} {wins}."),
-                None => format!("Now {fallen} can be taken: {san} {wins}."),
-            }
-        }
-        Kind::PinnedDefender => format!(
-            "Now {san} {wins}. {} looks protected, but your {} cannot take back because it is \
-             pinned to your king.",
-            capital(&fallen),
-            name(found.others[0].1)
-        ),
-        Kind::Fork => {
-            let others: Vec<String> = found
-                .others
-                .iter()
-                .map(|&o| fork_target("your", o))
-                .collect();
-            let all = [others, vec![fallen]].concat();
-            format!(
-                "This allows {san}, a fork. One {} attacks {}, and it {wins}.",
-                name(first.promotion().unwrap_or(first.role())),
-                list(&all)
-            )
-        }
-        Kind::Skewer => format!(
-            "This allows {san}. The check forces your king aside, and {fallen} behind it falls. \
-             That {wins}."
-        ),
-        Kind::DiscoveredAttack => format!(
-            "This allows {san}, which uncovers an attack by the {} on {fallen}. That {wins}.",
-            name(found.others[0].1)
-        ),
-        Kind::Pin => format!(
-            "This allows {san}, which pins {fallen} to your king. It cannot get away, and that \
-             {wins}."
-        ),
-        Kind::TrappedPiece => {
-            format!("This allows {san}, and {fallen} has no safe square left. That {wins}.")
-        }
-        Kind::RemovedDefender => format!(
-            "This allows {san}, which takes the {} that was protecting {fallen}. That {wins}.",
-            name(found.others[0].1)
-        ),
-        Kind::Stalemate => unreachable!("said without a line"),
-        Kind::Promotion => format!(
-            "This lets the pawn on {} go through and become a {}.",
-            found.target.expect("a pawn").0,
-            becomes(line, found)
-        ),
-    }
-}
-
-fn say_missed(pos: &Chess, line: &Line, found: &Found, gained: i32) -> String {
-    let first = line.moves[0];
-    let san = &line.sans(1)[0];
-    let count = moves_to_mate(found);
-    let fallen = found.target.map(|t| piece("the", t)).unwrap_or_default();
-    let wins = found.target.map(|(_, role)| prize(role, gained));
-    let wins = wins.unwrap_or_default();
-    match found.kind {
-        Kind::BackRankMate if count == 1 => format!("You had {san}, checkmate on the back rank."),
-        Kind::Mate if count == 1 => format!("You had {san}, which is checkmate."),
-        Kind::BackRankMate => {
-            format!("You had checkmate on the back rank in {count} moves, starting with {san}.")
-        }
-        Kind::Mate => format!("You had checkmate in {count} moves, starting with {san}."),
-        Kind::HangingPiece => {
-            let (sq, _) = found.target.expect("something hangs");
-            let why = if unprotected(pos, sq, !pos.turn()) {
-                " Nothing was protecting it."
-            } else {
-                ""
-            };
-            format!("You could have taken {fallen}: {san} {wins}.{why}")
-        }
-        Kind::PinnedDefender => format!(
-            "You could have played {san}, which {wins}. The {} could not take back because it was \
-             pinned to the king.",
-            name(found.others[0].1)
-        ),
-        Kind::Fork => {
-            let others: Vec<String> = found
-                .others
-                .iter()
-                .map(|&o| fork_target("the", o))
-                .collect();
-            let all = [others, vec![fallen]].concat();
-            format!(
-                "You had {san}, a fork. One {} attacks {}, and it {wins}.",
-                name(first.promotion().unwrap_or(first.role())),
-                list(&all)
-            )
-        }
-        Kind::Skewer => format!(
-            "You had {san}. The check forces the king aside, and {fallen} behind it falls. That \
-             {wins}."
-        ),
-        Kind::DiscoveredAttack => format!(
-            "You had {san}, which uncovers an attack by the {} on {fallen}. That {wins}.",
-            name(found.others[0].1)
-        ),
-        Kind::Pin => format!(
-            "You had {san}, which pins {fallen} to the king. It cannot get away, and that {wins}."
-        ),
-        Kind::TrappedPiece => {
-            format!("You had {san}, and {fallen} has no safe square left. That {wins}.")
-        }
-        Kind::RemovedDefender => format!(
-            "You had {san}, which takes the {} that was protecting {fallen}. That {wins}.",
-            name(found.others[0].1)
-        ),
-        Kind::Stalemate => unreachable!("said without a line"),
-        Kind::Promotion => format!(
-            "You could have pushed the pawn on {} through to become a {}, starting with {san}.",
-            found.target.expect("a pawn").0,
-            becomes(line, found)
-        ),
-    }
-}
-
-/// What the pawn turns into at the end of a promotion line.
-fn becomes(line: &Line, found: &Found) -> &'static str {
-    let role = line.moves[found.until - 1].promotion();
-    name(role.unwrap_or(Role::Queen))
-}
-
-fn fork_target(whose: &str, (sq, role): (Square, Role)) -> String {
-    if role == Role::King {
-        format!("{whose} king")
-    } else {
-        piece(whose, (sq, role))
-    }
-}
-
-fn list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [most @ .., last] => format!("{} and {last}", most.join(", ")),
-    }
-}
-
-fn capital(text: &str) -> String {
-    let mut letters = text.chars();
-    letters
-        .next()
-        .map_or(String::new(), |c| c.to_uppercase().chain(letters).collect())
-}
-
-/// Why the engine's move deals with a piece that was left to be taken.
-fn cure(pos: &Chess, best: Move, target: (Square, Role), san: &str) -> Option<String> {
-    let (sq, role) = target;
-    let us = pos.turn();
-    let mut next = pos.clone();
-    next.play_unchecked(best);
-    let still_falls = |at: Square, landed: i32| {
-        tactics::winnable(&next)
-            .iter()
-            .any(|&(s, gain)| s == at && gain - landed >= WINS_MATERIAL)
-    };
-    if best.from() == Some(sq) && !best.is_castle() {
-        let safe = !still_falls(best.to(), tactics::captured(best));
-        return safe.then(|| format!("{san} moves the {} to safety.", name(role)));
-    }
-    if role_at(&next, sq) != Some(role) || still_falls(sq, 0) {
-        return None;
-    }
-    let guards = |p: &Chess| p.board().attacks_to(sq, us, p.board().occupied());
-    let fresh = guards(&next) & !guards(pos);
-    (!fresh.is_empty() && !next.is_check())
-        .then(|| format!("{san} protects the {} on {sq}.", name(role)))
-}
-
-fn claim(line: &Line, found: &Found, text: String) -> Claim {
+fn claim(line: &Line, found: &Found, (text, detail): (String, Option<String>)) -> Claim {
     let first = line.moves[0];
     let mut squares: Vec<Square> = vec![first.to()];
     squares.extend(found.target.iter().chain(&found.others).map(|&(sq, _)| sq));
@@ -736,6 +526,7 @@ fn claim(line: &Line, found: &Found, text: String) -> Claim {
     Claim {
         kind: found.kind,
         text,
+        detail,
         line: line.sans(found.until),
         squares: squares.iter().map(Square::to_string).collect(),
     }
@@ -773,6 +564,7 @@ pub fn explain(question: &Question) -> Option<Answer> {
             text: "This is stalemate. Your opponent has no legal move and is not in check, so the \
                    game is a draw."
                 .into(),
+            detail: None,
             line: Vec::new(),
             squares: vec![king.to_string()],
         });
@@ -784,34 +576,60 @@ pub fn explain(question: &Question) -> Option<Answer> {
         return Some(answer);
     }
 
+    let odds = question.before.zip(question.after);
+
     // A loss only counts against the move if the best line would have avoided it.
-    if !best_is_mated && let Some(found) = reason(&reply, tactics::captured(played)) {
-        let lost = reply.secured(!us, &found).map_or(0, |b| b + now);
-        let avoidable = match best.settled(us) {
-            Some(b) => b - now + lost,
-            None if best.moves.is_empty() || best_mates => lost,
-            None => 0,
+    if !best_is_mated {
+        let odds = odds.map(|(before, after)| Odds {
+            without: 1.0 - before,
+            with: 1.0 - after,
+        });
+        let lost = |found: &Found| reply.secured(!us, found).map_or(0, |b| b + now);
+        let fits = |found: &Found| {
+            let lost = lost(found);
+            let avoidable = match best.settled(us) {
+                Some(b) => b - now + lost,
+                None if best.moves.is_empty() || best_mates => lost,
+                None => 0,
+            };
+            worth_saying(found, lost, avoidable)
         };
-        if found.target.is_none() || worth_saying(&found, lost) && avoidable >= WINS_MATERIAL {
-            let text = say_wrong(&pos, played, &reply, &found, lost);
-            if let (Some(target), Some(&m), Some(san)) =
-                (found.target, best.moves.first(), &answer.best)
-                && target.0 != played.to()
-                && found.kind == Kind::HangingPiece
+        let all = reasons(&reply, tactics::captured(played), odds);
+        let proof = question.proof.wrong.as_deref();
+        let (found, look) = first_proven(all, fits, lost, &reply, -now, proof);
+        answer.look.wrong = look;
+        if let Some(found) = found {
+            let text = words::wrong(&pos, played, &reply, &found, lost(&found));
+            if let (Some(&better), Some(&first)) = (best.moves.first(), reply.moves.first())
+                && best.settled(us).is_none_or(|b| b > now - WINS_MATERIAL)
             {
-                answer.cure = cure(&pos, m, target, san);
+                answer.cure = words::cure(&pos, better, first, &found);
             }
             answer.wrong = Some(claim(&reply, &found, text));
         }
     }
 
     // A win only counts as missed if the move played did not keep it.
-    if !still_mates && let Some(found) = reason(&best, 0) {
-        let gained = best.secured(us, &found).map_or(0, |b| b - now);
+    if !still_mates {
+        let odds = odds.map(|(before, after)| Odds {
+            without: after,
+            with: before,
+        });
+        let gained = |found: &Found| best.secured(us, found).map_or(0, |b| b - now);
         let kept = reply.settled(us).map_or(0, |b| (b - now).max(0));
-        let missed = worth_saying(&found, gained) && gained - kept >= WINS_MATERIAL;
-        if found.target.is_none() || missed {
-            let text = say_missed(&pos, &best, &found, gained);
+        let said = answer.wrong.as_ref().map(|claim| claim.kind);
+        let fits = |found: &Found| {
+            let gained = gained(found);
+            // One sentence about an ending is enough.
+            let ending = found.kind == Kind::PawnEnding;
+            !(ending && (said == Some(Kind::PawnEnding) || !found.decided))
+                && worth_saying(found, gained, gained - kept)
+        };
+        let proof = question.proof.missed.as_deref();
+        let (found, look) = first_proven(reasons(&best, 0, odds), fits, gained, &best, now, proof);
+        answer.look.missed = look;
+        if let Some(found) = found {
+            let text = words::missed(&pos, &best, &found, gained(&found));
             answer.missed = Some(claim(&best, &found, text));
         }
     }
@@ -830,21 +648,49 @@ pub fn explain_json(question: &str) -> String {
 mod tests {
     use super::*;
 
+    fn words(text: &str) -> Vec<String> {
+        text.split_whitespace().map(String::from).collect()
+    }
+
+    /// Where a second look is asked for, it sees the same line.
     fn ask(fen: &str, played: &str, best: &str, reply: &str) -> Answer {
-        let words = |text: &str| text.split_whitespace().map(String::from).collect();
-        explain(&Question {
+        let mut question = Question {
             fen: fen.into(),
             played: played.into(),
             best: words(best),
             reply: words(reply),
             before: None,
             after: None,
-        })
-        .unwrap()
+            proof: Proof::default(),
+        };
+        let first = explain(&question).unwrap();
+        question.proof.wrong = first.look.wrong.map(|_| question.reply[1..].to_vec());
+        question.proof.missed = first.look.missed.map(|_| question.best[1..].to_vec());
+        explain(&question).unwrap()
     }
 
     fn wrong(fen: &str, played: &str, reply: &str) -> Option<(Kind, String)> {
-        ask(fen, played, "", reply).wrong.map(|c| (c.kind, c.text))
+        ask(fen, played, "", reply).wrong.map(said)
+    }
+
+    fn said(claim: Claim) -> (Kind, String) {
+        let all = [Some(claim.text), claim.detail];
+        let all: Vec<String> = all.into_iter().flatten().collect();
+        (claim.kind, all.join(" "))
+    }
+
+    /// With the winning chances of the player before and after the move.
+    fn judged(fen: &str, played: &str, lines: (&str, &str), chances: (f64, f64)) -> Answer {
+        explain(&Question {
+            fen: fen.into(),
+            played: played.into(),
+            best: words(lines.0),
+            reply: words(lines.1),
+            before: Some(chances.0),
+            after: Some(chances.1),
+            proof: Proof::default(),
+        })
+        .unwrap()
     }
 
     #[test]
@@ -855,8 +701,8 @@ mod tests {
         assert_eq!(kind, Kind::Fork);
         assert_eq!(
             text,
-            "This allows Ne7+, a fork. One knight attacks your king and your bishop on c6, and it \
-             wins the bishop."
+            "This allows Ne7+, a fork that wins the bishop. One knight attacks your king and your \
+             bishop on c6."
         );
         // The same fork, but the line shows nothing being won.
         assert!(wrong(fen, "c4c3", "g8e7 f5e6").is_none());
@@ -897,17 +743,15 @@ mod tests {
         let left = wrong("4k3/6b1/8/8/8/8/7P/R3K3 w - - 0 1", "h2h3", "g7a1 e1e2").unwrap();
         assert!(left.1.contains("was already under attack, and it still is"));
         let opened = wrong("4k3/6b1/8/8/8/8/1P6/R3K3 w - - 0 1", "b2b4", "g7a1 e1e2").unwrap();
-        assert!(
-            opened
-                .1
-                .starts_with("Moving the pawn opened the way to your rook on a1")
+        assert_eq!(
+            opened.1,
+            "Now Bxa1 wins the rook. Moving the pawn opened the way to your rook on a1."
         );
         let guard = "4k3/6b1/8/8/3N4/8/3Q3P/4K3 w - - 0 1";
         let guard = wrong(guard, "d2h6", "g7d4 e1e2").unwrap();
-        assert!(
-            guard
-                .1
-                .starts_with("The queen was protecting your knight on d4")
+        assert_eq!(
+            guard.1,
+            "Now Bxd4 wins the knight. The queen was protecting your knight on d4."
         );
     }
 
@@ -934,9 +778,8 @@ mod tests {
         assert_eq!(kind, Kind::Fork);
         assert!(text.contains("One knight attacks your king"), "{text}");
         let fen = "r7/2P1k3/8/8/8/8/7p/7K b - - 0 1";
-        let (kind, text) = wrong(fen, "a8a2", "c7c8n e7e6").unwrap();
-        assert_eq!(kind, Kind::Promotion);
-        assert!(text.ends_with("become a knight."), "{text}");
+        // A knight for a pawn comes to two points, and that is not enough to say anything.
+        assert!(wrong(fen, "a8a2", "c7c8n e7e6").is_none());
     }
 
     #[test]
@@ -959,7 +802,7 @@ mod tests {
         );
         let missed = answer.missed.unwrap();
         assert_eq!(missed.kind, Kind::HangingPiece);
-        assert!(missed.text.contains("Nothing was protecting it"));
+        assert_eq!(missed.detail.as_deref(), Some("Nothing was protecting it."));
         assert_eq!(answer.best.as_deref(), Some("Rxd5"));
 
         let saved = ask(
@@ -985,6 +828,132 @@ mod tests {
     }
 
     #[test]
+    fn a_promotion_that_costs_as_much_as_it_brings_is_not_mentioned() {
+        // The new queen is taken two moves later.
+        let fen = "4k3/8/8/8/8/p6P/8/4K2R w - - 0 1";
+        let text = "a3a2 h4h5 a2a1q e1e2 a1h1";
+        assert_eq!(wrong(fen, "h3h4", text).unwrap().0, Kind::Promotion);
+        let taken = "a3a2 h4h5 a2a1q e1e2 a1b1 h1b1";
+        assert!(wrong(fen, "h3h4", taken).is_none_or(|(kind, _)| kind != Kind::Promotion));
+    }
+
+    #[test]
+    fn a_pawn_that_falls_needs_a_second_look() {
+        let fen = "4k3/8/8/8/8/2b5/1P5P/6K1 w - - 0 1";
+        let mut question = Question {
+            fen: fen.into(),
+            played: "g1h1".into(),
+            best: vec![],
+            reply: words("c3b2 h1g2"),
+            before: None,
+            after: None,
+            proof: Proof::default(),
+        };
+        let first = explain(&question).unwrap();
+        assert!(first.wrong.is_none());
+        let wanted = "4k3/8/8/8/8/8/1b5P/7K w - - 0 2";
+        assert_eq!(first.look.wrong.as_deref(), Some(wanted));
+        // Only when it leads to more is a pawn the reason for a blunder.
+        question.proof.wrong = Some(words("h1g2 b2e5 g2f3 e5h2 f3g2"));
+        let (kind, text) = said(explain(&question).unwrap().wrong.unwrap());
+        assert_eq!((kind, text.as_str()), (Kind::Pawn, "Now Bxb2 wins a pawn."));
+        question.proof.wrong = Some(words("h1g2 b2e5 h2h4"));
+        let second = explain(&question).unwrap();
+        assert!(second.wrong.is_none() && second.look.wrong.is_none());
+    }
+
+    #[test]
+    fn a_threat_that_can_only_be_met_by_giving_something_up() {
+        // All of these are from real games.
+        let fen = "r2r2k1/b2Qnppp/p1Bp4/4q3/2b5/2N1P1P1/PP1B1P1P/R3R1K1 w - - 3 17";
+        let reply = "d8c8 c7c8 a8c8 c6g2 h7h6 b2b3 c4d3 a1c1 c8c7";
+        let (kind, text) = wrong(fen, "d7c7", reply).unwrap();
+        assert_eq!(kind, Kind::Threat);
+        assert_eq!(
+            text,
+            "This allows Rdc8, and stopping Rxc7 costs too much. In the best line it still wins a \
+             queen for a rook in 2 moves."
+        );
+        // A knight for a pawn is too little to be sure.
+        let fen = "3b1k2/pB3n1p/8/5RPP/1P2K3/r7/8/8 b - - 2 31";
+        let reply = "b7d5 a3e3 e4d4 e3e7 d5f7 g5e3 d4d3 e3h6 f7a2 f8e8";
+        assert!(wrong(fen, "d8g5", reply).is_none());
+    }
+
+    #[test]
+    fn material_that_falls_some_moves_later() {
+        let fen = "4r3/4P3/3k1K2/8/1p6/8/8/3R4 b - - 2 52";
+        let reply = "d1d4 e8e7 f6e7 c7b6 d4b4 b6c5 b4e4 c5b5 e4e6 b5c5";
+        let best = "d6c5 d1c1 c5d4 c1b1 e8e7 b1b4 d4c3 f6e7 c3b4 e7f8 b4a5 f8g7 a5b4";
+        let answer = ask(fen, "d6c7", best, reply);
+        assert_eq!(
+            answer.cure.as_deref(),
+            Some("After Kc5, Rd4 would lose the rook.")
+        );
+        let (kind, text) = said(answer.wrong.unwrap());
+        assert_eq!(kind, Kind::Later);
+        assert_eq!(
+            text,
+            "This allows Rd4, which wins a rook for a pawn in 2 moves."
+        );
+        // Without the last capture, the line proves nothing.
+        assert!(wrong(fen, "d6c7", "d1d4 e8e7").is_none());
+    }
+
+    #[test]
+    fn a_pawn_ending_needs_the_chances() {
+        let fen = "8/8/1k6/2P5/P7/2K5/P7/8 b - - 0 46";
+        let lines = (
+            "b6c5 c3b3 c5b6 b3b4 b6a6 a4a5",
+            "c3d4 a5a6 d4d5 a6b7 d5d6 b7a7",
+        );
+        let lost = judged(fen, "b6a5", lines, (0.5, 0.02)).wrong.unwrap();
+        let (kind, text) = said(lost);
+        assert_eq!(kind, Kind::PawnEnding);
+        assert_eq!(
+            text,
+            "This pawn ending is lost now. The best answer is Kd4."
+        );
+        assert!(judged(fen, "b6a5", lines, (0.5, 0.25)).wrong.is_none());
+
+        let fen = "8/5b2/5p1k/3p1K1P/3P4/5B2/8/8 b - - 2 45";
+        let lines = ("h6g7 h5h6 g7h6 f5f6", "f3h5 h6h5 f5f6 h5g4 f6e6 g4f4 e6d5");
+        let traded = judged(fen, "f7h5", lines, (0.47, 0.04)).wrong.unwrap();
+        assert_eq!(traded.text, "This leads to a pawn ending that is lost.");
+    }
+
+    #[test]
+    fn checks_that_never_end() {
+        let fen = "r2qk3/pppBb2n/3p2pQ/4n3/4P3/8/PPP2P1P/RNB1K3 b Qq - 0 14";
+        let lines = (
+            "d8d7 h6h7 e5f3 e1e2 d7g4 h7g8 e8d7",
+            "h6h3 d7c6 h3c3 c6d7 c3h3",
+        );
+        let answer = judged(fen, "e8d7", lines, (0.7, 0.5));
+        assert_eq!(
+            answer.cure.as_deref(),
+            Some("After Qxd7, Qh3 would lose the queen.")
+        );
+        let (kind, text) = said(answer.wrong.unwrap());
+        assert_eq!(kind, Kind::Perpetual);
+        assert_eq!(
+            text,
+            "This allows a draw by perpetual check. It starts with Qh3+, and the checks never end."
+        );
+        // The same line, but the engine does not call it a draw.
+        let other = judged(fen, "e8d7", lines, (0.7, 0.4)).wrong;
+        assert!(other.is_none_or(|c| c.kind != Kind::Perpetual));
+
+        let fen = "1r6/2p1nQpk/R4R2/4P3/6p1/2p1P3/1P4PK/3q4 b - - 1 28";
+        let lines = (
+            "g4g3 h2g3 d1e1 g3f3 e1f1 f3g3 f1e1",
+            "f7h5 g8h6 f6h6 g7h6 h5f7 h7h8 a6h6",
+        );
+        let missed = judged(fen, "e7g8", lines, (0.5, 0.02)).missed.unwrap();
+        assert_eq!(missed.text, "You had a draw by perpetual check.");
+    }
+
+    #[test]
     fn stays_silent_when_its_own_engine_sees_no_blunder() {
         let question = |after: f64| Question {
             fen: "6N1/8/p1b3p1/Pp3kP1/2p2P2/P3K3/8/8 b - - 8 52".into(),
@@ -993,6 +962,7 @@ mod tests {
             reply: ["g8e7", "f5e6", "e7c6"].map(String::from).to_vec(),
             before: Some(0.5),
             after: Some(after),
+            proof: Proof::default(),
         };
         assert!(explain(&question(0.2)).unwrap().wrong.is_some());
         assert!(explain(&question(0.4)).unwrap().wrong.is_none());
