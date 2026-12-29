@@ -8,7 +8,7 @@ import { Engine } from "./engine.ts";
 import { findings } from "./findings.ts";
 import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { contrast } from "./home.ts";
-import { Job, status, strip, worth } from "./job.ts";
+import { Job, status, Strip, worth } from "./job.ts";
 import { file, Judges } from "./judge.ts";
 import { level, strength } from "./level.ts";
 import { batches } from "./lichess.ts";
@@ -370,14 +370,19 @@ async function forget(): Promise<void> {
   boardColour();
 }
 
+const strip = new Strip(
+  byId("job"),
+  (now) => void present(now.who, snapshot(now)),
+  endJob,
+);
+
 /** The strip at the edge of every page, except where the job has the page to itself. */
 function tellJob(): void {
   const box = byId("job");
   const running = job;
   box.hidden = !running || !byId("scoring").hidden || !byId("reading").hidden;
   if (!running || box.hidden) return;
-  const renew = () => void present(running.who, snapshot(running));
-  box.replaceChildren(...strip(running, latest?.judged.games ?? 0, renew, endJob));
+  strip.tell(running, latest?.judged.games ?? 0);
 }
 
 function nothing(who: Who): void {
