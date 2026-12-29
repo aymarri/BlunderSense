@@ -23,8 +23,8 @@ import polars as pl
 
 from blundersense.data import load
 from blundersense.level import CLUSTER, NINETY, SPREAD, covered
-from blundersense.own import Change
-from blundersense.persistence import log_odds, player_id, probability
+from blundersense.own import Change, inputs
+from blundersense.persistence import player_id, probability
 
 SPEEDS = ["bullet", "blitz", "rapid"]
 MOVES = [-600, -400, -200, 0, 200, 400, 600, 800, 1000]
@@ -121,9 +121,7 @@ def tables(stem: str, change: Change) -> tuple[pl.DataFrame, np.ndarray]:
     for by in MOVES:
         # Only the ratings differ, but the order of games may too.
         table = load(Path(f"{stem}{by:+}.parquet")).sort("game_id", "ply")
-        z = log_odds(table["typical"].to_numpy())
-        rating = (table["mover_rating"].to_numpy().astype(float) - 1500) / 400
-        columns.append(z + change[0] + change[1] * z + change[2] * rating)
+        columns.append(inputs(table, change)[:, 1])
         if by == 0:
             rows = table
     return rows, np.column_stack(columns)
@@ -279,7 +277,7 @@ def main() -> None:
     parser.add_argument("--single", help="fit: start of the names of the tables")
     parser.add_argument("--whole", help="fit: start of the names of the tables")
     parser.add_argument("--who", type=Path)
-    parser.add_argument("--change", type=Path, default=Path("reports/own-scores/unasked.json"))
+    parser.add_argument("--change", type=Path, default=Path("reports/own-scores/change.json"))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.step == "move":
@@ -303,8 +301,7 @@ def main() -> None:
         lines = who.select(pl.format("{} {}", "game_id", "side"))
         (args.out / "whole.pgn.sides").write_text("\n".join(lines.to_series()) + "\n")
         return
-    # Rounded like OWN_CHANGE in extractor/src/web.rs, which the app adds to games it scored itself.
-    change = tuple(round(part, 3) for part in json.loads(args.change.read_text())["change"])
+    change = tuple(json.loads(args.change.read_text()))
     who = pl.read_csv(args.who, schema_overrides={"player": pl.UInt64, "game_id": pl.String})
     found = study(tables(args.single, change), tables(args.whole, change), who)
     text = json.dumps(found, indent=2)
