@@ -88,20 +88,37 @@ export function status({ progress: { done, total, left, paused }, over, trouble 
   return paused ? `Paused. ${so}.` : `${so}, ${timeLeft(left)}.`;
 }
 
-/** The strip that stays in sight on every page while a job runs. `shown` is how many games the
- * report on show has, and `renew` shows the rest. */
-export function strip(job: Job, shown: number, renew: () => void, close: () => void): HTMLElement[] {
-  const fresh = job.judged.games - shown;
-  const button = (text: string, onclick: () => void, kind = "quiet") =>
-    make("button", { type: "button", class: kind, onclick }, text);
-  return [
-    make("p", {}, status(job)),
-    make(
-      "div",
-      { class: "row" },
-      fresh > 0 && button(`Add ${fresh} to the report`, renew, "quiet strong"),
-      !job.over && button(job.progress.paused ? "Go on" : "Pause", job.pause),
-      job.over ? button("Close", close) : button("Stop", job.stop),
-    ),
-  ];
+/**
+ * The strip that stays in sight on every page while a job runs. It keeps its buttons and only changes
+ * the words on them, because a new button in the middle of a tap would swallow the tap.
+ */
+export class Strip {
+  #words = make("p");
+  #add: HTMLButtonElement;
+  #pause: HTMLButtonElement;
+  #end: HTMLButtonElement;
+  #job?: Job;
+
+  /** `renew` brings the report up to date with a job. */
+  constructor(box: HTMLElement, renew: (job: Job) => void, close: () => void) {
+    const button = (kind: string, act: (job: Job) => void) =>
+      make("button", { type: "button", class: kind, onclick: () => this.#job && act(this.#job) });
+    this.#add = button("quiet strong", renew);
+    this.#pause = button("quiet", (job) => job.pause());
+    this.#end = button("quiet", (job) => (job.over ? close() : job.stop()));
+    const row = make("div", { class: "row" }, this.#add, this.#pause, this.#end);
+    box.replaceChildren(this.#words, row);
+  }
+
+  /** `shown` is how many games the report on show has. */
+  tell(job: Job, shown: number): void {
+    this.#job = job;
+    const fresh = job.judged.games - shown;
+    this.#words.textContent = status(job);
+    this.#add.hidden = fresh <= 0;
+    this.#add.textContent = `Add ${fresh} to the report`;
+    this.#pause.hidden = job.over;
+    this.#pause.textContent = job.progress.paused ? "Go on" : "Pause";
+    this.#end.textContent = job.over ? "Close" : "Stop";
+  }
 }
