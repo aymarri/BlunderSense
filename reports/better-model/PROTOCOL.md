@@ -1,0 +1,64 @@
+# Protocol: a better model
+
+Written on 29 December 2026, before anything was trained for it. The model in the app learned from October
+2026, from players rated 800 to 2200. This is the attempt to replace it. If it doesn't clearly beat the present
+one, the present one stays.
+
+## The games
+
+All from Lichess, rated, bullet to rapid, between two people, with engine scores and clocks. From each month an
+even sample is taken, not its first days.
+
+| Part | From | For |
+|---|---|---|
+| Learning | April to September 2026, and the first half of the October sample | the trees and the networks |
+| Choosing | the second half of the October sample | the weights of a blend, then which candidate is best |
+| Test | parts of November 2026 that no other step has read | the marks below, once |
+
+- **Ratings 600 to 2600**, all three speeds. Games between 1200 and 2000 are the most common by far, so some of them are
+  left out for learning, by rating alone. The rating is an input, so this does not bend the chances.
+- **Lichess's scores** changed size on 26 July and 6 September 2026. Scores from before are converted first, with the
+  factors from [own-scores](../own-scores/README.md).
+- The present model learned from October. It is never compared with a candidate on October, only on November.
+
+## New inputs
+
+The present model sees 24 numbers next to the board. The new ones, 23 more, say what the extractor knows anyway or can
+work out without an engine: the best capture for each side after all exchanges, how many moves lose material at
+once, threats, pins, attackers near the kings, passed pawns, pieces with nowhere to go, how much has gone
+wrong in this game so far, and the time both players took for their last moves. None of them needs an engine or
+knows the move that was played.
+
+The network also sees the last move, and how often each square is attacked by each side.
+
+## Candidates
+
+1. Trees with the old inputs
+2. Trees with the new inputs
+3. The network at its present size (64 wide, 5 blocks), with the new inputs
+4. A bigger network (96 wide, 6 blocks)
+5. A blend of the better trees with either network
+
+The one with the lowest log loss on the choosing games is taken, if it can keep marks 3 and 4. The bigger network is only
+taken when it is better than the smaller one with the whole 95% interval.
+
+## Pass marks on the test games
+
+The chosen model goes in only if it passes all four:
+
+1. **Clearly better.** Its log loss is lower than that of the present model on the same decisions. The 95% interval of the
+   difference, over games drawn again and again, lies completely on the better side.
+2. **Right within 1 point** in every band: ratings in steps of 200 from 600 to 2600, time left under 5, 10, 20, 40,
+   90 and 180 seconds and above, and each speed. A band with fewer than 10,000 decisions is joined with its
+   neighbour, because luck alone could move it by a point.
+3. **Under 5 MB** as the file that the app loads.
+4. **Not noticeably slower.** Judging the same games in Chromium, slowed down four times like a phone, takes at
+   most 1.5 times as long.
+
+The test runs once. The result is published in any case.
+
+## If it passes
+
+Everything that rests on the model is done again before it goes in: the range of the level, the two habits, the
+chances of the practice positions, the corrections for the app's own scores and for chess.com, and the test that Python
+and the browser give the same chances.
