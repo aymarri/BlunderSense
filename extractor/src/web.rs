@@ -9,6 +9,7 @@ use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanP
 use crate::explain::{self, Answer, Kind, Question};
 use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
+use crate::score::Scale;
 use crate::split::{annotated_games, timed_games};
 use crate::themes::{self, WAYS};
 use crate::{bare_game, parse_game};
@@ -118,7 +119,10 @@ fn fen_of(pos: &Chess) -> String {
 
 fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     let me = player_id(player.trim().to_ascii_lowercase().as_bytes());
-    let options = Options::default();
+    let options = Options {
+        scale: Scale::ByDate,
+        ..Options::default()
+    };
     let mut found = Games::default();
     let read = annotated_games(pgn.as_bytes(), |game| {
         let rows = parse_game(game, &options);
