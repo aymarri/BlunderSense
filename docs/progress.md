@@ -13,7 +13,7 @@ how each could fail are in [plan.md](plan.md).
 | 10 | Any game, not only analysed ones | done |
 | 11 | chess.com | done, except blitz |
 | 12 | Your games and your progress | done |
-| 13 | Training that is worth doing | |
+| 13 | Training that is worth doing | next |
 | 14 | More explanations, just as true | |
 | 15 | Second study: when do people go wrong? | |
 | 16 | A better model | |

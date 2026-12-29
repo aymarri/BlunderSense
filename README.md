@@ -88,7 +88,8 @@ Full write ups: [predicting blunders](reports/first-results/README.md),
 [do narrow themes last?](reports/narrow-themes/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md),
 [are the explanations true?](reports/explanations/README.md),
-[can the app score games itself?](reports/own-scores/README.md) and
+[can the app score games itself?](reports/own-scores/README.md),
+[what does a chess.com rating mean?](reports/chess-com/README.md) and
 [are you getting better?](reports/progress/README.md)
 
 ## Beat a 2250
