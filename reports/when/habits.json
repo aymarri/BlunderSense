@@ -1,0 +1,53 @@
+{
+  "players": 1017,
+  "games": 292645,
+  "decisions": 13656298,
+  "themes": {
+    "bad square": {
+      "holds": true,
+      "alternating": {
+        "players": 989,
+        "median_decisions_per_half": 183.0,
+        "both_halves": 0.43350160799545473,
+        "opponents": 0.0052061935117824745,
+        "own_agreement": 0.42829541448367225,
+        "low": 0.32315791377723896,
+        "high": 0.5073206962687274,
+        "true_spread": 0.2206767785654334
+      },
+      "in time order": {
+        "players": 987,
+        "median_decisions_per_half": 182.0,
+        "both_halves": 0.420921841563559,
+        "opponents": -0.01793016043946505,
+        "own_agreement": 0.420921841563559,
+        "low": 0.3304906178788734,
+        "high": 0.4976345651093446,
+        "true_spread": 0.2168433621376648
+      }
+    },
+    "wrong capture": {
+      "holds": true,
+      "alternating": {
+        "players": 989,
+        "median_decisions_per_half": 183.0,
+        "both_halves": 0.37442476508956585,
+        "opponents": -0.020105199374153525,
+        "own_agreement": 0.37442476508956585,
+        "low": 0.2717997938771633,
+        "high": 0.4634147044513755,
+        "true_spread": 0.17094089055978953
+      },
+      "in time order": {
+        "players": 987,
+        "median_decisions_per_half": 182.0,
+        "both_halves": 0.3927088761440767,
+        "opponents": -0.0018002939613043951,
+        "own_agreement": 0.3927088761440767,
+        "low": 0.287233420170361,
+        "high": 0.47848205283260464,
+        "true_spread": 0.17461801974306518
+      }
+    }
+  }
+}
