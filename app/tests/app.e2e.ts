@@ -473,6 +473,42 @@ test("games that an older version of the app kept are still there", async ({ pag
   await expect(page.locator("#report .summary")).toContainText(" in 19 games");
 });
 
+test("opening an older copy leaves the practice of this device alone", async ({ page }) => {
+  await page.goto("/#practice=1400");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(page.locator("#practice .pips .wrong")).toHaveCount(1);
+  const stored = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ id: string; step: number }[]>((done, fail) => {
+          const opening = indexedDB.open("blundersense");
+          opening.onerror = () => fail(opening.error);
+          opening.onsuccess = () => {
+            const asking = opening.result.transaction("cards").objectStore("cards").getAll();
+            asking.onsuccess = () => (opening.result.close(), done(asking.result));
+          };
+        }),
+    );
+  await expect.poll(async () => (await stored()).length).toBe(1);
+  const [here] = await stored();
+  const other = { ...here, id: "other", task: { ...(here as any).task, id: "other" } };
+  const old = { app: "BlunderSense", version: 2, games: [], cards: [{ ...here, step: 4 }, other] };
+  await page.goto("/#findings");
+  await page.locator("#findings").getByLabel("A file that BlunderSense saved").setInputFiles({
+    name: "old.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(old)),
+  });
+  await expect(page.locator("#findings")).toContainText("0 games added.");
+  const now = await stored();
+  expect(now.map(({ id, step }) => [id, step])).toEqual(
+    [
+      [here.id, 0],
+      ["other", 0],
+    ].sort(),
+  );
+});
+
 test("a copy of the games can be saved, and opened after everything was deleted", async ({ page }) => {
   await answer(page, games(20));
   await ask(page, "Tester");
