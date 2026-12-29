@@ -1,4 +1,5 @@
 /** Charts of what the studies found. The numbers come straight from the files that the studies wrote. */
+import ratings from "../../reports/chess-com/conversion.json";
 import chances from "../../reports/first-results/results.json";
 import themes from "../../reports/narrow-themes/results.json";
 import months from "../../reports/own-scores/months.json";
@@ -126,6 +127,46 @@ export function weaknesses(): HTMLElement {
   );
 }
 
+/** The same number means more on chess.com. */
+export function elsewhere(): HTMLElement {
+  const { bullet, rapid } = ratings.speeds;
+  const rows = Object.entries(rapid.lichess).map(([there, { rating }]) => ({
+    there: Number(there),
+    here: Math.round(rating / 10) * 10,
+  }));
+  const each = 38;
+  const { element } = plot(rows.length * each, (svg, { width }) => {
+    const [least, most] = [rows[0].there, rows[rows.length - 1].here];
+    const x = (rating: number) => 44 + ((rating - least) / (most - least)) * (width - 88);
+    for (const [i, { there, here }] of rows.entries()) {
+      const y = (i + 0.5) * each;
+      svg.append(
+        draw("line", { class: "range all", x1: x(there), x2: x(here), y1: y, y2: y }),
+        draw("circle", { class: "there", cx: x(there), cy: y, r: 5 }),
+        draw("circle", { class: "all", cx: x(here), cy: y, r: 6 }),
+        words(x(there) - 12, y + 5, String(there), "end"),
+        words(x(here) + 12, y + 5, String(here)),
+      );
+    }
+  });
+  const asked = Object.entries({ Rapid: rapid, Bullet: bullet });
+  return figure(
+    "Players who blunder equally often in rapid",
+    element,
+    numbers(
+      ["Speed", "On chess.com", "On Lichess", "95% range"],
+      asked.flatMap(([speed, { lichess }]) =>
+        Object.entries(lichess).map(([there, { rating, low, high }]) => [
+          speed,
+          there,
+          rating.toFixed(0),
+          `${low.toFixed(0)} to ${high.toFixed(0)}`,
+        ]),
+      ),
+    ),
+    key(["there", "Rating on chess.com"], ["all", "Rating on Lichess"]),
+  );
+}
 
 /** The same kind of game, month after month. What changes is how Lichess scored it. */
 export function years(): HTMLElement {

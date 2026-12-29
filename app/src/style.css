@@ -1527,6 +1527,23 @@ figcaption {
   vertical-align: 4px;
 }
 
+.means .there::before,
+.means .all::before {
+  border-radius: 50%;
+  background: var(--pen);
+}
+
+.means .there::before {
+  box-shadow: inset 0 0 0 3px var(--soft);
+  background: none;
+}
+
+.plot circle.there {
+  fill: var(--paper);
+  stroke: var(--soft);
+  stroke-width: 3;
+}
+
 .plot .bar {
   fill: var(--standing);
 }

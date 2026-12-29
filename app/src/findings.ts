@@ -1,6 +1,6 @@
 /** What the studies found, and what they did not. The numbers are from the pages in reports/. */
 import { make } from "./dom.ts";
-import { rightChances, weaknesses, years } from "./studies.ts";
+import { elsewhere, rightChances, weaknesses, years } from "./studies.ts";
 
 const REPORTS = "https://github.com/aymarri/BlunderSense/blob/main/reports";
 
@@ -91,6 +91,16 @@ const FINDINGS: Finding[] = [
       "both gave the same number of blunders over expected, within 1%. That was the third test. The first " +
       "two failed: one because of the changes above, the other because of bullet.",
     source: "own-scores",
+  },
+  {
+    state: "fails",
+    title: "“1000 is 1000 on every site”",
+    text:
+      "Players rated 1000 in rapid on chess.com blunder about as often as 1270s on Lichess. That comes " +
+      "from 8,800 public games, and your report allows for it. Bullet and rapid passed their test. Blitz " +
+      "missed one of three marks, so blitz games from there are shown without a comparison.",
+    source: "chess-com",
+    chart: elsewhere,
   },
   {
     state: "open",
