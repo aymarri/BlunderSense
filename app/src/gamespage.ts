@@ -3,7 +3,6 @@ import { count, day, make } from "./dom.ts";
 import { outcome, tally } from "./gamepage.ts";
 import { rare } from "./level.ts";
 import type { Entry, Result } from "./library.ts";
-import { legend } from "./pile.ts";
 
 /** A thousand games at once would make a phone slow. */
 const AT_ONCE = 40;
@@ -97,12 +96,22 @@ export function gamesPage(entries: Entry[], ...rest: (HTMLElement | false)[]): H
     make("h1", { tabindex: "-1" }, `${count(entries.length, "game")}, newest first.`),
     filters.length > 0 && make("div", { class: "filters" }, ...filters),
     sum,
-    legend(),
+    key(),
     list,
     further,
     ...rest,
   ].filter((part) => part !== false);
 }
+
+const key = () =>
+  make(
+    "p",
+    { class: "key" },
+    make("i", { class: "yours" }),
+    "Rare: few others go wrong there.",
+    make("i"),
+    "Common.",
+  );
 
 function row(entry: Entry): HTMLElement {
   const { kept, blunders, expected, speed, opening, against } = entry;
@@ -118,7 +127,7 @@ function row(entry: Entry): HTMLElement {
       make(
         "span",
         { class: "soft" },
-        [date && day(date), capital(speed), `against ${against}`, opening].filter(Boolean).join(", "),
+        [date && day(date), speed, `against ${against}`, opening].filter(Boolean).join(", "),
       ),
       make(
         "span",

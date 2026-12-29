@@ -1056,7 +1056,7 @@ summary span {
     align-items: start;
   }
 
-  .message {
+  #report .message {
     grid-area: message;
   }
 
@@ -1109,8 +1109,16 @@ summary span {
   text-overflow: ellipsis;
 }
 
-#games .legend {
-  max-width: 620px;
+.key {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.key i:not(:first-child) {
+  margin-left: 8px;
 }
 
 .games {
@@ -1160,14 +1168,17 @@ summary span {
   display: none;
 }
 
-.spots i {
+.spots i,
+.key i {
+  flex: none;
   width: 11px;
   height: 11px;
   border-radius: 50%;
   background: var(--pen);
 }
 
-.spots .yours {
+.spots .yours,
+.key .yours {
   background: var(--yours);
 }
 
@@ -1258,7 +1269,7 @@ figcaption {
 }
 
 .played .now {
-  margin: 0 0 12px;
+  margin: 10px 0 6px;
   font-weight: 700;
 }
 
@@ -1302,12 +1313,21 @@ tbody th {
 
   #game {
     display: grid;
-    grid-template-columns: 1fr 440px;
+    grid-template: "message played" auto "reasons played" 1fr / 1fr 440px;
     column-gap: 56px;
     align-items: start;
   }
 
+  #game .message {
+    grid-area: message;
+  }
+
+  .reasons {
+    grid-area: reasons;
+  }
+
   .played {
+    grid-area: played;
     padding-top: 14px;
   }
 }

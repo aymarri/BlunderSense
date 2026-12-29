@@ -18,7 +18,6 @@ import { began, EXAMPLE, isOwn, judgedOf, type Kept } from "./library.ts";
 import { batches } from "./lichess.ts";
 import pieces from "./pieces.svg?raw";
 import { legend, Pile } from "./pile.ts";
-import { chooser, forLevel, fromOwn, nearest, training } from "./practice.ts";
 import { judge, waiting } from "./reading.ts";
 import { entriesOf, ownTasks, type Report, report } from "./report.ts";
 import type { Waiting } from "./scorer.ts";
@@ -169,6 +168,7 @@ function display(found: Report, with_: Tools): void {
 async function read(who: Who): Promise<void> {
   const here = begin(`Reading the games of ${who.name}`);
   try {
+    check();
     const [saved, visit] = await Promise.all([savedGames(who), lastVisit(who)]);
     const start = saved.filter((game): game is Kept => !!game.decisions);
     const done = new Set(start.filter(({ pgn }) => !isOwn(pgn)).map(({ id }) => id));
@@ -344,6 +344,13 @@ async function forget(): Promise<void> {
   await forgetAll();
   fill({ site: LICHESS, name: "" });
   boardColour();
+  latest = empty = undefined;
+  tellTabs();
+  byId("games").replaceChildren(
+    make("h1", { tabindex: "-1" }, "Nothing is kept here any more."),
+    make("a", { class: "main", href: "#" }, "Back to the first page"),
+  );
+  byId("games").querySelector("h1")!.focus();
 }
 
 /** Games came in from a file, so what is on show is out of date. */
@@ -386,6 +393,7 @@ function nothing(who: Who): void {
 async function example(): Promise<void> {
   const here = begin("Reading the example games");
   try {
+    check();
     const { kept } = await judge({
       player: EXAMPLE,
       start: [],
@@ -406,8 +414,9 @@ async function example(): Promise<void> {
   }
 }
 
-/** The list of games, or one of them. On a fresh start they belong to the last player. */
-async function lookAt(id: string | null): Promise<void> {
+/** The list of games, or one of them, like "abcdefgh/34" for the 34th half move. On a fresh start they
+ * belong to the last player. */
+async function lookAt(what: string | null): Promise<void> {
   if (!latest) {
     const who = job?.who ?? remembered();
     if (who) return read(who);
@@ -415,32 +424,36 @@ async function lookAt(id: string | null): Promise<void> {
     return show("home");
   }
   const found = latest;
-  const entry = id !== null && entriesOf(found).find(({ kept }) => kept.id === id);
+  const [id, ply] = (what ?? "").split("/");
+  const entry = entriesOf(found).find(({ kept }) => kept.id === id);
   if (!entry) return show("games");
   const with_ = await tools();
   if (latest !== found) return;
-  byId("game").replaceChildren(...gamePage(entry, found.who?.site, with_));
+  byId("game").replaceChildren(...gamePage(entry, found.who?.site, with_, ply ? Number(ply) : undefined));
   show("game");
 }
 
 /** The page to choose on, or a session: "own", "set" for the nearest rating, or a rating. */
 async function practise(what: string | null): Promise<void> {
-  const decisions: Decision[] = judgedOf(latest?.kept ?? []).decisions;
-  const rating = usualRating(decisions);
-  const own = ownTasks(decisions.filter(isBlunder));
-  const wanted = what === "own" && own.length ? own : null;
-  if (!what || (what === "own" && !wanted)) {
-    byId("practice").replaceChildren(...chooser(own.length, rating, (!!latest && !latest.who)));
-    return show("practice");
-  }
-  const level = nearest(Number(what) || (rating ?? 1500));
-  const tasks = wanted ? fromOwn(wanted) : forLevel(level);
-  const heading = wanted ? "Your own blunders, once more" : `Positions for ${level}`;
   const asked = location.hash;
   try {
-    const with_ = await tools();
+    // The positions are only loaded by those who want them.
+    const { chooser, forLevel, fromOwn, nearest, training } = await import("./practice.ts");
+    const decisions: Decision[] = judgedOf(latest?.kept ?? []).decisions;
+    const rating = usualRating(decisions);
+    const own = ownTasks(decisions.filter(isBlunder));
+    const wanted = what === "own" && own.length ? own : null;
+    let page: HTMLElement[];
+    if (!what || (what === "own" && !wanted)) {
+      page = chooser(own.length, rating, !!latest && !latest.who);
+    } else {
+      const level = nearest(Number(what) || (rating ?? 1500));
+      const tasks = wanted ? fromOwn(wanted) : forLevel(level);
+      const heading = wanted ? "Your own blunders, once more" : `Positions for ${level}`;
+      page = training(await tools(), tasks, heading);
+    }
     if (location.hash !== asked) return;
-    byId("practice").replaceChildren(...training(with_, tasks, heading));
+    byId("practice").replaceChildren(...page);
     show("practice");
   } catch (error) {
     sorry(error, "The practice page could not be loaded. Try again.");
@@ -475,7 +488,7 @@ function route(): void {
     if (same(job?.who, who) && !job?.over) return show("scoring");
     return void read(who);
   }
-  if (page === "example") return (!!latest && !latest.who) ? show("report") : void example();
+  if (page === "example") return latest && !latest.who ? show("report") : void example();
   if (page === "practice") return void practise(value);
   if (page === "games" || page === "game") return void lookAt(value);
   if (page === "findings") {

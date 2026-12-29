@@ -4,7 +4,7 @@ import { draw, make } from "./dom.ts";
 import { rare } from "./level.ts";
 import type { Blunder } from "./types.ts";
 
-const HEIGHT = 150;
+const HEIGHT = 124;
 /** Room for the largest dot at the edges. */
 const EDGE = 9;
 
@@ -43,7 +43,7 @@ export class Chances {
     this.element = make(
       "figure",
       { class: "chances" },
-      make("figcaption", {}, "Your winning chances, move by move"),
+      make("figcaption", { class: "unseen" }, "Your winning chances, move by move"),
       element,
       this.#slider,
     );
@@ -79,8 +79,8 @@ export class Chances {
       svg.append(draw("path", { class: part === 0.5 ? "half" : "grid", d: `M0 ${y(part)}H${width}` }));
     }
     svg.append(
-      words(width, y(1) + 13, "100%", "end"),
-      words(width, y(0.5) + 13, "50%", "end"),
+      words(0, y(1) + 13, "Winning"),
+      words(0, y(0) - 4, "Losing"),
       draw("path", { class: "now", d: `M${x(this.#at)} 0V${height}` }),
     );
     // Without scores there is a gap, for example in the opening moves.

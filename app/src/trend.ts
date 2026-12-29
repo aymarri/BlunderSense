@@ -4,7 +4,7 @@ import { count, day, draw, make } from "./dom.ts";
 import type { Entry } from "./library.ts";
 import { change, type Change, direction, FEWEST, MOST } from "./progress.ts";
 
-const HEIGHT = 170;
+const HEIGHT = 140;
 /** Half as often at the bottom, twice as often at the top, like the scale of the level. */
 const TWICE = 1;
 

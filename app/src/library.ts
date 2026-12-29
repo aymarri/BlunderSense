@@ -35,9 +35,11 @@ export class Library {
     this.#games.set(game.id, game);
   }
 
-  /** From the oldest to the newest. */
+  /** From the oldest to the newest. The example games only know the day, so their number decides. */
   all(): Kept[] {
-    return [...this.#games.values()].sort((a, b) => began(a) - began(b));
+    return [...this.#games.values()].sort(
+      (a, b) => began(a) - began(b) || a.id.localeCompare(b.id, "en", { numeric: true }),
+    );
   }
 }
 

@@ -340,7 +340,7 @@ function blunderPanel(tools: Tools): Panel {
       common.textContent = commonly(blunder.chance);
       facts.replaceChildren(
         `You had ${clock(blunder.clock)} left. ${fell(blunder)} `,
-        make("a", { href: `#game=${blunder.game}` }, "See the whole game"),
+        make("a", { href: `#game=${blunder.game}/${blunder.ply}` }, "See the whole game"),
       );
       back.disabled = at === 0;
       on.disabled = at === of - 1;

@@ -4,7 +4,7 @@
  * Some browsers refuse to store anything, for example in private windows. Then everything still
  * works, but has to be done again the next time.
  */
-import { beganAt } from "./games.ts";
+import { idOf } from "./games.ts";
 import type { Kept } from "./library.ts";
 import { LICHESS, type Who } from "./sites.ts";
 import type { Decision } from "./types.ts";
@@ -172,7 +172,7 @@ export async function putBack(text: string): Promise<number> {
   if (app !== "BlunderSense" || !Array.isArray(games)) throw new Error("Not one of our files.");
   const fine = games.filter(
     ({ player, id, pgn }: Saved) =>
-      typeof player === "string" && typeof id === "string" && typeof pgn === "string" && beganAt(pgn),
+      typeof player === "string" && typeof pgn === "string" && id && idOf(pgn) === id,
   );
   const visits = (players as Visited[]).filter(
     ({ player, asked }) => typeof player === "string" && Number.isFinite(asked),

@@ -15,7 +15,13 @@ export const outcome = ({ result, white }: Entry): string =>
 export const numbered = (ply: number, san: string): string =>
   `${Math.floor(ply / 2) + 1}${ply % 2 ? "..." : "."} ${san}`;
 
-export function gamePage(entry: Entry, site: Site | undefined, tools: Tools): HTMLElement[] {
+/** `first` is the half move to begin with. Without it, the first blunder. */
+export function gamePage(
+  entry: Entry,
+  site: Site | undefined,
+  tools: Tools,
+  first: number | undefined = entry.blunders[0]?.ply,
+): HTMLElement[] {
   const { kept, white, blunders, expected } = entry;
   const steps = tools.rust.replay(kept.pgn);
   const byPly = new Map(blunders.map((b) => [b.ply, b]));
@@ -72,7 +78,7 @@ export function gamePage(entry: Entry, site: Site | undefined, tools: Tools): HT
     board.show({ fen, white, move: played?.uci, label: `${say(at)}: ${fen}` });
   }
 
-  go(blunders.length ? blunders[0].ply + 1 : 0);
+  go(first === undefined ? 0 : first + 1);
   const date = kept.decisions[0].date;
   return [
     make(
@@ -83,9 +89,8 @@ export function gamePage(entry: Entry, site: Site | undefined, tools: Tools): HT
       make(
         "p",
         { class: "summary" },
-        `${date ? `${day(date)}, ` : ""}${entry.speed}${entry.opening && `, ${entry.opening}`}. You were ` +
-          `rated ${entry.rating}, your opponent ${entry.against}. In these positions a typical player at ` +
-          `your level makes about ${expected.toFixed(1)}.`,
+        `${date ? `${day(date)}, ` : ""}${entry.speed}, ${entry.rating} against ${entry.against}` +
+          `${entry.opening && `, ${entry.opening}`}. Typical here: ${expected.toFixed(1)} blunders.`,
       ),
       site &&
         make(
@@ -106,9 +111,13 @@ export function gamePage(entry: Entry, site: Site | undefined, tools: Tools): HT
       "div",
       { class: "played" },
       board.element,
-      make("div", { class: "step" }, back, on),
       now,
       chances.element,
+      make("div", { class: "step" }, back, on),
+    ),
+    make(
+      "div",
+      { class: "reasons" },
       jumps.length > 0 && make("div", { class: "moves jumps" }, ...jumps),
       told.element,
       facts,
