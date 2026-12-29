@@ -65,7 +65,7 @@ async function ask(page: Page, name: string) {
   await page.getByRole("button", { name: "Read my games" }).click();
 }
 
-type Row = [string, string[], number];
+type Row = [string, string[], string, number];
 const rowsOf = (name: string) =>
   JSON.parse(readFileSync(new URL(`../public/practice/${name}.json`, import.meta.url), "utf8"));
 /** Only these positions, so that a test knows what it will see. */
@@ -237,7 +237,7 @@ test("pieces can be dragged, and go back when dropped on a wrong square", async 
 });
 
 test("the board turns, and its colour is remembered", async ({ page }) => {
-  await serve(page, "1400", [[START, ["e2e4"], 0.3]]);
+  await serve(page, "1400", [[START, ["e2e4"], "e2e4", 0]]);
   await page.goto("/#practice=1400");
   const corner = page.locator("#practice .squares > :first-child");
   await expect(corner).toHaveAttribute("data-square", "a8");
@@ -670,7 +670,7 @@ test("the known right moves of every level are accepted", async ({ page }) => {
       await page.locator(".promote").getByRole("button", { name: piece }).click();
     }
     await expect(page.locator(".answer")).toContainText("is right.");
-    await expect(page.locator(".others")).toContainText(`players rated ${level} blunder here.`);
+    await expect(page.locator(".others")).toContainText(`In the real game, a player rated about ${level} `);
   }
 });
 

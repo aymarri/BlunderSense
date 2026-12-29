@@ -1,0 +1,155 @@
+{
+  "candidates": {
+    "set": {
+      "depth 18": 1764,
+      "quick": 1406,
+      "kept": 3061,
+      "archive": 286,
+      "deep": 310
+    },
+    "safe": {
+      "kept": 1300,
+      "other reason": 102,
+      "quick": 41,
+      "deep": 39
+    },
+    "take": {
+      "kept": 1533,
+      "quick": 133,
+      "deep": 66
+    }
+  },
+  "positions": {
+    "800": 338,
+    "1000": 340,
+    "1200": 340,
+    "1400": 340,
+    "1600": 339,
+    "1800": 340,
+    "2000": 339,
+    "2200": 340,
+    "2400": 338
+  },
+  "all positions": 3054,
+  "blundered in the real game": {
+    "all": 39.5,
+    "800": 45.6,
+    "1000": 44.1,
+    "1200": 43.8,
+    "1400": 42.9,
+    "1600": 36.3,
+    "1800": 37.4,
+    "2000": 43.1,
+    "2200": 31.8,
+    "2400": 30.2
+  },
+  "chances": {
+    "shift": 0.288,
+    "all": {
+      "positions": 1527,
+      "expected": 40.2,
+      "real": 39.0,
+      "without the correction": 33.9
+    },
+    "by level": {
+      "800": {
+        "positions": 169,
+        "expected": 53.3,
+        "real": 48.5,
+        "without the correction": 46.3
+      },
+      "1000": {
+        "positions": 174,
+        "expected": 48.8,
+        "real": 41.4,
+        "without the correction": 41.9
+      },
+      "1200": {
+        "positions": 184,
+        "expected": 44.9,
+        "real": 46.7,
+        "without the correction": 38.2
+      },
+      "1400": {
+        "positions": 164,
+        "expected": 40.2,
+        "real": 40.9,
+        "without the correction": 33.8
+      },
+      "1600": {
+        "positions": 162,
+        "expected": 40.2,
+        "real": 36.4,
+        "without the correction": 33.7
+      },
+      "1800": {
+        "positions": 165,
+        "expected": 37.4,
+        "real": 37.0,
+        "without the correction": 31.2
+      },
+      "2000": {
+        "positions": 170,
+        "expected": 33.6,
+        "real": 43.5,
+        "without the correction": 27.6
+      },
+      "2200": {
+        "positions": 163,
+        "expected": 31.9,
+        "real": 27.6,
+        "without the correction": 26.2
+      },
+      "2400": {
+        "positions": 176,
+        "expected": 31.0,
+        "real": 28.4,
+        "without the correction": 25.4
+      }
+    }
+  },
+  "drills": {
+    "safe, under 1400": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    },
+    "safe, 1400 to 1800": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    },
+    "safe, over 1800": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    },
+    "take, under 1400": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    },
+    "take, 1400 to 1800": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    },
+    "take, over 1800": {
+      "positions": 320,
+      "best rule": {
+        "rule": "always the same answer",
+        "right": 0.5
+      }
+    }
+  }
+}
