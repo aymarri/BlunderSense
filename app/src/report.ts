@@ -16,6 +16,8 @@ export interface Report {
   judged: Judged;
   /** Why some games are missing, if they are. */
   trouble?: string;
+  /** Scores more games on this device. */
+  more?: () => void;
 }
 
 export interface Tools {
@@ -23,7 +25,7 @@ export interface Tools {
   engine: () => Engine;
 }
 
-export function report({ player, real, judged, trouble }: Report, tools: Tools): HTMLElement[] {
+export function report({ player, real, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
   const { decisions, games } = judged;
   const found = level(decisions, games);
   const blunders = decisions.filter((d) => d.blunder);
@@ -40,6 +42,8 @@ export function report({ player, real, judged, trouble }: Report, tools: Tools):
   const own = ownTasks(blunders).length;
   const mine = blunders.filter(rare).length;
   const habit = habits(blunders);
+  const scoreMore = (kind: string) =>
+    grow && make("button", { type: "button", class: kind, onclick: grow }, "Score more games here");
 
   return [
     make(
@@ -53,9 +57,13 @@ export function report({ player, real, judged, trouble }: Report, tools: Tools):
       make(
         "p",
         { class: "next" },
+        !found.enough && scoreMore("main"),
         make(
           "a",
-          { class: "main", href: own ? "#practice=own" : "#practice=set" },
+          {
+            class: found.enough || !grow ? "main" : "plain",
+            href: own ? "#practice=own" : "#practice=set",
+          },
           own > 1
             ? `Replay your ${own} rarest blunders`
             : own
@@ -70,7 +78,8 @@ export function report({ player, real, judged, trouble }: Report, tools: Tools):
       more(
         "How sure is this?",
         found.enough ? shortRange(found) : "Not yet",
-        ...(found.enough ? [scale(found), range(found)] : [notYet(found, real)]),
+        ...(found.enough ? [scale(found), range(found)] : [notYet(found)]),
+        found.enough && scoreMore("plain"),
       ),
       blunders.length > 0 &&
         more(
@@ -97,7 +106,11 @@ export function report({ player, real, judged, trouble }: Report, tools: Tools):
 }
 
 /** One line that says it all, and opens for the rest. */
-const more = (title: string, short: string, ...inside: (HTMLElement | false)[]): HTMLElement =>
+const more = (
+  title: string,
+  short: string,
+  ...inside: (HTMLElement | false | undefined)[]
+): HTMLElement =>
   make(
     "details",
     {},
@@ -107,7 +120,7 @@ const more = (title: string, short: string, ...inside: (HTMLElement | false)[]):
 
 function summary(found: Level, player: string, real: boolean, rating: number | null): string {
   const who = real ? player : "The example player";
-  const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "analysed game")}`;
+  const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
     `${where}. The lines mark a typical player rated ${rating && Math.round(rating / 10) * 10}: about ` +
     `${Math.round(found.expected)} in the same positions, with the same time left.`
@@ -130,18 +143,29 @@ function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
     real
-      ? make(
-          "p",
-          {},
-          "The engine scores come from Lichess. It only has them for games that somebody asked to " +
-            "have analysed, so games without an analysis are not in here.",
-        )
+      ? sources(decisions, games)
       : make(
           "p",
           {},
           "These are real games from 2017 with the names removed. On this page, “you” is that player.",
         ),
   ];
+}
+
+/** Who scored the games. The two engines are close, but not the same. */
+function sources(decisions: Decision[], games: number): HTMLElement {
+  const own = new Set(decisions.filter((d) => d.own).map((d) => d.game)).size;
+  const theirs = "Lichess analysed them because somebody asked for it.";
+  const ours =
+    "Stockfish scored them on this device. It is a smaller engine with less time than the one Lichess " +
+    "uses, and the numbers here allow for that.";
+  if (!own) return make("p", {}, theirs);
+  if (own === games) return make("p", {}, ours);
+  return make(
+    "p",
+    {},
+    `${count(games - own, "game")}: ${theirs} ${count(own, "game")}: ${ours}`,
+  );
 }
 
 const left = (ratio: number): number =>
@@ -208,18 +232,16 @@ const range = (found: Level): HTMLElement =>
     "p",
     { class: "soft" },
     `${rangeWords(found)}: that is the range these games allow, and it is right 9 times out of 10. ` +
-      "More analysed games make it narrower.",
+      "More games make it narrower.",
   );
 
-function notYet(found: Level, real: boolean): HTMLElement {
-  const more = `About ${count(found.missing, "more analysed game")} would be enough to compare you with other players.`;
-  return make(
+const notYet = (found: Level): HTMLElement =>
+  make(
     "p",
     {},
-    `With this few games, luck still counts for more than skill. ${more} `,
-    real && "On Lichess, open a finished game and ask for a computer analysis.",
+    "With this few games, luck still counts for more than skill. About " +
+      `${count(found.missing, "more game")} would be enough to compare you with other players.`,
   );
-}
 
 function sides({ decisions }: Judged): HTMLElement {
   const blunders = decisions.filter((d) => d.blunder);

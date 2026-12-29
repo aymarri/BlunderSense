@@ -680,6 +680,56 @@ form label {
   background: linear-gradient(90deg, var(--light) 50%, transparent 50%), var(--dark);
 }
 
+/* Scoring games: a page of its own, or a strip above the tabs */
+
+#status {
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+#job {
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 calc(58px + env(safe-area-inset-bottom));
+  padding: 8px 18px 2px;
+  background: var(--marker);
+  color: #18225e;
+}
+
+#job p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+#job .row {
+  gap: 4px 20px;
+  margin: 0;
+}
+
+#job .quiet {
+  color: inherit;
+}
+
+.strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+body:has(#job:not([hidden])) main {
+  padding-bottom: calc(190px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 800px) {
+  #job {
+    inset: auto 24px 24px auto;
+    max-width: 420px;
+    border-radius: 12px;
+  }
+}
+
 /* The report */
 
 .pile {
@@ -767,8 +817,12 @@ form label {
   margin-bottom: 20px;
 }
 
-.next .main {
+.next :is(.main, .plain) {
   width: 100%;
+}
+
+.next > * + * {
+  margin-top: 10px;
 }
 
 details {
@@ -982,8 +1036,12 @@ summary span {
     padding-top: 14px;
   }
 
-  .next .main {
+  .next :is(.main, .plain) {
     width: auto;
+  }
+
+  .next > * + * {
+    margin: 0 0 0 10px;
   }
 
   #report h1 {

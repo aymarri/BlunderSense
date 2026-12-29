@@ -35,6 +35,22 @@ enum Request {
     Explain(Question),
 }
 
+/// The app's own engine finds slightly other blunders than Lichess, and nobody asked to have these
+/// games analysed. Both change how likely a blunder is: `a + b * log odds`. Learned and tested in
+/// reports/own-scores, which has to say the same.
+pub const OWN_LINE: [f64; 2] = [0.0, 1.0];
+
+/// Chance of a blunder for a typical player, whoever scored the game.
+fn chance(judge: &Judge, row: &Row) -> f64 {
+    let chance = judge.chance(row);
+    if !row.own_scores {
+        return chance;
+    }
+    let [a, b] = OWN_LINE;
+    let z = a + b * (chance / (1.0 - chance)).ln();
+    1.0 / (1.0 + (-z).exp())
+}
+
 /// The two themes that passed stage 5, in the order of `Judge::habits`.
 const HABITS: [&str; judge::HABITS] = ["bad square", "wrong capture"];
 
@@ -68,6 +84,9 @@ struct Decision {
     /// Chance that a typical player of this rating blunders here.
     chance: f64,
     blunder: bool,
+    /// The scores come from the app's own engine.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    own: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     habits: Option<Habits>,
     fen: String,
@@ -110,7 +129,7 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 continue;
             }
             found.decisions.push(Decision {
-                chance: judge.chance(&row),
+                chance: chance(judge, &row),
                 habits: (row.after_drop >= BLUNDER)
                     .then(|| habits(judge, &row))
                     .flatten(),
@@ -124,6 +143,7 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
                 before: row.win_before,
                 lost: row.after_drop,
                 blunder: row.after_drop >= BLUNDER,
+                own: row.own_scores,
                 fen: fen_of(&row.pos),
                 played: row.chosen.to_uci(CastlingMode::Standard).to_string(),
                 san: SanPlus::from_move(row.pos, row.chosen).to_string(),

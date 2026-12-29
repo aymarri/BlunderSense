@@ -8,12 +8,11 @@ import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
 import {
   address,
-  analysedGames,
   batches,
   beganAt,
   BrokeOff,
+  gamesOf,
   nameIn,
-  ratingIn,
   secondsToWait,
   Splitter,
   validName,
@@ -81,7 +80,8 @@ async function asking(answers: (() => Response)[]) {
   let error: unknown;
   try {
     const wait = async (seconds: number, why: string) => void waits.push([seconds, why]);
-    for await (const games of analysedGames("Tester", undefined, wait)) {
+    const wish = { analysed: true, most: 300, wait };
+    for await (const games of gamesOf("Tester", wish)) {
       names.push(...games.map((g) => g.match(/lichess\.org\/(\w+)/)![1]));
     }
   } catch (caught) {
@@ -157,13 +157,6 @@ test("the request asks for rated, analysed games with scores and clocks", () => 
 test("only names that Lichess allows are sent to it", () => {
   for (const good of ["ab", "Some-One_9"]) assert.ok(validName(good), good);
   for (const bad of ["", "a", "a b", "../x", "a?b", "x".repeat(31)]) assert.ok(!validName(bad), bad);
-});
-
-test("the rating comes from the right side of the board", () => {
-  const text = '[White "Anna"]\n[Black "Ben"]\n[WhiteElo "1500"]\n[BlackElo "1800"]\n';
-  assert.equal(ratingIn(text, "ben"), 1800);
-  assert.equal(ratingIn(text, "ANNA"), 1500);
-  assert.equal(ratingIn(text, "carl"), null);
 });
 
 test("engine lines are read, and bounds are ignored", () => {

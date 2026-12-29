@@ -100,6 +100,9 @@ export async function scores(
 export const written = ({ kind, value }: Score): string =>
   kind === "mate" ? `#${value}` : (value / 100).toFixed(2);
 
+/** Tells the Rust code whose scores these are, because the two kinds are not quite the same. */
+const SIGNED = '[Annotator "BlunderSense"]';
+
 /** Puts the scores next to the clock times. Null when the two do not line up. */
 export function withScores(pgn: string, found: (Score | null)[]): string | null {
   let ply = 0;
@@ -107,5 +110,5 @@ export function withScores(pgn: string, found: (Score | null)[]): string | null 
     const score = found[ply++];
     return score ? `[%eval ${written(score)}] ${clock}` : clock;
   });
-  return ply === found.length ? text : null;
+  return ply === found.length ? text.replace("\n", `\n${SIGNED}\n`) : null;
 }

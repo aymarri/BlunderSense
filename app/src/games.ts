@@ -121,20 +121,27 @@ export function beganAt(game: string): number | null {
   return (date && time && Date.parse(`${date.replaceAll(".", "-")}T${time}Z`)) || null;
 }
 
+interface Wish {
+  /** Only games that Lichess has analysed. */
+  analysed: boolean;
+  most: number;
+  signal?: AbortSignal;
+  wait?: Wait;
+  size?: number;
+}
+
 /**
- * Every analysed game, newest first, handed over in small batches while the download is still
- * running. When it breaks off, it asks for the games that are still missing.
+ * Games, newest first, handed over in small batches while the download is still running. When it
+ * breaks off, it asks for the games that are still missing.
  */
-export async function* analysedGames(
+export async function* gamesOf(
   player: string,
-  signal?: AbortSignal,
-  wait?: Wait,
-  size = 6,
+  { analysed, most, signal, wait, size = 6 }: Wish,
 ): AsyncGenerator<string[]> {
   const seen = new Set<string | undefined>();
   let until: number | undefined;
   for (let breaks = 1; ; breaks++) {
-    const url = address(player, true, MOST_GAMES - seen.size, until);
+    const url = address(player, analysed, most - seen.size, until);
     const answer = await open(url, player, signal, wait);
     try {
       for await (const games of batches(answer, size)) {
@@ -148,11 +155,14 @@ export async function* analysedGames(
       return;
     } catch (error) {
       if (!(error instanceof BrokeOff) || signal?.aborted || !wait || breaks > TRIES) throw error;
-      if (seen.size >= MOST_GAMES) return;
+      if (seen.size >= most) return;
       await wait(2 * breaks, "The download broke off.");
     }
   }
 }
+
+/** Lichess's own name for a game: the end of its address. */
+export const idOf = (game: string): string => tag(game, "Site")?.split("/").pop() ?? "";
 
 export async function* batches(answer: Response, size: number): AsyncGenerator<string[]> {
   const splitter = new Splitter();
@@ -173,23 +183,4 @@ export async function* batches(answer: Response, size: number): AsyncGenerator<s
     if (!part) throw new BrokeOff("The download from Lichess broke off. Try again.");
     if (part.done) return;
   }
-}
-
-/** The rating in someone's last game, for players who have nothing analysed. Only nice to have. */
-export async function lastRating(player: string): Promise<number | null> {
-  try {
-    const answer = await open(address(player, false, 1), player);
-    return ratingIn(await answer.text(), player);
-  } catch {
-    return null;
-  }
-}
-
-export function ratingIn(game: string, player: string): number | null {
-  for (const side of ["White", "Black"]) {
-    if (tag(game, side)?.toLowerCase() === player.toLowerCase()) {
-      return Number(tag(game, `${side}Elo`)) || null;
-    }
-  }
-  return null;
 }

@@ -60,10 +60,12 @@ test("only close calls of the right side get a second look", async () => {
 test("scores go next to the clock times", () => {
   assert.equal(written({ kind: "cp", value: -5 }), "-0.05");
   assert.equal(written({ kind: "mate", value: -3 }), "#-3");
-  const pgn = "1. e4 { [%clk 0:03:00] } 1... e5 { [%clk 0:02:59] } 1-0";
+  const head = '[Event "Rated Blitz game"]\n';
+  const moves = "\n1. e4 { [%clk 0:03:00] } 1... e5 { [%clk 0:02:59] } 1-0";
   assert.equal(
-    withScores(pgn, [null, { kind: "cp", value: 31 }]),
-    "1. e4 { [%clk 0:03:00] } 1... e5 { [%eval 0.31] [%clk 0:02:59] } 1-0",
+    withScores(head + moves, [null, { kind: "cp", value: 31 }]),
+    `${head}[Annotator "BlunderSense"]\n` +
+      "\n1. e4 { [%clk 0:03:00] } 1... e5 { [%eval 0.31] [%clk 0:02:59] } 1-0",
   );
-  assert.equal(withScores(pgn, [null]), null);
+  assert.equal(withScores(head + moves, [null]), null);
 });

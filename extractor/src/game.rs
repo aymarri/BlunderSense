@@ -62,6 +62,8 @@ pub struct Row {
     pub prev_opp_drop: f32,
     /// How much the mover gave away on their own previous move.
     pub prev_own_drop: f32,
+    /// The scores come from the app's own small engine and not from Lichess.
+    pub own_scores: bool,
     pub features: Features,
     pub after_win: f32,
     pub after_drop: f32,
@@ -79,6 +81,9 @@ pub struct Row {
     pub chosen: Move,
 }
 
+/// The app signs the games that its own engine scored. See app/src/score.ts.
+const OWN_SCORES: &[u8] = b"BlunderSense";
+
 #[derive(Default)]
 struct Player {
     name: Vec<u8>,
@@ -89,6 +94,7 @@ struct Player {
 #[derive(Default)]
 pub struct Tags {
     id: String,
+    own_scores: bool,
     date: u32,
     rated: bool,
     standard: bool,
@@ -105,6 +111,7 @@ impl Tags {
                     .get(..5)
                     .is_some_and(|w| w.eq_ignore_ascii_case(b"rated"))
             }
+            b"Annotator" => self.own_scores = raw == OWN_SCORES,
             b"Variant" => self.standard = raw == b"Standard",
             b"Site" | b"GameId" => {
                 let id = raw.rsplit(|&b| b == b'/').next().unwrap_or(raw);
@@ -366,6 +373,7 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     win_before,
                     prev_opp_drop: drops[them],
                     prev_own_drop: drops[me],
+                    own_scores: tags.own_scores,
                     features: features::extract(&ply.pos),
                     after_win,
                     after_drop: drop,
