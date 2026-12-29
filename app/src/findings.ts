@@ -38,6 +38,15 @@ const FINDINGS: Finding[] = [
   },
   {
     state: "holds",
+    title: "“You are getting better”, only when it is more than luck",
+    text:
+      "2,000 made-up players who never change were told so at least 90% of the time, in every case. The " +
+      "price: with 100 games, even a player who blunders 40% less at the end is noticed only one time in " +
+      "three. Nobody has followed real players yet.",
+    source: "progress",
+  },
+  {
+    state: "holds",
     title: "Two habits do last",
     text:
       "Putting a piece where it can be taken, and blundering with a capture. Your report shows them once " +
