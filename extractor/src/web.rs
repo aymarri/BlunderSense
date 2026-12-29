@@ -240,8 +240,8 @@ fn moves(fen: &str) -> Option<Vec<Legal>> {
     Some(list.collect())
 }
 
-/// Too often wrong in reports/explanations, so the app keeps quiet instead.
-const SWITCHED_OFF: [Kind; 1] = [Kind::Promotion];
+/// Too often wrong in reports/explanations, or too rare to know. So the app keeps quiet instead.
+const SWITCHED_OFF: [Kind; 3] = [Kind::Promotion, Kind::PawnEnding, Kind::Perpetual];
 
 fn explain(question: &Question) -> Option<Answer> {
     let mut answer = explain::explain(question)?;
