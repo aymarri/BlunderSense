@@ -9,8 +9,8 @@ how each could fail are in [plan.md](plan.md).
 |---|---|---|
 | 1 to 7 | Model, studies, explanations and the first app | done |
 | 8 | Solid ground | done |
-| 9 | Redesign | next |
-| 10 | Any game, not only analysed ones | |
+| 9 | Redesign | done |
+| 10 | Any game, not only analysed ones | next |
 | 11 | chess.com | |
 | 12 | Your games and your progress | |
 | 13 | Training that is worth doing | |
@@ -33,6 +33,10 @@ how each could fail are in [plan.md](plan.md).
 - **The live download from Lichess.** Lichess refuses the machines this is built on. The tests answer in
   its place, with real games in the same format.
 - **Real iPhones.** WebKit, the engine inside Safari, is tested. Safari itself is not.
+- **Firefox failed twice in CI, both times in the same test**: once "Page crashed", once a page that did
+  not go on. 40 repeats of that test and 5 of the whole Firefox run (165 tests) went well. The test
+  changed the window size half way, and Firefox's renderer without a window complains about that. Tests
+  now get their size from the start. That this was the cause is likely but not proven.
 
 ## Stage 8: solid ground
 
@@ -50,3 +54,22 @@ Choices:
 - **The self check uses the remembered name** for its one request to Lichess, because that is exactly the
   request a report makes. Without a name it asks for one public game.
 - **The blind test is dropped.** Goal 4 has no result, and nothing claims that the model beats a person.
+
+## Stage 9: redesign
+
+- A new design, phone first: Home, Report, Practice and Findings. Games joins them in stage 12.
+- The report says its message in the first screen: one sentence, one picture, one next step. The rest
+  opens on demand.
+- A new board: drag, tap or keyboard, smooth moves, turning, four colours.
+
+Choices:
+
+- **A scoresheet, not a dashboard.** Blue ballpoint for everybody, red pen for yours, yellow marker for
+  a range. The colours always mean the same thing.
+- **The crowd of a hundred pawns** turns "3 in 100" into something you can see. Rare against common is
+  the idea of the whole project, so it gets the boldest picture.
+- **The line on the pile** is the sum of the chances in that pile. So the picture and the number next to
+  it come from the same calculation.
+- **No Games tab yet**, because there would be nothing behind it.
+- **Every page has its own address** after the `#`, so the back button works everywhere. That part of an
+  address is never sent to a server.

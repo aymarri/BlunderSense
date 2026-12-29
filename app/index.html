@@ -2,54 +2,74 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>BlunderSense: which of your chess blunders are really yours?</title>
     <meta
       name="description"
       content="Type your Lichess name. BlunderSense tells apart the positions everybody gets wrong and the ones hardly anyone does, and gives you a set to practise on."
     />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#131c2b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f8fd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1536" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
   </head>
   <body>
     <div id="pieces" hidden></div>
     <header>
-      <a class="name" href="./">BlunderSense</a>
-      <a href="#how" id="how-link">How it works</a>
+      <a class="name" href="#">BlunderSense</a>
+      <nav aria-label="Pages">
+        <a href="#" data-tab="home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-4 3-5 3.6-9.4a4 4 0 1 1 4.8 0C15 15 18 16 18 20Z" /></svg>
+          Home
+        </a>
+        <a href="#example" data-tab="report" id="report-tab" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="17" r="2.4" /><circle cx="12" cy="17" r="2.4" /><circle cx="19" cy="17" r="2.4" /><circle cx="12" cy="11" r="2.4" /><circle cx="19" cy="11" r="2.4" /><circle cx="19" cy="5" r="2.4" />
+          </svg>
+          Report
+        </a>
+        <a href="#practice" data-tab="practice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8v8H4zM12 12h8v8h-8z" /><path class="outline" d="M4 4h16v16H4z" /></svg>
+          Practice
+        </a>
+        <a href="#findings" data-tab="findings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="outline" d="M4 13l5 5L20 6" /></svg>
+          Findings
+        </a>
+      </nav>
     </header>
+
     <main>
       <section id="home">
-        <h1 tabindex="-1">Which of your blunders are really yours?</h1>
-        <p class="lead">
-          Some positions trip up everyone at your level. Others almost nobody gets wrong.
-          BlunderSense goes through your Lichess games and tells the two apart.
-        </p>
-        <form id="ask">
-          <label for="player">Your Lichess name</label>
-          <div class="field">
-            <input
-              id="player"
-              name="player"
-              autocomplete="username"
-              autocapitalize="none"
-              autocorrect="off"
-              spellcheck="false"
-              maxlength="80"
-              required
-            />
-            <button class="main">Read my games</button>
-          </div>
-          <p id="problem" class="problem" role="alert"></p>
-        </form>
-        <p>
-          <button type="button" id="example" class="plain">Try it with example games</button>
-        </p>
+        <div class="ask">
+          <h1 tabindex="-1">Which of your blunders are really yours?</h1>
+          <p class="lead">
+            Some positions trip up everyone at your level. Others almost nobody gets wrong. This
+            tells the two apart.
+          </p>
+          <form id="ask">
+            <label for="player">Your Lichess name</label>
+            <div class="field">
+              <input
+                id="player"
+                name="player"
+                autocomplete="username"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                maxlength="80"
+                required
+              />
+              <button class="main">Read my games</button>
+            </div>
+            <p id="problem" class="problem" role="alert"></p>
+          </form>
+          <p>No account needed. <a href="#example">See an example report</a></p>
+        </div>
         <div id="contrast"></div>
       </section>
 
-      <section id="progress" hidden>
-        <h1 tabindex="-1" id="reading"></h1>
+      <section id="reading" hidden>
+        <h1 tabindex="-1" id="reading-title"></h1>
         <p id="so-far" role="status"></p>
         <p class="problem">
           <span id="why" role="status"></span> <span id="countdown"></span>
@@ -60,40 +80,10 @@
 
       <section id="nothing" hidden></section>
       <section id="report" hidden></section>
-      <section id="train" hidden></section>
+      <section id="practice" hidden></section>
+      <section id="findings" hidden></section>
       <section id="check" hidden></section>
     </main>
-
-    <section id="how" aria-label="About BlunderSense">
-      <h2>How it works</h2>
-      <p>
-        A model learned from millions of moves how often players of each rating blunder in a
-        position, given the time on their clock. It then looks at every move you made in games that
-        Lichess has analysed. A blunder is a move that throws away at least 20 points of winning
-        chances.
-      </p>
-      <p>
-        A dot on the left of the picture is a blunder that few players at your level would make. A
-        dot on the right is one that many make. One rare blunder proves little, because everybody
-        has them. What counts is how many you have compared with other players.
-      </p>
-      <h2>What it does not say</h2>
-      <p id="themes-note"></p>
-      <p>
-        It also never promises that a stronger player would have found the right move. In the hardest
-        positions, 200 rating points only save 3 or 4 blunders in 100.
-      </p>
-      <h2>Your data</h2>
-      <p>
-        Your games go straight from Lichess to this browser and are judged here. There is no server
-        and no account, and nobody else sees your name or your games.
-      </p>
-      <footer>
-        <a href="https://github.com/aymarri/BlunderSense">Source code and studies</a>
-        <a href="#check">Does it work here?</a>
-        <a href="engine/COPYING.txt">Stockfish 19 is included under the GPL</a>
-      </footer>
-    </section>
     <noscript>BlunderSense needs JavaScript, because all the work happens in your browser.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
