@@ -1,3 +1,4 @@
+import type { Bare } from "./score.ts";
 import type { Explained, Judged, Legal } from "./types.ts";
 
 interface Door {
@@ -55,6 +56,11 @@ export class Rust {
 
   games(player: string, pgn: string): Judged {
     return this.#ask({ do: "games", player, pgn });
+  }
+
+  /** Games without engine scores, as moves for the engine. */
+  bare(pgn: string): Bare[] {
+    return this.#ask({ do: "bare", pgn });
   }
 
   moves(fen: string): Legal[] {

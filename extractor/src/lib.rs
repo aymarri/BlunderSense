@@ -13,15 +13,20 @@ pub mod tactics;
 pub mod themes;
 pub mod web;
 
-use game::{Options, Row, RowVisitor};
+use game::{Bare, GameVisitor, Movetext, Options, Row};
 use pgn_reader::Reader;
 
-/// Parses one game. Games that are unrated, non standard, or unusable give no rows.
+/// `None` for games that are unrated, non standard, or unusable.
+fn read(pgn: &[u8]) -> Option<Movetext> {
+    Reader::new(pgn).read_game(&mut GameVisitor).ok()??
+}
+
+/// Parses one game. Unusable games give no rows.
 pub fn parse_game(pgn: &[u8], options: &Options) -> Vec<Row> {
-    let mut visitor = RowVisitor { options };
-    Reader::new(pgn)
-        .read_game(&mut visitor)
-        .ok()
-        .flatten()
-        .unwrap_or_default()
+    read(pgn).map_or_else(Vec::new, |text| game::rows(text, options))
+}
+
+/// The moves of one game, for an engine to score. `None` when it would give no rows even then.
+pub fn bare_game(pgn: &[u8]) -> Option<Bare> {
+    read(pgn)?.bare()
 }

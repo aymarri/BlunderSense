@@ -7,11 +7,11 @@ use serde::{Deserialize, Serialize};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, fen::Fen, san::SanPlus};
 
 use crate::explain::{self, Answer, Kind, Question};
-use crate::game::{Options, Row, player_id, speed};
+use crate::game::{Bare, Options, Row, heading, player_id, speed};
 use crate::judge::{self, Judge};
-use crate::parse_game;
-use crate::split::annotated_games;
+use crate::split::{annotated_games, timed_games};
 use crate::themes::{self, WAYS};
+use crate::{bare_game, parse_game};
 
 /// A blunder throws away at least this much winning chances. Same as in data.py.
 pub const BLUNDER: f32 = 0.20;
@@ -22,6 +22,10 @@ enum Request {
     /// Every decision `player` made in these games where a blunder was possible.
     Games {
         player: String,
+        pgn: String,
+    },
+    /// The games in `pgn` that have no engine scores yet, as moves for an engine.
+    Bare {
         pgn: String,
     },
     /// Every legal move, with the position it leads to.
@@ -132,6 +136,19 @@ fn games(judge: &Judge, player: &str, pgn: &str) -> Games {
     found
 }
 
+fn bare(pgn: &str) -> Vec<Bare> {
+    let mut found = Vec::new();
+    let read = timed_games(pgn.as_bytes(), false, |game| {
+        let speed = heading(game).map(|(_, speed)| speed);
+        if matches!(speed, Some("bullet" | "blitz" | "rapid")) {
+            found.extend(bare_game(game));
+        }
+        true
+    });
+    read.expect("reading from memory cannot fail");
+    found
+}
+
 fn moves(fen: &str) -> Option<Vec<Legal>> {
     let pos: Chess = fen
         .parse::<Fen>()
@@ -170,6 +187,7 @@ pub fn answer(judge: Option<&Judge>, request: &str) -> String {
         (Ok(Request::Games { player, pgn }), Some(judge)) => {
             serde_json::to_string(&games(judge, &player, &pgn))
         }
+        (Ok(Request::Bare { pgn }), _) => serde_json::to_string(&bare(&pgn)),
         (Ok(Request::Moves { fen }), _) => serde_json::to_string(&moves(&fen)),
         (Ok(Request::Explain(question)), _) => serde_json::to_string(&explain(&question)),
         _ => Ok("null".into()),
@@ -195,6 +213,29 @@ mod tests {
         let e4 = list.iter().find(|m| m["uci"] == "e2e4").unwrap();
         assert_eq!(e4["san"], "e4");
         assert!(e4["fen"].as_str().unwrap().contains(" b KQkq "));
+    }
+
+    #[test]
+    fn lists_games_that_still_need_scores() {
+        let pgn = include_str!("../tests/data/sample.pgn");
+        let ids = |pgn: &str| -> Vec<Value> {
+            let found = ask(serde_json::json!({"do": "bare", "pgn": pgn}));
+            found.as_array().unwrap().clone()
+        };
+        assert_eq!(ids(pgn).len(), 1, "one game in there has no scores");
+        let found = ids(&without(pgn, "[%eval "));
+        let game = found.iter().find(|g| g["id"] == "aaaaaaaa").unwrap();
+        assert_eq!(game["moves"].as_array().unwrap().len(), 7);
+        assert_eq!(game["moves"][0], "e2e4");
+        assert_eq!(game["over"], true, "it ended in checkmate");
+        assert!(found.iter().all(|g| g["id"] != "bbbbbbbb"), "casual game");
+    }
+
+    /// Cuts every command that starts like this out of the comments.
+    fn without(pgn: &str, start: &str) -> String {
+        let mut parts = pgn.split(start);
+        let first = parts.next().unwrap().to_string();
+        parts.fold(first, |all, part| all + part.split_once(']').unwrap().1)
     }
 
     #[test]

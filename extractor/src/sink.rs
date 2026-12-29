@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use arrow::array::{
-    ArrayRef, BooleanArray, FixedSizeBinaryArray, Float32Array, Int16Array, RecordBatch,
-    StringArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
+    ArrayRef, BooleanArray, FixedSizeBinaryArray, Float32Array, Float64Array, Int16Array,
+    RecordBatch, StringArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
 };
+use arrow::datatypes::{DataType, Field, Schema};
 use parquet::arrow::ArrowWriter;
 use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
@@ -34,7 +35,21 @@ impl Sink {
     }
 
     pub fn write(&mut self, rows: &[Row]) -> Result<()> {
+        self.put(to_batch(rows)?)
+    }
+
+    /// The same, with the chance of a typical player for every row.
+    pub fn write_judged(&mut self, rows: &[Row], typical: Vec<f64>) -> Result<()> {
         let batch = to_batch(rows)?;
+        let mut columns: Vec<_> = batch.schema().fields().iter().cloned().collect();
+        columns.push(Arc::new(Field::new("typical", DataType::Float64, false)));
+        let mut values = batch.columns().to_vec();
+        values.push(Arc::new(Float64Array::from(typical)));
+        let schema = Arc::new(Schema::new(columns));
+        self.put(RecordBatch::try_new(schema, values)?)
+    }
+
+    fn put(&mut self, batch: RecordBatch) -> Result<()> {
         if self.writer.is_none() {
             let props = WriterProperties::builder()
                 .set_compression(Compression::ZSTD(ZstdLevel::try_new(3)?))
@@ -46,7 +61,7 @@ impl Sink {
             )?);
         }
         self.writer.as_mut().expect("just created").write(&batch)?;
-        self.rows += rows.len() as u64;
+        self.rows += batch.num_rows() as u64;
         Ok(())
     }
 

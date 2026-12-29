@@ -11,10 +11,11 @@ use clap::Parser;
 use rayon::prelude::*;
 
 use blundersense_extractor::{
-    game::{Options, player_id, players_of},
+    game::{Options, heading, player_id, players_of},
+    judge::Judge,
     parse_game,
     sink::Sink,
-    split::{SplitStats, annotated_games},
+    split::{SplitStats, timed_games},
 };
 
 /// Turn a Lichess archive into a Parquet table with one row per human decision.
@@ -45,6 +46,18 @@ struct Args {
     /// With --players: also keep this share of the games that have none of them.
     #[arg(long, default_value_t = 0.0, requires = "players")]
     others: f64,
+    /// Keep only this share of the games, by a stable draw.
+    #[arg(long, default_value_t = 1.0)]
+    share: f64,
+    /// Instead of rows, write the usable bullet, blitz and rapid games themselves.
+    #[arg(long)]
+    games: bool,
+    /// With --games: the games without engine scores.
+    #[arg(long, requires = "games")]
+    unscored: bool,
+    /// Add a column `typical` with what this model file says, for example app/public/model.bin.
+    #[arg(long)]
+    model: Option<PathBuf>,
 }
 
 /// Which games to keep when only some players matter.
@@ -71,10 +84,14 @@ impl Wanted {
         if ids.iter().any(|id| self.players.contains(id)) {
             return true;
         }
-        // A stable draw that depends on nothing but the game itself.
-        let header = &game[..game.len().min(400)];
-        (player_id(header) >> 11) as f64 / (1u64 << 53) as f64 <= self.others && self.others > 0.0
+        draw(game) < self.others
     }
+}
+
+/// A stable draw between 0 and 1 that depends on nothing but the game itself.
+fn draw(game: &[u8]) -> f64 {
+    let header = &game[..game.len().min(400)];
+    (player_id(header) >> 11) as f64 / (1u64 << 53) as f64
 }
 
 const BATCH: usize = 2048;
@@ -139,18 +156,26 @@ fn main() -> Result<()> {
         .iter()
         .map(open)
         .collect::<Result<Vec<_>>>()?;
+    let judge = match &args.model {
+        Some(path) => Some(Judge::read(&std::fs::read(path)?).context("not a model file")?),
+        None => None,
+    };
     let started = Instant::now();
 
     let (send, receive) = sync_channel::<Vec<Vec<u8>>>(8);
     let max_games = args.max_games.unwrap_or(u64::MAX);
+    let (share, scored) = (args.share, !args.unscored);
     let reader = thread::spawn(move || {
         let mut batch = Vec::with_capacity(BATCH);
         let mut kept = 0u64;
         let mut total = SplitStats::default();
         for input in inputs {
-            let stats = annotated_games(input, |game| {
+            let stats = timed_games(input, scored, |game| {
                 if kept >= max_games {
                     return false;
+                }
+                if share < 1.0 && draw(game) >= share {
+                    return true;
                 }
                 kept += 1;
                 batch.push(game.to_vec());
@@ -165,33 +190,50 @@ fn main() -> Result<()> {
         io::Result::Ok(total)
     });
 
-    let mut counts: HashMap<u64, u32> = HashMap::new();
-    let mut sink = None;
-    if !args.count_players {
-        sink = Some(Sink::create(&args.out)?);
-    }
-    for batch in receive {
-        if let Some(sink) = &mut sink {
-            let rows: Vec<_> = batch
-                .par_iter()
-                .filter(|game| wanted.as_ref().is_none_or(|w| w.keeps(game)))
-                .flat_map_iter(|game| parse_game(game, &options))
-                .collect();
-            sink.write(&rows)?;
-        } else {
+    let kept = |game: &&Vec<u8>| wanted.as_ref().is_none_or(|w| w.keeps(game));
+    let rows = if args.count_players {
+        let mut counts: HashMap<u64, u32> = HashMap::new();
+        for batch in receive {
             for id in batch.iter().filter_map(|game| players_of(game)).flatten() {
                 *counts.entry(id).or_default() += 1;
             }
         }
-    }
+        write_counts(&args.out, &counts)?
+    } else if args.games {
+        let mut out = BufWriter::new(File::create(&args.out)?);
+        let mut written = 0;
+        for game in receive.iter().flatten().filter(|game| kept(&game)) {
+            let speed = heading(&game).map(|(_, speed)| speed);
+            if matches!(speed, Some("bullet" | "blitz" | "rapid")) {
+                out.write_all(game.trim_ascii_end())?;
+                out.write_all(b"\n\n")?;
+                written += 1;
+            }
+        }
+        out.flush()?;
+        written
+    } else {
+        let mut sink = Sink::create(&args.out)?;
+        for batch in receive {
+            let rows: Vec<_> = batch
+                .par_iter()
+                .filter(kept)
+                .flat_map_iter(|game| parse_game(game, &options))
+                .collect();
+            match &judge {
+                Some(judge) => {
+                    let typical = rows.par_iter().map(|row| judge.chance(row)).collect();
+                    sink.write_judged(&rows, typical)?;
+                }
+                None => sink.write(&rows)?,
+            }
+        }
+        sink.finish()?
+    };
 
     let stats = reader.join().expect("reader thread panicked")?;
-    let rows = match sink {
-        Some(sink) => sink.finish()?,
-        None => write_counts(&args.out, &counts)?,
-    };
     eprintln!(
-        "{} games read, {} annotated, {} rows in {:.1}s{}",
+        "{} games read, {} kept, {} lines written in {:.1}s{}",
         stats.games_seen,
         stats.games_kept,
         rows,

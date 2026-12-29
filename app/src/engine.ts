@@ -1,4 +1,5 @@
 /** Stockfish, running in the visitor's browser. */
+import { readScore, winning } from "./score.ts";
 
 export interface Look {
   /** Winning chances of the side to move, 0 to 1. */
@@ -8,19 +9,12 @@ export interface Look {
   nodes: number;
 }
 
-/** Same curve as Lichess and as picks.py: centipawns to winning chances. A mate counts as 1000. */
-export function winning(kind: string, value: number): number {
-  const points = kind === "mate" ? (value > 0 ? 1000 : -1000) : value;
-  return 1 / (1 + Math.exp(-0.00368208 * Math.min(1000, Math.max(-1000, points))));
-}
-
-/** Reads one "info" line. Scores that are only a bound are not a result yet. */
 export function readInfo(text: string): Look | null {
-  const score = text.match(/^info .*\bscore (cp|mate) (-?\d+)/);
-  if (!score || /\b(lower|upper)bound\b/.test(text)) return null;
+  const score = readScore(text);
+  if (!score) return null;
   const line = text.match(/ pv (.+)$/)?.[1].trim().split(" ") ?? [];
   const nodes = Number(text.match(/ nodes (\d+)/)?.[1] ?? 0);
-  return { chance: winning(score[1], Number(score[2])), line, nodes };
+  return { chance: winning(score), line, nodes };
 }
 
 export const NO_ENGINE =

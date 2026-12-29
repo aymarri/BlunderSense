@@ -1,0 +1,259 @@
+"""Are scores from the app's own small engine good enough for the report?
+
+The rules and pass marks are in reports/own-scores/PROTOCOL.md, written before any result.
+
+Every step reads tables from the extractor, made with `--model app/public/model.bin` so that they
+have the chance of a typical player in the column `typical`:
+
+    python -m blundersense.own learn --lichess l.parquet --own o.parquet --out reports/own-scores
+    python -m blundersense.own test  --lichess l.parquet --own o.parquet --out reports/own-scores
+    python -m blundersense.own unasked --own o.parquet --out reports/own-scores
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+
+from blundersense.data import BLUNDER, load
+from blundersense.level import CLUSTER, NINETY, SPREAD, covered, estimate
+from blundersense.persistence import log_odds, probability
+
+RATINGS = [0, 1200, 1600, 2000, 4000]
+CLOCKS = [0, 10, 30, 60, 180, 100_000]
+# A band with fewer blunders than this says more about luck than about the engine.
+ENOUGH = 300
+TRIES = 1000
+
+
+def fit_line(chance: np.ndarray, blunder: np.ndarray) -> tuple[float, float]:
+    """The a and b in `log odds = a + b * log odds of chance` that explain the blunders best."""
+    inputs = np.column_stack([np.ones(len(chance)), log_odds(chance)])
+    weights = np.array([0.0, 1.0])
+    for _ in range(25):
+        p = probability(inputs @ weights)
+        curve = (inputs * (p * (1 - p))[:, None]).T @ inputs
+        weights += np.linalg.solve(curve, inputs.T @ (blunder - p))
+    return float(weights[0]), float(weights[1])
+
+
+def correct(chance: np.ndarray, line: tuple[float, float]) -> np.ndarray:
+    return probability(line[0] + line[1] * log_odds(chance))
+
+
+def bands(rows: pl.DataFrame) -> dict[str, pl.Series]:
+    """Every group of decisions that has to be right on its own."""
+    rating, clock = rows["mover_rating"], rows["clock_s"]
+    found = {"all": pl.Series([True] * len(rows))}
+    for name in rows["speed"].unique().sort():
+        found[name] = rows["speed"] == name
+    for low, high in zip(RATINGS, RATINGS[1:], strict=False):
+        found[f"rating {low} to {high}"] = (rating >= low) & (rating < high)
+    for low, high in zip(CLOCKS, CLOCKS[1:], strict=False):
+        found[f"clock {low} to {high}"] = (clock >= low) & (clock < high)
+    return found
+
+
+def held_by_games(rows: pl.DataFrame, values: dict[str, np.ndarray], count=TRIES, seed=0):
+    """Sums of every column for games drawn again and again, so that luck shows."""
+    game = rows["game_id"].rank("dense").to_numpy().astype(int) - 1
+    size = int(game.max()) + 1
+    sums = np.column_stack([np.bincount(game, v, minlength=size) for v in values.values()])
+    rng = np.random.default_rng(seed)
+    draws = np.stack([rng.multinomial(size, np.full(size, 1 / size)) @ sums for _ in range(count)])
+    return dict(zip(values, draws.T, strict=True))
+
+
+def ratio(rows: pl.DataFrame, chance: np.ndarray) -> dict[str, float]:
+    """Blunders divided by expected blunders, with a 95% interval over games."""
+    y = rows["blunder"].to_numpy().astype(float)
+    drawn = held_by_games(rows, {"y": y, "p": chance})
+    low, high = np.percentile(drawn["y"] / drawn["p"], [2.5, 97.5])
+    return {"ratio": float(y.sum() / chance.sum()), "low": float(low), "high": float(high)}
+
+
+def same_moves(lichess: pl.DataFrame, own: pl.DataFrame) -> dict[str, float]:
+    """How single blunders compare. Both tables hold every move, also in lost positions."""
+    keys = ["game_id", "ply"]
+    side = pl.col("win_before") >= BLUNDER
+    pairs = lichess.select(*keys, pl.col("after_drop").alias("theirs"), side.alias("a")).join(
+        own.select(*keys, pl.col("after_drop").alias("ours"), side.alias("b")), on=keys
+    )
+    pairs = pairs.filter(pl.col("a") | pl.col("b"))
+    theirs, ours = pairs["theirs"].to_numpy(), pairs["ours"].to_numpy()
+    lost_by_us = theirs[ours >= BLUNDER]
+    both = ((theirs >= BLUNDER) & (ours >= BLUNDER)).sum()
+    return {
+        "moves": len(pairs),
+        "blunders by Lichess": int((theirs >= BLUNDER).sum()),
+        "blunders by the app": int((ours >= BLUNDER).sum()),
+        "the same": int(both),
+        "ours that lose 10 points or more by Lichess": float((lost_by_us >= 0.1).mean()),
+        "Lichess losses of 30 points or more that we call a blunder": float(
+            (ours[theirs >= 0.3] >= BLUNDER).mean()
+        ),
+    }
+
+
+def shifts(
+    lichess: pl.DataFrame, own: pl.DataFrame, line: tuple[float, float]
+) -> dict[str, dict[str, float]]:
+    """Blunders over expected, the app's engine against Lichess, in every band."""
+    out = {}
+    left, right = bands(lichess), bands(own)
+    for name in left:
+        if name.startswith("clock"):
+            continue
+        a, b = lichess.filter(left[name]), own.filter(right[name])
+        theirs = a["blunder"].sum() / a["typical"].sum()
+        ours = b["blunder"].sum() / correct(b["typical"].to_numpy(), line).sum()
+        out[name] = {
+            "blunders": int(a["blunder"].sum()),
+            "lichess": float(theirs),
+            "own": float(ours),
+            "own against lichess": float(ours / theirs),
+        }
+    return out
+
+
+def players(
+    lichess: pl.DataFrame,
+    own: pl.DataFrame,
+    line: tuple[float, float],
+    spread: float = SPREAD,
+    cluster: float = CLUSTER,
+) -> dict:
+    """What single players would be told. `own` holds one half of their games, `lichess` both."""
+    mine = own.select("mover_id", "game_id").unique()
+    first = lichess.join(mine, on=["mover_id", "game_id"], how="semi")
+    second = lichess.join(mine, on=["mover_id", "game_id"], how="anti")
+    ids = np.unique(second["mover_id"].to_numpy())
+    ids = np.intersect1d(ids, own["mover_id"].to_numpy())
+
+    def columns(rows: pl.DataFrame, line=(0.0, 1.0)):
+        rows = rows.filter(pl.col("mover_id").is_in(ids))
+        z = line[0] + line[1] * log_odds(rows["typical"].to_numpy())
+        who = np.searchsorted(ids, rows["mover_id"].to_numpy())
+        return z, rows["blunder"].to_numpy().astype(float), who
+
+    a, b, c = columns(own, line), columns(first), columns(second)
+    ours, error = estimate(*a, len(ids), spread, cluster)
+    theirs, _ = estimate(*b, len(ids), spread, cluster)
+
+    def holds(start) -> float:
+        z, y, who = (np.concatenate(pair) for pair in zip(start, c, strict=True))
+        half = np.arange(len(z)) >= len(start[0])
+        return float((np.abs(covered(z, y, who, half, spread, cluster)) < NINETY).mean())
+
+    return {
+        "players": len(ids),
+        "games scored by the app": own["game_id"].n_unique(),
+        "levels closer than half the range": float(
+            (np.abs(ours - theirs) < NINETY * error / 2).mean()
+        ),
+        "range holds, app then Lichess": holds(a),
+        "range holds, Lichess then Lichess": holds(b),
+        "average level, app": float(ours.mean()),
+        "average level, Lichess": float(theirs.mean()),
+    }
+
+
+def calibration(rows: pl.DataFrame, chance: np.ndarray) -> dict[str, dict[str, float]]:
+    """Every band: what was expected, what happened, and how far apart, in points."""
+    out = {}
+    y = rows["blunder"].to_numpy().astype(float)
+    for name, mask in bands(rows).items():
+        keep = mask.to_numpy()
+        if keep.any():
+            wanted, seen = 100 * chance[keep].mean(), 100 * y[keep].mean()
+            out[name] = {
+                "decisions": int(keep.sum()),
+                "expected": float(wanted),
+                "happened": float(seen),
+                "points off": float(seen - wanted),
+                **ratio(rows.filter(mask), chance[keep]),
+            }
+    return out
+
+
+def unasked(rows: pl.DataFrame, line: tuple[float, float]) -> dict:
+    """Learns a shift on half of the games and tests on the other half."""
+    chance = correct(rows["typical"].to_numpy(), line)
+    first = (rows["game_id"].hash(seed=3) % 2 == 0).to_numpy()
+    learn, test = rows.filter(first), rows.filter(~first)
+    before = ratio(learn, chance[first])
+    clear = before["low"] > 1 or before["high"] < 1
+    extra = (0.0, 1.0)
+    if clear:
+        extra = fit_line(chance[first], learn["blunder"].to_numpy().astype(float))
+    return {
+        "games": rows["game_id"].n_unique(),
+        "first half before": before,
+        "shift is clearly not zero": bool(clear),
+        "line": list(extra),
+        "test half without a shift": calibration(test, chance[~first]),
+        "test half": calibration(test, correct(chance[~first], extra)),
+    }
+
+
+def everything(path: Path) -> pl.DataFrame:
+    return pl.read_parquet(path, columns=["game_id", "ply", "win_before", "after_drop"])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("step", choices=["learn", "test", "unasked"])
+    parser.add_argument("--lichess", type=Path)
+    parser.add_argument("--own", type=Path, required=True)
+    parser.add_argument("--sides", type=Path, help="whose moves count: lines of game and side")
+    parser.add_argument("--name", help="name of the result, when it is not the step")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    line_file = args.out / "line.json"
+    own = load(args.own)
+    if args.step == "learn":
+        lichess = load(args.lichess)
+        line = fit_line(own["typical"].to_numpy(), own["blunder"].to_numpy().astype(float))
+        there = fit_line(lichess["typical"].to_numpy(), lichess["blunder"].to_numpy().astype(float))
+        found = {
+            "line": line,
+            "line for Lichess scores": there,
+            "single moves": same_moves(everything(args.lichess), everything(args.own)),
+            "shift": shifts(lichess, own, line),
+            "without the line": ratio(own, own["typical"].to_numpy()),
+        }
+        line_file.write_text(json.dumps(line) + "\n")
+    elif args.step == "test":
+        line = tuple(json.loads(line_file.read_text()))
+        sides = pl.read_csv(
+            args.sides, separator=" ", has_header=False, new_columns=["game_id", "side"]
+        ).with_columns((pl.col("side") == "white").alias("white_to_move"))
+        keys = ["game_id", "white_to_move"]
+        own = own.join(sides, on=keys, how="semi")
+        lichess = load(args.lichess)
+        same = lichess.join(sides, on=keys, how="semi")
+        chosen = pl.scan_parquet(args.own).select("game_id", "ply").collect()
+        white = chosen.with_columns((pl.col("ply") % 2 == 0).alias("white_to_move"))
+        moves = white.join(sides, on=keys, how="semi").select("game_id", "ply")
+        found = {
+            "single moves": same_moves(
+                everything(args.lichess).join(moves, on=["game_id", "ply"], how="semi"),
+                everything(args.own),
+            ),
+            "shift": shifts(same, own, line),
+            "players": players(lichess, own, line),
+        }
+    else:
+        found = unasked(own, tuple(json.loads(line_file.read_text())))
+    text = json.dumps(found, indent=2)
+    print(text)
+    (args.out / f"{args.name or args.step}.json").write_text(text + "\n")
+
+
+if __name__ == "__main__":
+    main()

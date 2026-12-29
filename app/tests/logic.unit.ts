@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { journeys, pieces } from "../src/board.ts";
 import { browserIn } from "../src/check.ts";
 import { fallen } from "../src/crowd.ts";
-import { readInfo, winning } from "../src/engine.ts";
+import { readInfo } from "../src/engine.ts";
+import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
 import {
   address,
@@ -172,9 +173,9 @@ test("engine lines are read, and bounds are ignored", () => {
   assert.equal(readInfo(line.replace("cp 100", "cp 100 lowerbound")), null);
   assert.equal(readInfo("info depth 5 currmove e2e4 currmovenumber 1"), null);
   assert.equal(readInfo(line)!.nodes, 4);
-  const mated = { chance: winning("cp", -1000), line: [], nodes: 0 };
+  const mated = { chance: winning({ kind: "cp", value: -1000 }), line: [], nodes: 0 };
   assert.deepEqual(readInfo("info depth 0 score mate 0"), mated);
-  assert.ok(winning("mate", 3) > 0.97 && winning("mate", -3) < 0.03);
+  assert.ok(winning({ kind: "mate", value: 3 }) > 0.97 && winning({ kind: "mate", value: -3 }) < 0.03);
 });
 
 /** Games of 25 decisions where a typical player blunders 6 times in 100. */

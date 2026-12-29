@@ -74,6 +74,26 @@ fn min_ply_skips_the_opening() {
 }
 
 #[test]
+fn an_opening_without_scores_does_not_matter() {
+    let whole = String::from_utf8_lossy(include_bytes!("data/sample.pgn"));
+    let game = whole.split("\n[Event ").next().unwrap();
+    let late = game.replacen("[%eval 0.3] ", "", 2);
+    let options = Options {
+        min_ply: 4,
+        themes: false,
+    };
+    let [all, some] = [game, late.as_str()].map(|g| parse_game(g.as_bytes(), &options));
+    assert_eq!((all.len(), some.len()), (3, 3));
+    for (a, b) in all.iter().zip(&some) {
+        assert_eq!(
+            (a.ply, a.clock_s, a.win_before),
+            (b.ply, b.clock_s, b.win_before)
+        );
+        assert_eq!(a.after_drop, b.after_drop);
+    }
+}
+
+#[test]
 fn rows_convert_to_arrow() {
     let batch = to_batch(&rows(0)).unwrap();
     assert_eq!(batch.num_rows(), 6);

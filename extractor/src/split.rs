@@ -22,7 +22,16 @@ pub struct SplitStats {
 /// Calls `keep` with the text of each game that has both engine scores and clocks.
 /// `keep` returns `false` to stop early.
 pub fn annotated_games<R: Read>(
+    input: R,
+    keep: impl FnMut(&[u8]) -> bool,
+) -> io::Result<SplitStats> {
+    timed_games(input, true, keep)
+}
+
+/// The same, for games with clocks that either have engine scores or don't.
+pub fn timed_games<R: Read>(
     mut input: R,
+    scored: bool,
     mut keep: impl FnMut(&[u8]) -> bool,
 ) -> io::Result<SplitStats> {
     let has_eval = memmem::Finder::new(b"%eval");
@@ -39,7 +48,7 @@ pub fn annotated_games<R: Read>(
             return true;
         }
         stats.games_seen += 1;
-        if has_eval.find(game).is_none() || has_clock.find(game).is_none() {
+        if has_eval.find(game).is_some() != scored || has_clock.find(game).is_none() {
             return true;
         }
         stats.games_kept += 1;
