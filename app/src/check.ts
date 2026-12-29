@@ -2,6 +2,7 @@
  * The page at #check. It tries every part of the app on this device and says what works, all on one
  * screen, so that one screenshot is enough to find a problem. It never shows a name.
  */
+import { START } from "./board.ts";
 import { make } from "./dom.ts";
 import { Engine } from "./engine.ts";
 import { file, Judges } from "./judge.ts";
@@ -9,7 +10,6 @@ import { address, LICHESS } from "./lichess.ts";
 import { LICHESS as SITE, remembered } from "./sites.ts";
 import { canRun, Rust } from "./wasm.ts";
 
-const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 /** The sum of all chances in the first ten example games, as Python has it. A test compares them. */
 export const SHOULD_BE = 28.992;
 /**
@@ -119,7 +119,7 @@ async function lichess(): Promise<string> {
   const who = remembered();
   const own = who?.site === SITE ? who.name : "";
   const url = own
-    ? address(own, false, 1)
+    ? address(own, { analysed: false, most: 1 })
     : `${LICHESS}/game/export/${SOME_GAME}?clocks=true&evals=true`;
   const text = await ask(url, "application/x-chess-pgn");
   if (!text.includes("[Event ")) throw new Error("It answered, but without a game.");

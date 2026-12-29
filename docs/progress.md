@@ -12,8 +12,8 @@ how each could fail are in [plan.md](plan.md).
 | 9 | Redesign | done |
 | 10 | Any game, not only analysed ones | done |
 | 11 | chess.com | done, except blitz |
-| 12 | Your games and your progress | next |
-| 13 | Training that is worth doing | |
+| 12 | Your games and your progress | done |
+| 13 | Training that is worth doing | next |
 | 14 | More explanations, just as true | |
 | 15 | Second study: when do people go wrong? | |
 | 16 | A better model | |
@@ -120,3 +120,26 @@ Choices:
   matters here is only which players blunder equally often.
 - **The app's own engine scored the study too**, so the conversion fits what visitors will get.
 - **No second standard for blitz.** It missed one mark of three by very little. It stays out all the same.
+
+## Stage 12: your games and your progress
+
+- Games, engine scores and results are kept on the device (IndexedDB). The next visit only asks for games
+  since the last one. One button deletes everything, and a copy can be saved and opened elsewhere.
+- **Games**: every game with its blunders against the expected number, and filters. One game opens with
+  the board, the winning chances over time, and every blunder with its explanation.
+- **Progress**: whether the level changes over the games, with a range. It passed
+  [its simulation](../reports/progress/README.md), with 1,000 games only just.
+- **What you play**: openings and stages of the game, as plain facts and never as weaknesses.
+
+Choices:
+
+- **A week of overlap.** Somebody may ask Lichess to analyse a game days after it was played, so a new
+  visit also looks at the week before the last one.
+- **At least 60 games for progress.** With fewer, even a big step is noticed less than one time in ten.
+- **At most the newest 1,000 games for progress.** The simulation was not run for more.
+- **What was found is thrown away when the model changes**, and the games are judged again. Old and new
+  numbers must not be mixed.
+- **A copy holds the games but not the results.** They take far more room, and can be made again.
+- **Deleting needs a second tap**, because scoring the games again can take hours.
+- **Some browsers delete such storage** after a week or more without a visit. The app says so next to the
+  button for a copy.

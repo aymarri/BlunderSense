@@ -2,7 +2,7 @@
  * Fetches a player's games from chess.com. It hands them out month by month, so they are read one
  * month after the other, newest first, and rewritten the way Lichess writes games.
  */
-import { BrokeOff, MOST_GAMES, open, tag, TRIES, type Wish } from "./games.ts";
+import { beganAt, BrokeOff, open, tag, TRIES, type Wish } from "./games.ts";
 
 const API = "https://api.chess.com/pub/player";
 
@@ -48,7 +48,7 @@ export function asLichess({ url, pgn, rules, rated, ...game }: Game): string | n
 /** Games, newest first, handed over in small batches. */
 export async function* gamesOf(
   player: string,
-  { most = MOST_GAMES, signal, wait, size = 6 }: Omit<Wish, "analysed">,
+  { most, since = 0, signal, wait, size = 6 }: Omit<Wish, "analysed" | "until">,
 ): AsyncGenerator<string[]> {
   const ask = async <T>(url: string): Promise<T> => {
     const missing = `chess.com has no player called ${player}. Check the spelling.`;
@@ -73,12 +73,15 @@ export async function* gamesOf(
   );
   let left = most;
   for (const month of archives.reverse()) {
-    if (left <= 0) return;
+    // ".../2026/11" ends when December begins, and months count from 0 here.
+    const [year, number] = month.split("/").slice(-2).map(Number);
+    if (left <= 0 || Date.UTC(year, number) <= since) return;
     const { games } = await ask<{ games: Game[] }>(month.replace(/^http:/, "https:"));
     const found = games
       .reverse()
       .map(asLichess)
       .filter((pgn) => pgn !== null)
+      .filter((pgn) => (beganAt(pgn) ?? since) >= since)
       .slice(0, left);
     left -= found.length;
     for (let i = 0; i < found.length; i += size) yield found.slice(i, i + size);

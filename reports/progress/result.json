@@ -1,0 +1,150 @@
+[
+  {
+    "name": "nothing changes",
+    "results": [
+      {
+        "games": 30,
+        "players": 2000,
+        "fewer": 0,
+        "more": 2,
+        "same": 1998,
+        "no change seen": 0.999
+      },
+      {
+        "games": 100,
+        "players": 2000,
+        "fewer": 9,
+        "more": 15,
+        "same": 1976,
+        "no change seen": 0.988
+      },
+      {
+        "games": 300,
+        "players": 2000,
+        "fewer": 34,
+        "more": 40,
+        "same": 1926,
+        "no change seen": 0.963
+      },
+      {
+        "games": 1000,
+        "players": 2000,
+        "fewer": 52,
+        "more": 55,
+        "same": 1893,
+        "no change seen": 0.9465
+      }
+    ]
+  },
+  {
+    "name": "good and bad days",
+    "results": [
+      {
+        "games": 30,
+        "players": 2000,
+        "fewer": 0,
+        "more": 4,
+        "same": 1996,
+        "no change seen": 0.998
+      },
+      {
+        "games": 100,
+        "players": 2000,
+        "fewer": 19,
+        "more": 12,
+        "same": 1969,
+        "no change seen": 0.9845
+      },
+      {
+        "games": 300,
+        "players": 2000,
+        "fewer": 78,
+        "more": 64,
+        "same": 1858,
+        "no change seen": 0.929
+      },
+      {
+        "games": 1000,
+        "players": 2000,
+        "fewer": 98,
+        "more": 101,
+        "same": 1801,
+        "no change seen": 0.9005
+      }
+    ]
+  },
+  {
+    "name": "20% fewer at the end",
+    "results": [
+      {
+        "games": 30,
+        "players": 2000,
+        "fewer": 8,
+        "more": 0,
+        "same": 1992,
+        "no change seen": 0.996
+      },
+      {
+        "games": 100,
+        "players": 2000,
+        "fewer": 158,
+        "more": 3,
+        "same": 1839,
+        "no change seen": 0.9195
+      },
+      {
+        "games": 300,
+        "players": 2000,
+        "fewer": 710,
+        "more": 0,
+        "same": 1290,
+        "no change seen": 0.645
+      },
+      {
+        "games": 1000,
+        "players": 2000,
+        "fewer": 1699,
+        "more": 0,
+        "same": 301,
+        "no change seen": 0.1505
+      }
+    ]
+  },
+  {
+    "name": "40% fewer at the end",
+    "results": [
+      {
+        "games": 30,
+        "players": 2000,
+        "fewer": 37,
+        "more": 0,
+        "same": 1963,
+        "no change seen": 0.9815
+      },
+      {
+        "games": 100,
+        "players": 2000,
+        "fewer": 753,
+        "more": 0,
+        "same": 1247,
+        "no change seen": 0.6235
+      },
+      {
+        "games": 300,
+        "players": 2000,
+        "fewer": 1842,
+        "more": 0,
+        "same": 158,
+        "no change seen": 0.079
+      },
+      {
+        "games": 1000,
+        "players": 2000,
+        "fewer": 2000,
+        "more": 0,
+        "same": 0,
+        "no change seen": 0
+      }
+    ]
+  }
+]

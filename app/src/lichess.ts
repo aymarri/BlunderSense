@@ -1,14 +1,11 @@
 /** Fetches a player's games from Lichess. */
-import { beganAt, BrokeOff, idOf, MOST_GAMES, open, Splitter, TRIES, type Wish } from "./games.ts";
+import { beganAt, BrokeOff, idOf, open, Splitter, TRIES, type Wish } from "./games.ts";
 
 export const LICHESS = "https://lichess.org";
 
-/** `until` is a time in milliseconds: only games that began before it. */
 export function address(
   player: string,
-  analysed = true,
-  max = MOST_GAMES,
-  until?: number,
+  { analysed, most: max, since, until }: Pick<Wish, "analysed" | "most" | "since" | "until">,
 ): string {
   const query = new URLSearchParams({
     max: String(max),
@@ -16,9 +13,10 @@ export function address(
     perfType: "bullet,blitz,rapid",
     clocks: "true",
     evals: "true",
-    opening: "false",
+    opening: "true",
   });
   if (analysed) query.set("analysed", "true");
+  if (since) query.set("since", String(since));
   if (until) query.set("until", String(until));
   return `${LICHESS}/api/games/user/${encodeURIComponent(player)}?${query}`;
 }
@@ -29,12 +27,11 @@ export function address(
  */
 export async function* gamesOf(
   player: string,
-  { analysed, most, signal, wait, size = 6 }: Wish,
+  { analysed, most, since, until, signal, wait, size = 6 }: Wish,
 ): AsyncGenerator<string[]> {
   const seen = new Set<string>();
-  let until: number | undefined;
   for (let breaks = 1; ; breaks++) {
-    const url = address(player, analysed, most - seen.size, until);
+    const url = address(player, { analysed, most: most - seen.size, since, until });
     const answer = await open(url, "application/x-chess-pgn", {
       site: "Lichess",
       missing: `Lichess has no player called ${player}. Check the spelling.`,

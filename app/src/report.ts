@@ -1,12 +1,13 @@
 import { Board } from "./board.ts";
 import { Crowd } from "./crowd.ts";
 import { clock, count, day, make } from "./dom.ts";
-import { type Engine, NO_ENGINE } from "./engine.ts";
-import { claims, reasonFor, stops, type Stop } from "./explain.ts";
 import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import {
+  commonly,
   comparable,
-  inHundred,
+  EARLIER,
+  fell,
+  isEarlier,
   type Level,
   level,
   rare,
@@ -14,35 +15,43 @@ import {
   usualRating,
   verdict,
 } from "./level.ts";
+import { type Entry, EXAMPLE, entryOf, isFair, judgedOf, type Kept } from "./library.ts";
+import { patterns } from "./patterns.ts";
 import { legend, Pile } from "./pile.ts";
-import type { Decision, Judged } from "./types.ts";
-import type { Site, Who } from "./sites.ts";
-import type { Rust } from "./wasm.ts";
+import type { Who } from "./sites.ts";
+import { Told, type Tools } from "./told.ts";
+import { trend } from "./trend.ts";
+import { type Blunder, type Decision, isBlunder, type Judged } from "./types.ts";
 
 export interface Report {
   /** Nobody for the example, whose games cannot be opened anywhere. */
   who?: Who;
-  judged: Judged;
+  /** From the oldest to the newest. */
+  kept: Kept[];
   /** Why some games are missing, if they are. */
   trouble?: string;
   /** Scores more games on this device. */
   more?: () => void;
+  /** Reads older games that the site has analysed, if there are any. */
+  older?: () => void;
 }
 
-export interface Tools {
-  rust: Rust;
-  engine: () => Engine;
-}
+/** What the lists and charts need to know about every game, from the oldest to the newest. */
+export const entriesOf = ({ who, kept }: Report): Entry[] =>
+  kept.flatMap((game) => entryOf(game, who?.name ?? EXAMPLE) ?? []);
 
 export function report(shown: Report, tools: Tools): HTMLElement[] {
-  const { who, trouble, more: grow } = shown;
-  const judged = comparable(shown.judged);
+  const { who, kept, trouble, more: grow, older } = shown;
+  const every = judgedOf(kept);
+  const judged = comparable(every);
   const { decisions, games } = judged;
-  if (!games && shown.judged.games) return uncompared(shown, tools);
+  if (!games && every.games) return uncompared(shown, tools);
+  const entries = entriesOf(shown).filter(isFair);
+  const change = trend(entries);
   const found = level(decisions, games);
-  const blunders = decisions.filter((d) => d.blunder);
+  const blunders = decisions.filter(isBlunder);
   const rating = usualRating(decisions);
-  const panel = blunderPanel(tools, who?.site);
+  const panel = blunderPanel(tools);
   const pile = new Pile((blunder, place, of, byHand) => {
     panel.show(blunder, place, of);
     // On a phone the blunder is further down, so a tapped dot brings it up.
@@ -57,6 +66,9 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
   const scoreMore = (kind: string) =>
     grow &&
     make("button", { type: "button", class: `${kind} grow`, onclick: grow }, "Score more games here");
+  const readOlder =
+    older &&
+    make("button", { type: "button", class: "plain", onclick: older }, "Read older analysed games");
 
   return [
     make(
@@ -91,8 +103,11 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
         "How sure is this?",
         found.enough ? shortRange(found) : "Not yet",
         ...(found.enough ? [scale(found), range(found)] : [notYet(found)]),
-        found.enough && scoreMore("plain"),
+        found.enough &&
+          (grow || older) &&
+          make("p", { class: "next" }, readOlder, scoreMore("plain")),
       ),
+      more("Are you getting better?", change.short, ...change.inside),
       blunders.length > 0 &&
         more(
           "Rare or common?",
@@ -111,12 +126,9 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
           habit.length ? "Two habits" : "Too early",
           ...ways(blunders, habit),
         ),
-      more(
-        "What this is based on",
-        count(games, "game"),
-        ...basis(judged, who),
-        leftOut(shown.judged),
-      ),
+      blunders.length > 0 &&
+        more("Where they happen", "Openings and stages", ...patterns(entries)),
+      more("What this is based on", count(games, "game"), ...basis(judged, who), leftOut(every)),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -150,9 +162,10 @@ function leftOut(judged: Judged): HTMLElement | false {
 }
 
 /** For games that no other player can be compared with: the blunders alone, the worst first. */
-function uncompared({ who, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
-  const blunders = judged.decisions.filter((d) => d.blunder).sort((a, b) => b.lost - a.lost);
-  const panel = blunderPanel(tools, who?.site, ["Worse", "Less bad"]);
+function uncompared({ kept, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+  const judged = judgedOf(kept);
+  const blunders = judged.decisions.filter(isBlunder).sort((a, b) => b.lost - a.lost);
+  const panel = blunderPanel(tools, ["Worse", "Less bad"]);
   let at = 0;
   panel.step = (by) => {
     at = Math.min(blunders.length - 1, Math.max(0, at + by));
@@ -254,17 +267,9 @@ function translated(decisions: Decision[]): HTMLElement[] {
   ];
 }
 
-/**
- * From the first day to the last, players with the same rating blundered this many percent more
- * often than those the model learned from. Measured in reports/own-scores.
- */
-const EARLIER = { first: 20201201, last: 20221204, more: 8 };
-
 function earlier(decisions: Decision[]): HTMLElement | false {
-  const { first, last, more } = EARLIER;
-  // Whether the same is true on chess.com is not known.
-  const some = decisions.filter((d) => !d.strength && d.date >= first && d.date <= last);
-  const games = new Set(some.map(({ game }) => game)).size;
+  const { more } = EARLIER;
+  const games = new Set(decisions.filter(isEarlier).map(({ game }) => game)).size;
   return (
     games > 0 &&
     make(
@@ -297,7 +302,7 @@ const left = (ratio: number): number =>
   Math.min(100, Math.max(0, 50 + 50 * Math.log2(Math.max(ratio, 0.01))));
 
 /** The two habits that can be told apart from luck. */
-function ways(blunders: Decision[], found: Habit[]): HTMLElement[] {
+function ways(blunders: Blunder[], found: Habit[]): HTMLElement[] {
   if (!found.length) {
     const text =
       "Of 24 weaknesses we tested, only two last from one half of a player's games to the other: " +
@@ -369,7 +374,7 @@ const notYet = (found: Level): HTMLElement =>
   );
 
 function sides({ decisions }: Judged): HTMLElement {
-  const blunders = decisions.filter((d) => d.blunder);
+  const blunders = decisions.filter(isBlunder);
   const typical = (few: boolean) =>
     Math.round(decisions.filter((d) => rare(d) === few).reduce((sum, d) => sum + d.chance, 0));
   const mine = blunders.filter(rare).length;
@@ -398,7 +403,7 @@ const ENOUGH_TIME = 30;
  * The ten blunders that fewest others would make, leaving out those made in a hurry. Where nobody
  * can be compared, the ten worst.
  */
-export function ownTasks(blunders: Decision[], most = 10): Decision[] {
+export function ownTasks(blunders: Blunder[], most = 10): Blunder[] {
   const calm = blunders.filter((d) => d.clock >= ENOUGH_TIME);
   const fair = calm.filter((d) => !d.apart).sort((a, b) => a.chance - b.chance);
   return (fair.length ? fair : calm.sort((a, b) => b.lost - a.lost)).slice(0, most);
@@ -406,23 +411,19 @@ export function ownTasks(blunders: Decision[], most = 10): Decision[] {
 
 interface Panel {
   element: HTMLElement;
-  show(blunder: Decision, place: number, of: number): void;
+  show(blunder: Blunder, place: number, of: number): void;
   step: (by: number) => void;
 }
 
 /** One blunder: the board, how common it is, and why it was bad. */
-function blunderPanel(
-  { rust, engine }: Tools,
-  site?: Site,
-  [before, after] = ["Rarer", "More common"],
-): Panel {
+function blunderPanel(tools: Tools, [before, after] = ["Rarer", "More common"]): Panel {
   const board = new Board();
+  const told = new Told(board, tools);
   const crowd = new Crowd();
   const place = make("p", { class: "soft" });
   const title = make("h2");
   const common = make("p");
   const facts = make("p", { class: "soft" });
-  const told = make("div", { class: "told", role: "status" });
   const step = (text: string, by: number) =>
     make("button", { type: "button", class: "plain", onclick: () => panel.step(by) }, text);
   const back = step(before, -1);
@@ -433,114 +434,29 @@ function blunderPanel(
     make("div", { class: "head" }, title, place),
     board.element,
     make("div", { class: "step" }, back, on),
-    told,
+    told.element,
     crowd.element,
     common,
     facts,
     board.tools,
   );
-  let current: Decision | null = null;
-
-  const picture = (blunder: Decision) =>
-    board.show({
-      fen: blunder.fen,
-      white: blunder.white,
-      move: blunder.played,
-      arrow: "bad",
-      label: `The position before ${blunder.san}: ${blunder.fen}`,
-    });
-
-  async function explain(blunder: Decision) {
-    try {
-      const reason = await reasonFor(engine(), rust, blunder.fen, blunder.played);
-      if (current !== blunder) return;
-      const afterwards = rust.moves(blunder.fen).find((m) => m.uci === blunder.played)!.fen;
-      const said = claims(reason.words, blunder.fen, afterwards);
-      const best = reason.best && `The engine prefers ${reason.best.san}.`;
-      told.replaceChildren();
-      if (!said.length) {
-        told.append(
-          make("p", {}, best, " There is no one-line reason here that the engine can prove."),
-        );
-        return;
-      }
-      const buttons: HTMLElement[] = [];
-      const press = (chosen: HTMLElement) => {
-        for (const b of buttons) b.setAttribute("aria-pressed", String(b === chosen));
-      };
-      const start = make(
-        "button",
-        { type: "button", "aria-pressed": "true", onclick: () => (press(start), picture(blunder)) },
-        "The blunder",
-      );
-      buttons.push(start);
-      for (const [i, { claim, from }] of said.entries()) {
-        const steps = stops(rust, from, claim.line).map((stop: Stop) => {
-          const button: HTMLElement = make(
-            "button",
-            {
-              type: "button",
-              "aria-pressed": "false",
-              onclick: () => {
-                press(button);
-                board.show({
-                  fen: stop.fen,
-                  white: blunder.white,
-                  move: stop.uci,
-                  label: `After ${stop.san}: ${stop.fen}`,
-                });
-              },
-            },
-            stop.san,
-          );
-          buttons.push(button);
-          return button;
-        });
-        told.append(
-          make("p", {}, claim.text),
-          make("div", { class: "moves" }, i === 0 && start, ...steps),
-        );
-      }
-      if (best && !reason.words?.missed) told.append(make("p", { class: "soft" }, best));
-    } catch {
-      if (current === blunder) {
-        told.replaceChildren(make("p", {}, NO_ENGINE));
-      }
-    }
-  }
-
   const panel: Panel = {
     element,
     step: () => {},
     show(blunder, at, of) {
-      current = blunder;
-      picture(blunder);
+      told.show(blunder);
       for (const known of [crowd.element, common]) known.toggleAttribute("hidden", !!blunder.apart);
       crowd.show(blunder.chance);
       title.textContent = blunder.san;
       place.textContent = `${day(blunder.date)}, blunder ${at + 1} of ${of}`;
-      common.textContent = `${commonly(blunder.chance)} at your level go wrong here.`;
-      const from = Math.round(100 * blunder.before);
-      const to = Math.max(0, Math.round(100 * (blunder.before - blunder.lost)));
+      common.textContent = commonly(blunder);
       facts.replaceChildren(
-        `You had ${clock(blunder.clock)} left. Your winning chances fell from ${from}% to ${to}%. `,
+        `You had ${clock(blunder.clock)} left. ${fell(blunder)} `,
+        make("a", { href: `#game=${blunder.game}/${blunder.ply}` }, "See the whole game"),
       );
-      if (site) {
-        const href = site.link(blunder);
-        facts.append(make("a", { href, target: "_blank", rel: "noopener" }, "Open the game"));
-      }
       back.disabled = at === 0;
       on.disabled = at === of - 1;
-      told.replaceChildren(make("p", { class: "soft" }, "Stockfish is looking for the reason."));
-      // Sliding past many blunders should not queue a search for each of them.
-      setTimeout(() => current === blunder && explain(blunder), 250);
     },
   };
   return panel;
 }
-
-/** "About 3 in 100 players", never "0 in 100". */
-const commonly = (chance: number): string => {
-  const said = inHundred(chance);
-  return `${/^\d/.test(said) ? "About " : said[0].toUpperCase()}${/^\d/.test(said) ? said : said.slice(1)} players`;
-};

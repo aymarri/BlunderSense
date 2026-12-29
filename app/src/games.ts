@@ -15,6 +15,9 @@ export interface Wish {
   /** Only games that the site has analysed. */
   analysed: boolean;
   most: number;
+  /** Only games that began after or before this, in milliseconds. */
+  since?: number;
+  until?: number;
   signal?: AbortSignal;
   wait?: Wait;
   size?: number;
@@ -100,10 +103,10 @@ export async function open(
 export const tag = (game: string, name: string): string | undefined =>
   game.match(new RegExp(`^\\[${name} "(.*)"\\]`, "m"))?.[1];
 
-/** When a game began, in milliseconds. */
+/** When a game began, in milliseconds. The example games only know the day. */
 export function beganAt(game: string): number | null {
-  const [date, time] = [tag(game, "UTCDate"), tag(game, "UTCTime")];
-  return (date && time && Date.parse(`${date.replaceAll(".", "-")}T${time}Z`)) || null;
+  const [date, time = "00:00:00"] = [tag(game, "UTCDate"), tag(game, "UTCTime")];
+  return (date && Date.parse(`${date.replaceAll(".", "-")}T${time}Z`)) || null;
 }
 
 /** The site's own name for a game: the end of its address. */

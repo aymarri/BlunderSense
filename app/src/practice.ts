@@ -6,8 +6,8 @@ import { count, day, make } from "./dom.ts";
 import { NO_ENGINE } from "./engine.ts";
 import { AS_GOOD, claims, costOf, reasonFor } from "./explain.ts";
 import { inHundred } from "./level.ts";
-import type { Tools } from "./report.ts";
-import type { Decision, Legal, Position } from "./types.ts";
+import type { Tools } from "./told.ts";
+import type { Blunder, Legal, Position } from "./types.ts";
 
 export interface Task {
   fen: string;
@@ -40,7 +40,7 @@ export const forLevel = (level: number): Task[] =>
       intro: `${inHundred(p.chance_here / 100)} players rated ${level} blunder here.`,
     }));
 
-export const fromOwn = (blunders: Decision[]): Task[] =>
+export const fromOwn = (blunders: Blunder[]): Task[] =>
   blunders.map((d) => ({
     fen: d.fen,
     right: [],

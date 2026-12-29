@@ -103,7 +103,11 @@ export function verdict(found: Level, you = true): string {
 /** Below this chance, a blunder is one that few players at the same level would make. */
 export const RARE = 0.1;
 
-export const rare = (d: Decision): boolean => d.chance < RARE;
+export const rare = (d: Decision): boolean => !d.apart && d.chance < RARE;
+
+/** The colour of a blunder: red for a rare one, blue for a common one, grey when nobody knows. */
+export const kindOf = (d: Decision): "yours" | "shared" | "apart" =>
+  d.apart ? "apart" : rare(d) ? "yours" : "shared";
 
 /** "3 in 100", never "0 in 100". */
 export function inHundred(chance: number): string {
@@ -121,6 +125,29 @@ export function usualRating(
   return ratings.length ? ratings[ratings.length >> 1] : null;
 }
 
+/** "About 3 in 100 players at your level go wrong here.", never "0 in 100". */
+export function commonly({ chance, apart }: Pick<Decision, "chance" | "apart">): string {
+  if (apart) return "";
+  const said = inHundred(chance);
+  const start = /^\d/.test(said) ? `About ${said}` : said[0].toUpperCase() + said.slice(1);
+  return `${start} players at your level go wrong here.`;
+}
+
+export function fell({ before, lost }: Pick<Decision, "before" | "lost">): string {
+  const [from, to] = [before, Math.max(0, before - lost)].map((c) => Math.round(100 * c));
+  return `Your winning chances fell from ${from}% to ${to}%.`;
+}
+
 /** The same on Lichess, where the model and the practice positions come from. */
 export const strength = (decisions: Decision[]): number | null =>
   usualRating(decisions, (d) => d.strength ?? d.rating);
+
+/**
+ * From the first day to the last, players with the same rating blundered this many percent more
+ * often than those the model learned from. Measured in reports/own-scores.
+ */
+export const EARLIER = { first: 20201201, last: 20221204, more: 8 };
+
+/** Whether the same is true on chess.com is not known. */
+export const isEarlier = ({ date, strength }: Decision): boolean =>
+  !strength && date >= EARLIER.first && date <= EARLIER.last;

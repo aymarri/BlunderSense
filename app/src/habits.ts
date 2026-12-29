@@ -3,7 +3,7 @@
  * typical blunders in the same positions. blundersense/habits.py measured the numbers here.
  */
 import { compare } from "./level.ts";
-import type { Decision } from "./types.ts";
+import type { Blunder } from "./types.ts";
 
 /** With fewer blunders, a player's habits are more luck than signal. */
 export const NEEDED = 280;
@@ -42,7 +42,7 @@ export interface Habit extends Kind {
 }
 
 /** Nothing until there are enough blunders. */
-export function habits(blunders: Decision[]): Habit[] {
+export function habits(blunders: Blunder[]): Habit[] {
   const known = blunders.flatMap((d) => (d.habits ? [d.habits] : []));
   if (known.length < NEEDED) return [];
   return KINDS.map((kind, i) => {

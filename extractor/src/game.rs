@@ -4,7 +4,7 @@ use std::ops::ControlFlow;
 
 use pgn_reader::{Nag, RawComment, RawTag, SanPlus, Visitor};
 use serde::Serialize;
-use shakmaty::{CastlingMode, Chess, Move, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position, fen::Fen};
 
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
@@ -308,6 +308,53 @@ impl Movetext {
     }
 }
 
+/// One half move of a game, for looking through it.
+#[derive(Debug, Serialize)]
+pub struct Step {
+    pub uci: String,
+    pub san: String,
+    /// The position after the move.
+    pub fen: String,
+    /// White's winning chances after the move, where there is a score.
+    pub win: Option<f32>,
+    /// Seconds left on the mover's clock after the move.
+    pub clock: Option<u32>,
+}
+
+impl Movetext {
+    pub fn replay(self) -> Vec<Step> {
+        let Movetext {
+            pos: last, plies, ..
+        } = self;
+        let mut steps = Vec::with_capacity(plies.len());
+        for (index, ply) in plies.iter().enumerate() {
+            let after = plies.get(index + 1).map_or(&last, |next| &next.pos);
+            steps.push(Step {
+                uci: ply.chosen.to_uci(CastlingMode::Standard).to_string(),
+                san: SanPlus::from_move(ply.pos.clone(), ply.chosen).to_string(),
+                fen: Fen::from_position(after, EnPassantMode::Legal).to_string(),
+                win: win_after(after, index % 2, ply.note.eval),
+                clock: ply.note.clock,
+            });
+        }
+        steps
+    }
+}
+
+/// White's winning chances after a move of `mover`, 0 for White. The final move of a game carries no
+/// engine score, so its result is read off the board.
+fn win_after(after: &Chess, mover: usize, eval: Option<Score>) -> Option<f32> {
+    if after.is_checkmate() {
+        Some(if mover == 0 { 1.0 } else { 0.0 })
+    } else if let Some(score) = eval {
+        Some(win_probability(score.clamped_cp()))
+    } else if after.is_stalemate() || after.is_insufficient_material() {
+        Some(0.5)
+    } else {
+        None
+    }
+}
+
 pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
     let Movetext {
         tags,
@@ -335,18 +382,12 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
             break;
         };
 
-        // The final move of a game carries no engine score, so read the result off the board.
-        let after_win_white = if after_pos.is_checkmate() {
-            if me == 0 { 1.0 } else { 0.0 }
-        } else if let Some(score) = ply.note.eval {
-            win_probability(score.clamped_cp())
-        } else if after_pos.is_stalemate() || after_pos.is_insufficient_material() {
-            0.5
-        } else if before.is_none() {
-            // The app's own engine leaves out the opening moves, which give no rows anyway.
-            clocks[me] = clock_after;
-            continue;
-        } else {
+        let Some(after_win_white) = win_after(after_pos, me, ply.note.eval) else {
+            if before.is_none() {
+                // The app's own engine leaves out the opening moves, which give no rows anyway.
+                clocks[me] = clock_after;
+                continue;
+            }
             break;
         };
 

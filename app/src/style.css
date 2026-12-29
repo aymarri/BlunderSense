@@ -24,8 +24,8 @@
     --ink: #e9ecfc;
     --soft: #a9b2dc;
     --line: #333e74;
-    --pen: #93a6ff;
-    --yours: #ff736d;
+    --pen: #7c92f2;
+    --yours: #f0605a;
     --marker: #e6c32f;
     --good: #63d39d;
     --standing: #46528f;
@@ -1056,7 +1056,7 @@ summary span {
     align-items: start;
   }
 
-  .message {
+  #report .message {
     grid-area: message;
   }
 
@@ -1079,6 +1079,270 @@ summary span {
 
   #report h1 {
     font-size: 40px;
+  }
+}
+
+/* Games */
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 620px;
+  margin: 4px 0 16px;
+}
+
+.filters span {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.filters select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet);
+  text-overflow: ellipsis;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.key i:not(:first-child) {
+  margin-left: 8px;
+}
+
+.games {
+  max-width: 620px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.games li {
+  border-top: 2px solid var(--line);
+}
+
+.games a {
+  display: grid;
+  gap: 1px;
+  padding: 11px 0 12px;
+  text-decoration: none;
+}
+
+.games strong {
+  font-family: "Besley Variable", Georgia, serif;
+  font-size: 18px;
+}
+
+.games a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--pen);
+  text-underline-offset: 3px;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 15px;
+}
+
+.spots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.spots:empty {
+  display: none;
+}
+
+.spots i,
+.key i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--pen);
+}
+
+.spots .yours,
+.key .yours {
+  background: var(--yours);
+}
+
+.spots .apart,
+.key .apart {
+  background: var(--soft);
+}
+
+.keeping {
+  max-width: 620px;
+  margin-top: 30px;
+}
+
+/* Charts */
+
+figure {
+  margin: 0 0 14px;
+}
+
+figcaption {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.plot {
+  display: block;
+  width: 100%;
+}
+
+.plot path {
+  fill: none;
+}
+
+.plot .grid {
+  stroke: var(--line);
+}
+
+.plot .half {
+  stroke: var(--ink);
+  stroke-dasharray: 2 4;
+}
+
+.plot .line {
+  stroke: var(--pen);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.plot .band {
+  fill: var(--pen);
+  opacity: 0.16;
+}
+
+.plot .now {
+  stroke: var(--ink);
+}
+
+.plot text {
+  fill: var(--soft);
+  font-size: 13px;
+}
+
+.plot circle {
+  fill: var(--pen);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.plot .yours {
+  fill: var(--yours);
+}
+
+.plot .apart {
+  fill: var(--soft);
+}
+
+.plot .here {
+  fill: var(--ink);
+}
+
+.chances {
+  position: relative;
+}
+
+.chances svg {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.played .now {
+  margin: 10px 0 6px;
+  font-weight: 700;
+}
+
+.jumps .yours:not([aria-pressed="true"]) {
+  border-color: var(--yours);
+}
+
+.jumps .apart:not([aria-pressed="true"]) {
+  border-color: var(--soft);
+}
+
+.jumps .shared:not([aria-pressed="true"]) {
+  border-color: var(--pen);
+}
+
+table {
+  width: 100%;
+  max-width: 62ch;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th,
+td {
+  padding: 7px 0 7px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+@media (min-width: 800px) {
+  .filters {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  #game {
+    display: grid;
+    grid-template: "message played" auto "reasons played" 1fr / 1fr 440px;
+    column-gap: 56px;
+    align-items: start;
+  }
+
+  #game .message {
+    grid-area: message;
+  }
+
+  .reasons {
+    grid-area: reasons;
+  }
+
+  .played {
+    grid-area: played;
+    padding-top: 14px;
   }
 }
 

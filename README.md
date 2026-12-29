@@ -19,6 +19,11 @@ Type a Lichess or chess.com name and see which of your blunders are unusual for 
 blunders, and which positions to practise. Everything runs in your browser, on a phone too. There is
 no server and no account.
 
+Type a Lichess name and see which of your blunders are unusual for your level, why they were
+blunders, and which positions to practise. Every game has its own page, and with 60 games or more you
+see whether you are getting better. Everything runs in your browser, on a phone too. There is no server
+and no account, and your games are only kept on your device.
+
 **Try it: https://aymarri.github.io/BlunderSense/**
 
 Something not working? [This page](https://aymarri.github.io/BlunderSense/#check) tries every part on
@@ -82,8 +87,10 @@ Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
 [do narrow themes last?](reports/narrow-themes/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md),
-[are the explanations true?](reports/explanations/README.md)
-and [can the app score games itself?](reports/own-scores/README.md)
+[are the explanations true?](reports/explanations/README.md),
+[can the app score games itself?](reports/own-scores/README.md),
+[what does a chess.com rating mean?](reports/chess-com/README.md) and
+[are you getting better?](reports/progress/README.md)
 
 ## Beat a 2250
 

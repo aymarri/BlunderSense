@@ -13,21 +13,29 @@ const games = (count: number, name = "Tester") =>
     .join("\n")
     .replaceAll('"Example"', `"${name}"`);
 
+/** What WebKit says when a download ends because its page was left. */
+const CUT_OFF = /due to access control checks|TypeError: Load failed/;
+
 /** Any error on the page fails the test. */
 const test = base.extend<{ quiet: void }>({
   quiet: [
-    async ({ page }, use) => {
-      const trouble: string[] = [];
-      page.on("pageerror", (error) => trouble.push(error.message));
+    async ({ page, browserName }, use) => {
+      const trouble: { text: string; at: number }[] = [];
+      const add = (text: string) => trouble.push({ text, at: Date.now() });
+      const loaded: number[] = [];
+      page.on("domcontentloaded", () => loaded.push(Date.now()));
+      page.on("pageerror", (error) => add(error.message));
       page.on("console", (message) => {
         // Browsers report the failed requests that some tests cause on purpose.
         const onPurpose = /^Failed to load resource|Cross-Origin Request Blocked/;
-        if (message.type() === "error" && !onPurpose.test(message.text())) {
-          trouble.push(message.text());
-        }
+        if (message.type() === "error" && !onPurpose.test(message.text())) add(message.text());
       });
       await use();
-      expect(trouble).toEqual([]);
+      const leaving = ({ text, at }: (typeof trouble)[0]) =>
+        browserName === "webkit" &&
+        CUT_OFF.test(text) &&
+        loaded.some((next) => next > at - 500 && next < at + 5000);
+      expect(trouble.filter((one) => !leaving(one)).map(({ text }) => text)).toEqual([]);
     },
     { auto: true },
   ],
@@ -44,6 +52,12 @@ const answer = (page: Page, body: string, status = 200) =>
   page.route(LICHESS, (route) =>
     route.fulfill({ status, headers, contentType: "application/x-chess-pgn", body }),
   );
+
+/** Waits for the engine. What it says moves everything below, and leaving would cut its download. */
+async function explained(page: Page) {
+  const looking = page.getByText("Stockfish is looking for the reason.").filter({ visible: true });
+  await expect(looking).toHaveCount(0);
+}
 
 async function ask(page: Page, name: string) {
   await page.goto("/");
@@ -82,7 +96,14 @@ test("the example gives a full report", async ({ page }) => {
   await expect(page.locator("#report")).toContainText("85 rare, 167 common");
   await page.getByText("How you go wrong").click();
   await expect(page.locator("#report")).toContainText("These games have 252, so this report says nothing");
-  await expect(page.getByRole("link", { name: "Open the game" })).toHaveCount(0);
+  await expect(page.locator("#report")).toContainText("No clear change");
+  await page.getByText("Are you getting better?").click();
+  await expect(page.locator(".trend")).toContainText(/at the start .* typical, at the end .* typical/);
+  await expect(page.locator(".trend .band")).toBeVisible();
+  await page.getByText("Where they happen").click();
+  const stages = await page.getByRole("table").first().locator("td:first-of-type").allTextContents();
+  expect(stages.map(Number).reduce((sum, n) => sum + n, 0)).toBe(252);
+  expect(stages.every((n) => Number(n) > 0)).toBe(true);
   expect(await fits(page)).toBe(true);
 });
 
@@ -228,11 +249,16 @@ test("a typed name asks Lichess for the right games", async ({ page }) => {
   expect(request.url()).toContain("analysed=true");
   expect(request.headers().accept).toBe("application/x-chess-pgn");
   await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 39 games/);
-  await expect(page.getByRole("link", { name: "Open the game" })).toHaveAttribute(
+  await expect(page).toHaveURL(/#player=Tester$/);
+  // The reason takes more room than the line before it, so the link moves once more.
+  await explained(page);
+  await page.getByRole("link", { name: "See the whole game" }).click();
+  await expect(page.getByRole("link", { name: "Open it on Lichess" })).toHaveAttribute(
     "href",
     /^https:\/\/lichess\.org\/example\d+(\/black)?#\d+$/,
   );
-  await expect(page).toHaveURL(/#player=Tester$/);
+  await page.goBack();
+  await expect(page.locator("#report")).toBeVisible();
   await page.goBack();
   await expect(page.locator("#home")).toBeVisible();
   await page.goForward();
@@ -243,6 +269,7 @@ test("a link with a name starts right away, and the name is remembered", async (
   await answer(page, games(20));
   await page.goto("/#player=Tester");
   await expect(page.locator("#report h1")).toBeVisible();
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("Tester");
 });
@@ -279,6 +306,16 @@ test("stopping before any game has arrived goes back to the start", async ({ pag
   await page.getByRole("button", { name: "Stop here" }).click();
   await expect(page.locator("#home h1")).toBeVisible();
   await expect(page.locator("#problem")).toBeEmpty();
+  // Also in the very moment the page appears, when nothing has started yet.
+  await page.evaluate(() => {
+    const reading = document.getElementById("reading")!;
+    const press = () => reading.hidden || document.getElementById("enough")!.click();
+    new MutationObserver(press).observe(reading, { attributeFilter: ["hidden"] });
+  });
+  await page.getByLabel("Your Lichess name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  await expect(page.locator("#reading")).toBeHidden();
+  await expect(page.locator("#home h1")).toBeVisible();
 });
 
 test("a few games give no verdict", async ({ page }) => {
@@ -298,6 +335,18 @@ const partly = (page: Page, analysed: string, all: string) =>
     return route.fulfill({ status: 200, headers, body });
   });
 
+test("games from 2021 and 2022 come with a warning", async ({ page }) => {
+  const text = games(105);
+  const half = text.indexOf("[Event ", text.length / 2);
+  const [then, now] = [text.slice(0, half), text.slice(half)];
+  await answer(page, then.replaceAll('"2017.', '"2022.') + now.replaceAll('"2017.06', '"2026.10'));
+  await ask(page, "Tester");
+  await page.getByText("What this is based on").click();
+  await expect(page.locator("#report")).toContainText(/about 8% more often, so \d+ games from then may look/);
+  await page.getByText("Are you getting better?").click();
+  await expect(page.locator("#report")).toContainText("so that much of a change may not be yours");
+});
+
 test("games without an analysis are scored on this device, once", async ({ page }) => {
   // One of these four ends before the opening does.
   await partly(page, "", plain(4));
@@ -315,12 +364,133 @@ test("games without an analysis are scored on this device, once", async ({ page 
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 5000 });
   // Until the visitor deletes them.
   await page.getByRole("link", { name: "Findings" }).click();
-  await page.getByRole("button", { name: "Delete all of that" }).click();
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
   await expect(page.locator("#findings")).toContainText("Nothing is kept here any more.");
+  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("");
   await ask(page, "Tester");
   await expect(page.locator("#status")).toContainText("of 3 games scored");
+});
+
+test("every game can be found, filtered and looked through", async ({ page }) => {
+  await page.goto("/#example");
+  await page.getByRole("link", { name: "Games" }).click();
+  await expect(page.locator("#games h1")).toHaveText("104 games, newest first.");
+  await expect(page.locator("#games .summary")).toContainText("104 games with 252 blunders.");
+  await expect(page.locator(".games li")).toHaveCount(40);
+  await page.getByRole("button", { name: "Show more games" }).click();
+  await expect(page.locator(".games li")).toHaveCount(80);
+  await page.getByRole("combobox", { name: "Colour" }).selectOption("White");
+  await page.getByRole("combobox", { name: "Result" }).selectOption("Lost");
+  const lost = page.locator(".games li", { hasText: "Lost as White" });
+  await expect(lost).toHaveCount(await page.locator(".games li").count());
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  const row = page.locator(".games li", { hasText: /[2-9] blunders/ }).nth(3);
+  await row.scrollIntoViewIfNeeded();
+  const down = await page.evaluate(() => scrollY);
+  await row.getByRole("link").click();
+
+  await expect(page.locator("#game h1")).toHaveText(/^Lost as White, \d+ blunders\.$/);
+  expect((await page.locator("#game .board").boundingBox())!.width).toBeGreaterThan(300);
+  await expect(page.locator(".jumps [aria-pressed=true]")).toHaveCount(1);
+  await expect(page.locator("#game .told")).not.toContainText("Stockfish is looking");
+  await expect(page.locator("#game")).toContainText("Your winning chances fell from");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+  const now = page.locator("#game .now[role=status]");
+  const before = await now.textContent();
+  await page.getByRole("button", { name: "Next move" }).click();
+  await expect(now).not.toHaveText(before!);
+  await expect(page.locator("#game .told")).toBeHidden();
+  await page.getByRole("slider", { name: "Step through the game" }).focus();
+  await page.keyboard.press("Home");
+  await expect(now).toHaveText("The start of the game.");
+  await expect(page.getByRole("button", { name: "Back" })).toBeDisabled();
+  const plot = (await page.locator("#game .plot").boundingBox())!;
+  await page.mouse.click(plot.x + plot.width - 2, plot.y + 40);
+  await expect(page.getByRole("button", { name: "Next move" })).toBeDisabled();
+  await page.locator(".jumps button").last().click();
+  await expect(page.locator(".jumps button").last()).toHaveAttribute("aria-pressed", "true");
+
+  // Back where the visitor was, with the same filters.
+  await page.goBack();
+  await expect(page.locator(".games li").first()).toContainText("Lost as White");
+  expect(Math.abs((await page.evaluate(() => scrollY)) - down)).toBeLessThan(5);
+});
+
+test("the next visit only asks for new games, and shows the old ones without Lichess", async ({ page }) => {
+  const asked: URL[] = [];
+  let up = true;
+  await page.route(LICHESS, (route) => {
+    asked.push(new URL(route.request().url()));
+    if (!up) return route.abort();
+    return route.fulfill({ status: 200, headers, body: asked.length === 1 ? games(20) : "" });
+  });
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
+  expect(asked[0].searchParams.has("since")).toBe(false);
+  await explained(page);
+  await page.reload();
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
+  const week = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  expect(Math.abs(Number(asked[1].searchParams.get("since")) - week)).toBeLessThan(60_000);
+  up = false;
+  await explained(page);
+  await page.reload();
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
+  await expect(page.locator("#report .problem")).toContainText("These are the games from last time.");
+});
+
+test("games that an older version of the app kept are still there", async ({ page }) => {
+  await answer(page, "");
+  // The first page opens no database, so an old one can be made there.
+  await page.goto("/");
+  await page.evaluate(async (texts) => {
+    const request = indexedDB.open("blundersense", 1);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("games", { keyPath: ["player", "id"] });
+    await new Promise((done) => (request.onsuccess = done));
+    const transaction = request.result.transaction("games", "readwrite");
+    for (const pgn of texts) {
+      const id = pgn.match(/\/(\w+)"\]/)![1];
+      transaction.objectStore("games").put({ player: "tester", id, pgn });
+    }
+    await new Promise((done) => (transaction.oncomplete = done));
+    request.result.close();
+  }, games(20).trim().split(/\n\n(?=\[Event )/));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
+});
+
+test("a copy of the games can be saved, and opened after everything was deleted", async ({ page }) => {
+  await answer(page, games(20));
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
+  await page.getByRole("link", { name: "Games" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save a copy" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^blundersense-\d{4}-\d\d-\d\d\.json$/);
+  const file = (await download.path())!;
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.locator("#games h1")).toHaveText("Nothing is kept here any more.");
+  await expect(page.locator(".games li")).toHaveCount(0);
+
+  await page.unroute(LICHESS);
+  await answer(page, "");
+  await page.goto("/#findings");
+  const chooser = page.locator("#findings").getByLabel("A file that BlunderSense saved");
+  await chooser.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.locator("#findings")).toContainText("It has to be a file that BlunderSense saved.");
+  await chooser.setInputFiles(file);
+  await expect(page.locator("#findings")).toContainText("20 games added.");
+  await ask(page, "Tester");
+  await expect(page.locator("#report .summary")).toContainText(" in 19 games");
 });
 
 test("scoring can be paused, looked at half way and stopped", async ({ page }) => {
@@ -407,12 +577,13 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
   // The same four games in both months, but nothing is counted twice.
   expect(asked).toEqual(["tester/games/archives", "tester/games/2026/12", "tester/games/2026/11"]);
-  await expect(page.getByRole("link", { name: "Open the game" })).toHaveAttribute(
+  await page.getByRole("link", { name: "Games" }).click();
+  await page.locator(".games a").first().click();
+  await expect(page.getByRole("link", { name: "Open it on chess.com" })).toHaveAttribute(
     "href",
     /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
   );
-  // Leaving while the engine loads counts as an error in WebKit.
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   // The site is remembered together with the name.
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
@@ -427,8 +598,18 @@ test("blitz games from chess.com are shown without a comparison", async ({ page 
   await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
   await expect(report.getByText("in 100 players at your level")).toBeHidden();
   await expect(report.locator(".crowd")).toBeHidden();
-  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  await explained(page);
   expect(await fits(page)).toBe(true);
+  await accessible(page);
+  await page.getByRole("link", { name: "Games", exact: true }).click();
+  await expect(page.locator("#games .summary")).toHaveText(/^\d games with \d+ blunders?\.$/);
+  await expect(page.locator("#games .key")).toHaveText("Not compared.");
+  await expect(page.locator("#games")).not.toContainText("typical");
+  await accessible(page);
+  await page.locator("#games .games a").first().click();
+  await expect(page.locator("#game .summary")).toBeVisible();
+  await expect(page.locator("#game")).not.toContainText(/typical|at your level/i);
+  await explained(page);
   await accessible(page);
 });
 
@@ -529,7 +710,7 @@ test("a busy Lichess is asked again after a countdown, and waiting can be stoppe
   // Without a time from Lichess it is a minute, and nobody has to sit through that.
   await page.unroute(LICHESS);
   await answer(page, "", 429);
-  await ask(page, "Tester");
+  await ask(page, "Somebody");
   await expect(page.locator("#countdown")).toContainText(/(60|5\d) seconds/);
   await page.getByRole("button", { name: "Stop here" }).click();
   await expect(page.locator("#home h1")).toBeVisible();
@@ -779,7 +960,7 @@ test("every page passes the accessibility rules", async ({ page }) => {
   await accessible(page);
   await page.getByRole("link", { name: "Practice" }).click();
   await accessible(page);
-  await page.getByRole("link", { name: "Report" }).click();
+  await page.getByRole("link", { name: "Report", exact: true }).click();
   await page.getByRole("link", { name: "Replay your 10 rarest blunders" }).click();
   await expect(page.locator("#practice .board button").first()).toBeVisible();
   await accessible(page);

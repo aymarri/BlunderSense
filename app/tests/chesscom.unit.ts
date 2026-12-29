@@ -64,7 +64,7 @@ test("openings are named without their moves", () => {
 });
 
 /** Answers instead of chess.com, and notes what was asked and when. */
-async function read(answers: Record<string, () => Response>, most = 300) {
+async function read(answers: Record<string, () => Response>, most = 300, since?: number) {
   const usual = globalThis.fetch;
   const asked: string[] = [];
   const waits: number[] = [];
@@ -80,7 +80,7 @@ async function read(answers: Record<string, () => Response>, most = 300) {
   };
   try {
     const wait = async (seconds: number) => void waits.push(seconds);
-    for await (const games of gamesOf("Tester", { most, wait })) ids.push(...games.map(idOf));
+    for await (const games of gamesOf("Tester", { most, since, wait })) ids.push(...games.map(idOf));
   } catch (caught) {
     error = caught;
   } finally {
@@ -105,6 +105,16 @@ test("months are read one after the other, the newest games first", async () => 
   const some = await read(answers, 3);
   assert.deepEqual(some.ids, ["7", "5", "4"]);
   assert.equal(some.asked.length, 3, "October was not needed");
+});
+
+test("who comes back only gets what is new", async () => {
+  const pgn = game(1).pgn!.replace("2026.12.21", "2026.12.03");
+  const answers = {
+    "tester/games/archives": json({ archives: ["10", "11", "12"].map(month) }),
+    "tester/games/2026/12": json({ games: [game(4, { pgn }), game(5)] }),
+  };
+  const some = await read(answers, 300, Date.UTC(2026, 11, 10));
+  assert.deepEqual([some.error, some.ids, some.asked.length], [undefined, ["5"], 2]);
 });
 
 test("an unknown player and a busy site are explained", async () => {

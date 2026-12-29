@@ -3,18 +3,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
 import { recent, SHOULD_BE } from "../src/check.ts";
+import { idOf } from "../src/games.ts";
 import { level } from "../src/level.ts";
+import { type Decision, isBlunder, type Judged } from "../src/types.ts";
 import { Rust } from "../src/wasm.ts";
 
 const file = (name: string) => readFile(new URL(name, import.meta.url));
 let rust: Rust;
 let pgn: string;
+/** What both players of the example games did. Judging takes a while, so it happens once. */
+let both: Decision[];
+let example: Judged;
 
 before(async () => {
   rust = await Rust.start(await file("../public/blundersense.wasm"));
   rust.loadModel(await file("../public/model.bin"));
   rust.loadHabits(await file("../public/habits.bin"));
   pgn = recent((await file("../public/example.pgn")).toString());
+  example = rust.games("Example", pgn);
+  // Names are the same in capitals and small letters.
+  both = [...example.decisions, ...rust.games("OPPONENT", pgn).decisions];
 });
 
 test("every decision gets the same chance as in Python", async () => {
@@ -23,13 +31,13 @@ test("every decision gets the same chance as in Python", async () => {
   );
   let seen = 0;
   // Both sides of every game, so that no decision is left out.
-  for (const player of ["Example", "OPPONENT"]) {
-    for (const d of rust.games(player, pgn).decisions) {
-      const [chance, white, blunder] = expected[`${d.game}/${d.ply}`];
-      assert.ok(Math.abs(d.chance - chance) < 2e-6, `${d.game}/${d.ply}: ${d.chance} ${chance}`);
-      assert.deepEqual([d.white, d.blunder], [white, blunder]);
-      seen++;
-    }
+  for (const d of both) {
+    const [chance, white, blunder] = expected[`${d.game}/${d.ply}`];
+    assert.ok(Math.abs(d.chance - chance) < 2e-6, `${d.game}/${d.ply}: ${d.chance} ${chance}`);
+    assert.deepEqual([d.white, d.blunder], [white, blunder]);
+    // Only blunders are looked at again, so the others come without their position.
+    assert.deepEqual(["fen", "san", "played"].map((name) => name in d), Array(3).fill(d.blunder));
+    seen++;
   }
   assert.equal(seen, Object.keys(expected).length);
   assert.ok(seen > 4000);
@@ -47,9 +55,8 @@ test("both habits are the same as in Python for every blunder", async () => {
   const expected: Record<string, [number, number][]> = JSON.parse(
     (await file("habits.json")).toString(),
   );
-  const all = ["Example", "Opponent"].flatMap((player) => rust.games(player, pgn).decisions);
-  assert.ok(all.every((d) => d.blunder === Boolean(d.habits)));
-  const blunders = all.filter((d) => d.blunder);
+  const blunders = both.filter(isBlunder);
+  assert.ok(blunders.every(({ habits }) => habits));
   assert.equal(blunders.length, Object.keys(expected).length);
   for (const d of blunders) {
     for (const [i, [chance, happened]] of expected[`${d.game}/${d.ply}`].entries()) {
@@ -61,7 +68,6 @@ test("both habits are the same as in Python for every blunder", async () => {
 
 test("the general level is the same as in Python", async () => {
   const expected = JSON.parse((await file("level.json")).toString());
-  const both = ["Example", "Opponent"].flatMap((player) => rust.games(player, pgn).decisions);
   const found = level(both.filter((d) => d.white), 105);
   for (const name of ["expected", "ratio", "low", "high"] as const) {
     // The stored chances are rounded to six digits.
@@ -84,7 +90,7 @@ test("games look the same whether they come from the archive or from Lichess its
     .replaceAll("[TimeControl", '[Variant "Standard"]\n[TimeControl')
     .replaceAll("\n\n[Event", "\n\n\n[Event");
   assert.notEqual(live, pgn);
-  assert.deepEqual(rust.games("Example", live), rust.games("Example", pgn));
+  assert.deepEqual(rust.games("Example", live), example);
 });
 
 test("games of somebody else give nothing", () => {
@@ -105,4 +111,17 @@ test("the example holds no names and no links to real games", () => {
     assert.match(id, /^example\d+$/);
   }
   assert.doesNotMatch(pgn, /Opening|Event "(?!Rated game)/);
+});
+
+test("a game can be looked through, and every blunder is where the report says", () => {
+  const games = new Map(pgn.split(/\n(?=\[Event )/).map((game) => [idOf(game), game]));
+  for (const blunder of example.decisions.filter(isBlunder).slice(0, 20)) {
+    const steps = rust.replay(games.get(blunder.game)!);
+    const { uci, san, win } = steps[blunder.ply];
+    assert.deepEqual([uci, san], [blunder.played, blunder.san]);
+    if (blunder.ply) assert.equal(steps[blunder.ply - 1].fen, blunder.fen);
+    const mine = blunder.white ? win! : 1 - win!;
+    assert.ok(Math.abs(mine - (blunder.before - blunder.lost)) < 1e-3, `${blunder.game} ${san}`);
+  }
+  assert.deepEqual(rust.replay("not a game"), []);
 });
