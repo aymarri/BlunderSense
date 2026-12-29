@@ -44,16 +44,19 @@ interface Task {
   player: string;
   /** Games that are judged already. */
   start: Kept[];
-  source: (signal: AbortSignal, wait: Wait) => AsyncIterable<string[]>;
+  /** Ends it. Whatever is there by then counts. */
+  stop: AbortSignal;
+  source: (wait: Wait) => AsyncIterable<string[]>;
   /** Gets every batch as soon as it is judged. */
   ready?: (kept: Kept[]) => void;
 }
 
-export async function judge({ player, start, source, ready }: Task): Promise<Reading> {
+export async function judge({ player, start, stop, source, ready }: Task): Promise<Reading> {
   const library = new Library(start);
-  const stop = new AbortController();
-  const stopped = new Promise<void>((done) => stop.signal.addEventListener("abort", () => done()));
-  byId("enough").onclick = () => stop.abort();
+  const stopped = new Promise<void>((done) => {
+    if (stop.aborted) done();
+    stop.addEventListener("abort", () => done());
+  });
   const pile = new Pile(() => {}, true);
   pile.element.inert = true;
   byId("live").replaceChildren(pile.element, legend());
@@ -76,7 +79,7 @@ export async function judge({ player, start, source, ready }: Task): Promise<Rea
   let failure: unknown;
   const take = async (games: string[]) => {
     const { decisions } = await (await judges).judge(player, games.join("\n"));
-    if (stop.signal.aborted) return;
+    if (stop.aborted) return;
     const kept = games.map((pgn) => {
       const id = idOf(pgn);
       return { id, pgn, decisions: decisions.filter(({ game }) => game === id) };
@@ -89,8 +92,8 @@ export async function judge({ player, start, source, ready }: Task): Promise<Rea
   };
   const work = async () => {
     try {
-      for await (const games of source(stop.signal, waiting(stop.signal))) {
-        if (stop.signal.aborted) return;
+      for await (const games of source(waiting(stop))) {
+        if (stop.aborted) return;
         if (!games.length) continue;
         const one: Promise<void> = take(games)
           .catch((error) => void (failure ??= error))
@@ -111,12 +114,12 @@ export async function judge({ player, start, source, ready }: Task): Promise<Rea
     // Stopping has to work at once, whatever is still going on.
     await Promise.race([work(), stopped]);
   } catch (error) {
-    if (!stop.signal.aborted) throw error;
+    if (!stop.aborted) throw error;
   } finally {
     clearTimeout(timer);
     judges.then((all) => all.stop()).catch(() => {});
   }
   const kept = library.all();
   if (trouble && !judgedOf(kept).games) throw new Problem(trouble);
-  return { kept, stopped: stop.signal.aborted, fresh, trouble };
+  return { kept, stopped: stop.aborted, fresh, trouble };
 }
