@@ -1,8 +1,6 @@
 """Looks for innocent explanations of the theme that passed the second study.
 
-    python scripts/check_when.py --rows first.parquet --out reports/when
-
-The table is the one for `blundersense.gifts`: games of the studied players, with the app's model.
+python scripts/check_when.py --data data/when --out reports/when
 """
 
 from __future__ import annotations
@@ -15,7 +13,8 @@ import numpy as np
 import polars as pl
 
 from blundersense import level
-from blundersense.gifts import NONE, NOW, read, unshared
+from blundersense.data import load
+from blundersense.gifts import NONE, NOW, of_the_study, read, unshared
 from blundersense.habits import HABITS, expected, fit, went
 from blundersense.persistence import halves, log_odds, probability
 
@@ -70,18 +69,20 @@ def crossed(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--rows", type=Path, required=True)
-    parser.add_argument("--min-games", type=int, default=60)
+    parser.add_argument("--data", type=Path, required=True, help="the folder of the study")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    rows = read(args.rows)
-    names = rows.group_by("mover_id").agg(pl.col("game_id").n_unique())
-    names = names.filter(pl.col("game_id") >= args.min_games)["mover_id"]
-    theirs = pl.col("mover_id").is_in(names.implode())
-    # What a typical blunder is like comes from the opponents.
-    others = rows.filter("blunder", ~theirs)
+    studied = pl.read_parquet(args.data / "studied.parquet")["mover_id"]
+    table = args.data / "rows.parquet"
+    rows, known = read(table, studied), of_the_study(args.data)
+    # Both hold the same decisions in the same order, and only one of them has the expected chance.
+    for name in ("game_id", "blunder", "gift"):
+        assert (rows[name] == known[name]).all(), name
+    rows = halves(rows.with_columns(known["typical"]))
+    del known
+    # What a typical blunder is like comes from everybody else.
+    others = load(table).filter("blunder", ~pl.col("mover_id").is_in(studied.implode()))
     typical = {name: fit(others, name) for name in HABITS}
-    rows = halves(rows.filter(theirs))
     rows = rows.with_columns((pl.col("mover_id").rank("dense") - 1).cast(pl.Int64).alias("who"))
     size = int(rows["who"].max()) + 1
     as_it_is = surprise(rows, size)

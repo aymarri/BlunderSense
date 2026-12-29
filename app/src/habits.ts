@@ -1,6 +1,7 @@
 /**
- * The two themes that lasted in stage 5 (reports/narrow-themes): how somebody blunders, compared with
- * typical blunders in the same positions. blundersense/habits.py measured the numbers here.
+ * The three themes that lasted. Two are about how somebody blunders, compared with typical blunders in
+ * the same positions (reports/narrow-themes, numbers from blundersense/habits.py). One is about when:
+ * right after a mistake of the opponent (reports/when, numbers from blundersense/gifts.py).
  */
 import { chance, CLUSTER as GAMES, compare, NINETY, odds, SPREAD as LEVELS } from "./level.ts";
 import type { Blunder, Decision } from "./types.ts";
@@ -34,9 +35,11 @@ const KINDS: Kind[] = [
 export const CLUSTER = 1.04;
 export const SPREADS = KINDS.map(({ spread }) => spread);
 
-export interface Habit extends Kind {
-  times: number;
-  expected: number;
+export interface Habit {
+  name: string;
+  note: string;
+  /** "34 of your 290 blunders were captures. In the same positions, about 30 would be typical." */
+  text: string;
   ratio: number;
   low: number;
   high: number;
@@ -54,7 +57,10 @@ export function habits(blunders: Blunder[]): Habit[] {
       kind.spread,
       CLUSTER,
     );
-    return { ...kind, times, expected, ratio, low, high };
+    const text =
+      `${times} of your ${known.length} blunders ${kind.what}. In the same positions, about ` +
+      `${Math.round(expected)} would be typical.`;
+    return { ...kind, text, ratio, low, high };
   });
 }
 
@@ -66,10 +72,7 @@ export function sideOf({ low, high, ratio }: Habit): string {
   return "about as often as typical";
 }
 
-/**
- * What passed the second study (reports/when): blunders right after a mistake of the opponent, beyond
- * how often somebody blunders at other times. blundersense/gifts.py measured the numbers here.
- */
+/** Blunders right after a mistake of the opponent, beyond how often somebody blunders otherwise. */
 export const GIFTS = {
   /** How much players really differ, in log odds, beside their general level. */
   spread: 0.135,
@@ -136,4 +139,21 @@ export function afterGifts(decisions: Judgeable[], { spread, lean, cluster } = G
     usual += one((c * first - b * second) / det);
     extra += one((a * second - b * first) / det);
   }
+}
+
+/** Nothing until the games say enough about it. */
+export function giftHabit(decisions: Decision[]): Habit | null {
+  const { times, expected, ratio, low, high, enough } = afterGifts(decisions);
+  if (!enough) return null;
+  const all = decisions.filter((d) => d.blunder).length;
+  return {
+    name: "Right after your opponent's mistake",
+    note: "When a move surprises you, look at what it gives you before you go on with your plan.",
+    text:
+      `${times} of your ${all} blunders came right after your opponent had gone wrong. For somebody who ` +
+      `blunders as often as you do at other times, about ${Math.round(expected)} would be typical.`,
+    ratio,
+    low,
+    high,
+  };
 }

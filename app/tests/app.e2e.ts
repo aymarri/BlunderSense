@@ -104,7 +104,8 @@ test("the example gives a full report", async ({ page }) => {
   await expect(page.locator(".told")).toContainText("This allows Rf1#, which is checkmate.");
   await expect(page.locator("#report")).toContainText("85 rare, 167 common");
   await page.getByText("How you go wrong").click();
-  await expect(page.locator("#report")).toContainText("These games have 252, so this report says nothing");
+  await expect(page.locator("#report")).toContainText("Right after your opponent's mistake: about as often");
+  await expect(page.locator("#report")).toContainText("The other two, putting a piece where it can be");
   await expect(page.locator("#report")).toContainText("No clear change");
   await page.getByText("Are you getting better?").click();
   await expect(page.locator(".trend")).toContainText(/at the start .* typical, at the end .* typical/);
@@ -993,12 +994,13 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   expect(dots.yours).toBeLessThan(dots.border);
   expect(dots.shared).toBeGreaterThan(dots.border);
   expect(dots.highest).toBeGreaterThan(dots.top);
-  // Enough blunders for both habits, each with its own range.
+  // Enough blunders for all three habits, each with its own range.
   await page.getByText("How sure is this?").click();
   await page.getByText("How you go wrong").click();
   await expect(page.locator("#report h3").filter({ hasText: "than typical" })).not.toHaveCount(0);
-  await expect(page.locator("#report .scale")).toHaveCount(3);
+  await expect(page.locator("#report .scale")).toHaveCount(4);
   await expect(page.locator("#report")).toContainText("of your 756 blunders were captures");
+  await expect(page.locator("#report")).toContainText("came right after your opponent had gone wrong");
   expect(await fits(page)).toBe(true);
 });
 
