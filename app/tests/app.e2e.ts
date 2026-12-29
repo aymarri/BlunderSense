@@ -970,3 +970,18 @@ test("every page passes the accessibility rules", async ({ page }) => {
   await expect(page.locator("#check .lead")).toHaveText("1 of 6 parts has a problem.");
   await accessible(page);
 });
+
+test("a picture of the report, with the name only for those who want it", async ({ page }) => {
+  await answer(page, games(105));
+  await ask(page, "Tester");
+  await page.getByText("A picture of this").click();
+  const picture = page.locator(".sharing img");
+  await expect(picture).toHaveAttribute("alt", /^I blunder about .* players at my level\.$/);
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Save the picture" }).click();
+  const file = readFileSync(await (await saved).path());
+  // The size stands in the first bytes of a PNG file.
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await page.getByLabel(/Put my name on it/).check();
+  await expect(picture).toHaveAttribute("alt", /^Tester blunders about /);
+});

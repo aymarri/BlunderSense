@@ -1571,3 +1571,27 @@ footer a {
     transition: none;
   }
 }
+
+.shared-picture {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.sharing label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+.sharing input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--pen);
+}

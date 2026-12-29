@@ -11,7 +11,6 @@ import { type Blunder, type Decision, isBlunder } from "./types.ts";
 export const EDGES = [0.02, 0.04, 0.07, RARE, 0.15, 0.2, 0.3];
 const TALLEST = 168;
 const FLOOR = TALLEST + 6;
-const GAP = 7;
 
 export const pileOf = (chance: number): number => {
   const at = EDGES.findIndex((edge) => chance < edge);
@@ -24,6 +23,63 @@ export function typical(decisions: Decision[]): number[] {
   for (const d of decisions) sums[pileOf(d.chance)] += d.chance;
   return sums;
 }
+
+interface Room {
+  width: number;
+  /** No pile gets higher than this. */
+  tallest: number;
+  gap: number;
+  /** Of the largest and the smallest dot. */
+  radii: [number, number];
+}
+
+interface Heap {
+  /** Width of one pile. */
+  each: number;
+  radius: number;
+  /** Height of the tallest pile, or of the highest line. */
+  height: number;
+  /** One for each chance, in the same order. The floor is at zero, and up is negative. */
+  dots: { x: number; y: number; column: number }[];
+  /** Where a typical player ends, for each pile that has any. */
+  lines: { x: number; y: number; column: number }[];
+}
+
+/** Where every dot goes, with the largest dots for which the tallest pile still fits. */
+export function heap(chances: number[], expected: number[], room: Room): Heap {
+  const { width, tallest, gap, radii } = room;
+  const count = EDGES.length + 1;
+  const each = (width - gap * (count - 1)) / count;
+  const columns = chances.map(pileOf);
+  const sizes = Array<number>(count).fill(0);
+  for (const column of columns) sizes[column]++;
+  let radius = radii[0] + 0.25;
+  let step: number;
+  let across: number;
+  let most: number;
+  do {
+    radius -= 0.25;
+    step = 2 * radius + 1;
+    across = Math.max(1, Math.floor((each + 1) / step));
+    most = Math.max(1, ...sizes, ...expected) / across;
+  } while (Math.ceil(most) * step > tallest && radius > radii[1]);
+  // With very many blunders even the smallest dots have to overlap.
+  const rise = Math.min(step, tallest / Math.ceil(most));
+  const start = (each - across * step + 1) / 2 + radius;
+  const filled = Array<number>(count).fill(0);
+  const dots = columns.map((column) => {
+    const at = filled[column]++;
+    const x = column * (each + gap) + start + (at % across) * step;
+    return { x, y: -radius - 2 - Math.floor(at / across) * rise, column };
+  });
+  const lines = expected.flatMap((n, column) =>
+    n ? [{ x: column * (each + gap), y: -2 - (n / across) * rise, column }] : [],
+  );
+  return { each, radius, height: Math.ceil(most) * rise, dots, lines };
+}
+
+/** Left of this pile everything is rare. */
+export const COMMON = EDGES.indexOf(RARE) + 1;
 
 export class Pile {
   readonly element: HTMLElement;
@@ -107,63 +163,41 @@ export class Pile {
   #paint(): void {
     const width = this.element.clientWidth;
     if (!width) return;
-    const count = EDGES.length + 1;
-    const each = (width - GAP * (count - 1)) / count;
-    const piles: number[][] = Array.from({ length: count }, () => []);
-    for (const [i, d] of this.#sorted.entries()) piles[pileOf(d.chance)].push(i);
-    // The largest dots with which the tallest pile still fits.
-    let radius = 7.25;
-    let step: number;
-    let across: number;
-    let most: number;
-    do {
-      radius -= 0.25;
-      step = 2 * radius + 1;
-      across = Math.max(1, Math.floor((each + 1) / step));
-      most = Math.max(1, ...piles.map((p) => p.length), ...this.#typical) / across;
-    } while (Math.ceil(most) * step > TALLEST && radius > 1.5);
-    // With very many blunders even the smallest dots have to overlap.
-    const rise = Math.min(step, TALLEST / Math.ceil(most));
+    const gap = 7;
+    const { each, radius, height, dots, lines } = heap(
+      this.#sorted.map(({ chance }) => chance),
+      this.#typical,
+      { width, tallest: TALLEST, gap, radii: [7, 1.5] },
+    );
     this.#radius = radius;
     // Few blunders make low piles, and need no empty space above them.
-    const top = this.#growing ? 0 : Math.max(0, FLOOR - Math.ceil(most) * rise - 14);
+    const top = this.#growing ? 0 : Math.max(0, FLOOR - height - 14);
     this.#svg.replaceChildren();
     this.#svg.setAttribute("viewBox", `0 ${top} ${width} ${FLOOR + 24 - top}`);
     this.#svg.setAttribute("height", String(FLOOR + 24 - top));
     this.#top = top;
-    this.#spots = [];
-    for (const [column, pile] of piles.entries()) {
-      const left = column * (each + GAP);
-      const tone = column < EDGES.indexOf(RARE) + 1 ? "yours" : "shared";
-      this.#svg.append(
-        draw("rect", { class: `foot ${tone}`, x: left, y: FLOOR, width: each, height: 3 }),
-      );
-      const start = left + (each - across * step + 1) / 2 + radius;
-      for (const [at, i] of pile.entries()) {
-        const spot = {
-          x: start + (at % across) * step,
-          y: FLOOR - radius - 2 - Math.floor(at / across) * rise,
-        };
-        this.#spots[i] = spot;
-        this.#svg.append(draw("circle", { class: tone, cx: spot.x, cy: spot.y, r: radius }));
-      }
-      if (column < EDGES.length) {
-        const text = draw("text", {
-          class: EDGES[column] === RARE ? "border" : "",
-          x: left + each + GAP / 2,
-          y: FLOOR + 19,
-          "text-anchor": "middle",
-        });
-        text.textContent = String(Math.round(EDGES[column] * 100));
-        this.#svg.append(text);
-      }
+    const tone = (column: number) => (column < COMMON ? "yours" : "shared");
+    for (let column = 0; column <= EDGES.length; column++) {
+      const x = column * (each + gap);
+      const foot = { class: `foot ${tone(column)}`, x, y: FLOOR, width: each, height: 3 };
+      this.#svg.append(draw("rect", foot));
+      if (column === EDGES.length) break;
+      const text = draw("text", {
+        class: EDGES[column] === RARE ? "border" : "",
+        x: x + each + gap / 2,
+        y: FLOOR + 19,
+        "text-anchor": "middle",
+      });
+      text.textContent = String(Math.round(EDGES[column] * 100));
+      this.#svg.append(text);
+    }
+    this.#spots = dots.map(({ x, y }) => ({ x, y: FLOOR + y }));
+    for (const { x, y, column } of dots) {
+      this.#svg.append(draw("circle", { class: tone(column), cx: x, cy: FLOOR + y, r: radius }));
     }
     // Last, so that they lie on top of the dots.
-    for (const [column, expected] of this.#typical.entries()) {
-      if (!expected) continue;
-      const x = column * (each + GAP) - 2;
-      const y = FLOOR - 2 - (expected / across) * rise;
-      const line = { x1: x, x2: x + each + 4, y1: y, y2: y };
+    for (const { x, y } of lines) {
+      const line = { x1: x - 2, x2: x + each + 2, y1: FLOOR + y, y2: FLOOR + y };
       this.#svg.append(
         draw("line", { class: "halo", ...line }),
         draw("line", { class: "typical", ...line }),

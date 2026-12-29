@@ -123,6 +123,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       blunders.length > 0 &&
         more("Where they happen", "Openings and stages", ...patterns(entries)),
       more("What this is based on", count(games, "game"), ...basis(judged, who)),
+      found.enough && who && picture(decisions, found, who.name),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -140,6 +141,22 @@ const more = (
     make("summary", {}, make("h2", {}, title), make("span", {}, short)),
     make("div", {}, ...inside),
   );
+
+/** Only drawn when somebody opens it. */
+function picture(decisions: Decision[], found: Level, name: string): HTMLElement {
+  const box = more("A picture of this", "To save or share");
+  const inside = box.lastElementChild!;
+  box.addEventListener("toggle", async () => {
+    if (inside.childElementCount) return;
+    try {
+      const { sharing } = await import("./picture.ts");
+      inside.replaceChildren(await sharing(decisions, found, name));
+    } catch {
+      inside.replaceChildren(make("p", {}, "The picture could not be drawn here."));
+    }
+  });
+  return box;
+}
 
 function summary(found: Level, player: Who | undefined, rating: number | null): string {
   const who = player ? player.name : "The example player";
