@@ -453,6 +453,12 @@ def measure(args: argparse.Namespace) -> None:
     if args.asked:
         args.asked.write_text(json.dumps(asked))
     told = answers(asked)
+    for answer in told:
+        for side in ("wrong", "missed"):
+            if answer[side] and answer[side]["kind"] in args.off:
+                answer[side] = None
+        # It is about what went wrong, so it makes no sense on its own.
+        answer["cure"] = answer["wrong"] and answer["cure"]
     claims = [
         (question, side, answer[side])
         for question, answer in zip(asked, told, strict=True)
@@ -593,6 +599,7 @@ def main() -> None:
     parser.add_argument(
         "--asked", type=Path, help="keep the quick lines here, or take them from here"
     )
+    parser.add_argument("--off", nargs="*", default=[], help="kinds that the app does not say")
     parser.add_argument("--details", type=Path, help="also save every explanation and failure")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
