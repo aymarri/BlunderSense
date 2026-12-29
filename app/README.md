@@ -5,7 +5,11 @@ browser, so there is no server.
 
 | File | What it does |
 |---|---|
-| `src/games.ts` | Fetches analysed games from Lichess and cuts the stream into games |
+| `src/games.ts` | Fetches games from Lichess and cuts the stream into games |
+| `src/score.ts`, `src/scorer.ts` | Scores games that Lichess has not analysed, with Stockfish and the setting from [stage 10](../reports/own-scores/README.md) |
+| `src/job.ts` | A run of such games that goes on while the visitor looks at other pages |
+| `src/store.ts` | Keeps scored games on the device, so that nothing is scored twice |
+| `tools/score-games.ts` | The same scoring for the studies, from the command line |
 | `src/judge.ts`, `src/judge.worker.ts` | Shares the games between a few workers |
 | `wasm/` | The Rust extractor, model and explainer, built for the browser |
 | `src/wasm.ts` | Talks to it |

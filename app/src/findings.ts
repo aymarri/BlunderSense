@@ -70,6 +70,16 @@ const FINDINGS: Finding[] = [
     source: "explanations",
   },
   {
+    state: "holds",
+    title: "Your phone can score games as well as Lichess",
+    text:
+      "Most games have no engine scores, so Stockfish works them out on your device. On 600 new players, " +
+      "both gave the same number of blunders over expected, within 1%. Two earlier tests failed. The " +
+      "first one showed that Lichess has changed the size of its scores over the years, and the app now " +
+      "makes up for that.",
+    source: "own-scores",
+  },
+  {
     state: "open",
     title: "Does practising help?",
     text: "Nobody has tested that here yet, so nothing in this app promises it.",
