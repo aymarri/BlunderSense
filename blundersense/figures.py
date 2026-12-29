@@ -295,8 +295,9 @@ def main() -> None:
         )
         score_sizes(months, scale, args.scores / "scores.png")
     if args.ratings:
-        found = json.loads((args.ratings / "conversion.json").read_text())
-        conversions(found["speeds"], args.ratings / "conversion.png")
+        found = json.loads((args.ratings / "conversion.json").read_text())["speeds"]
+        found["blitz"] = json.loads((args.ratings / "blitz.json").read_text())
+        conversions(found, args.ratings / "conversion.png")
 
 
 if __name__ == "__main__":
