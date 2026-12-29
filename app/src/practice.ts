@@ -82,14 +82,14 @@ export function chooser(
     only !== "take" &&
       offer(
         "Is this piece safe there?",
-        "A drill for one of the two habits that last: putting a piece where it can be won. Half of the " +
-          "moves are fine.",
+        "A drill for one of the habits that last: putting a piece where it can be won. Half of the moves " +
+          "are fine.",
         go("#practice=safe"),
       ),
     only !== "safe" &&
       offer(
         "Should you take?",
-        "A drill for the other one: blundering with a capture. Half of these captures are right.",
+        "A drill for another one: blundering with a capture. Half of these captures are right.",
         go("#practice=take"),
       ),
     make(

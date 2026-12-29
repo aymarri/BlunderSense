@@ -127,16 +127,19 @@ export async function sharing(decisions: Decision[], found: Level, name?: string
     },
     "Share it",
   );
-  const draw = async (named: boolean) => {
+  const box = make("input", { type: "checkbox", onchange: () => void draw() });
+  const draw = async () => {
+    const named = box.checked;
     const blob = await paint(decisions, found, named ? name : undefined);
+    // Changed again in the meantime, so the next picture is the right one.
+    if (named !== box.checked) return;
     file = new File([blob], "blundersense.png", { type: "image/png" });
     if (image.src) URL.revokeObjectURL(image.src);
     image.src = save.href = URL.createObjectURL(blob);
     image.alt = headline(found, named ? name : undefined);
     share.hidden = !navigator.canShare?.({ files: [file] });
   };
-  await draw(false);
-  const box = make("input", { type: "checkbox", onchange: () => void draw(box.checked) });
+  await draw();
   return make(
     "div",
     { class: "sharing" },
