@@ -242,6 +242,8 @@ test("a typed name asks Lichess for the right games", async ({ page }) => {
   expect(request.headers().accept).toBe("application/x-chess-pgn");
   await expect(page.locator("#report .summary")).toContainText(/^Tester made \d+ blunders in 39 games/);
   await expect(page).toHaveURL(/#player=Tester$/);
+  // The reason takes more room than the line before it, so the link moves once more.
+  await explained(page);
   await page.getByRole("link", { name: "See the whole game" }).click();
   await expect(page.getByRole("link", { name: "Open it on Lichess" })).toHaveAttribute(
     "href",
