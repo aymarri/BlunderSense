@@ -18,7 +18,7 @@ export const CLUSTER = 1.14;
  */
 const DOUBT = 0;
 /** Half the width of a 90% range, in standard deviations. */
-const NINETY = 1.645;
+export const NINETY = 1.645;
 
 export interface Level {
   games: number;
@@ -35,8 +35,12 @@ export interface Level {
   missing: number;
 }
 
-const odds = (p: number) => Math.log(p / (1 - p));
-const chance = (z: number) => 1 / (1 + Math.exp(-z));
+/** Log odds. */
+export const odds = (p: number): number => {
+  const inside = Math.min(Math.max(p, 1e-6), 1 - 1e-6);
+  return Math.log(inside / (1 - inside));
+};
+export const chance = (z: number): number => 1 / (1 + Math.exp(-z));
 
 /**
  * Compares what happened with what was likely. `chances` has a typical player's chance each time and
@@ -50,7 +54,7 @@ export function compare(
   cluster: number,
   doubt = 0,
 ) {
-  const base = chances.map((c) => odds(Math.min(Math.max(c, 1e-6), 1 - 1e-6)));
+  const base = chances.map(odds);
   const expected = chances.reduce((sum, c) => sum + c, 0);
   const prior = 1 / (spread ** 2 + doubt ** 2);
   const at = (shift: number) => {
