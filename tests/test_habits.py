@@ -16,7 +16,8 @@ ROOT = Path(__file__).parents[1]
 
 def test_the_app_uses_the_same_numbers():
     source = (ROOT / "app/src/habits.ts").read_text()
-    spreads = [float(x) for x in re.findall(r"spread: ([\d.]+)", source)]
+    kinds = source.split("const KINDS")[1].split("];")[0]
+    spreads = [float(x) for x in re.findall(r"spread: ([\d.]+)", kinds)]
     assert spreads == list(habits.SPREAD.values())
     assert float(re.search(r"CLUSTER = ([\d.]+)", source).group(1)) == habits.CLUSTER["square"]
 
