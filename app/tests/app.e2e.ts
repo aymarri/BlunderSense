@@ -33,6 +33,12 @@ const test = base.extend<{ quiet: void }>({
   ],
 });
 
+/**
+ * A test on a screen of this size from the start. Changing the size half way makes the renderer of
+ * Firefox without a window complain, and once it crashed right after.
+ */
+const on = (width: number, height: number) => test.extend({ viewport: { width, height } });
+
 const headers = { "access-control-allow-origin": "*" };
 const answer = (page: Page, body: string, status = 200) =>
   page.route(LICHESS, (route) =>
@@ -116,8 +122,7 @@ test("own blunders can be played again", async ({ page }) => {
   await expect(page.locator("#practice")).toBeHidden();
 });
 
-test("the first screen of a report holds the message, the picture and the next step", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 664 });
+on(390, 664)("the first screen of a report holds the message, the picture and the next step", async ({ page }) => {
   await page.goto("/#example");
   await expect(page.locator("#report h1")).toBeVisible();
   const tabs = (await page.locator("nav").boundingBox())!;
@@ -380,8 +385,7 @@ async function sites(page: Page, lichess: number, chessCom: number) {
   );
 }
 
-test("the self check tries every part, on one screen and without the name", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 660 });
+on(390, 660)("the self check tries every part, on one screen and without the name", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("blundersense-player", "Tester"));
   await sites(page, 200, 200);
   await page.goto("/#check");
@@ -417,8 +421,7 @@ test("the self check says what is broken, and can be run again", async ({ page }
   await expect(page.locator("#findings h1")).toBeVisible();
 });
 
-test("the narrowest phones need no sideways scrolling", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+on(320, 640)("the narrowest phones need no sideways scrolling", async ({ page }) => {
   await page.goto("/");
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "See an example report" }).click();
@@ -442,9 +445,8 @@ test("how it works can be read without losing the report", async ({ page }) => {
   await expect(page.locator("#report h1")).toBeVisible({ timeout: 1000 });
 });
 
-test("the longest names fit on a phone", async ({ page }) => {
+on(320, 640)("the longest names fit on a phone", async ({ page }) => {
   const name = "Wwwwwwwwwwmmmmmmmmmmwwwwwwwwww";
-  await page.setViewportSize({ width: 320, height: 640 });
   const inside = (box: string) =>
     page.locator(box).evaluate((e) => e.scrollWidth <= e.clientWidth);
   await answer(page, games(20, name));
