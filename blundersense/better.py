@@ -54,7 +54,7 @@ def gain(rows: pl.DataFrame, new: np.ndarray, old: np.ndarray, seed: int = 0) ->
 
 
 def groups(values: np.ndarray, edges: list[int]) -> list[tuple[str, np.ndarray]]:
-    """Bands between the edges. One that is too small joins the next, and the last the one before."""
+    """Bands between the edges. One that is too small joins its neighbour."""
     found: list[tuple[int, int]] = []
     start = edges[0]
     for end in edges[1:]:
