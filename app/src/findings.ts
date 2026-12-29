@@ -97,8 +97,8 @@ const FINDINGS: Finding[] = [
     title: "“1000 is 1000 on every site”",
     text:
       "Players rated 1000 in rapid on chess.com blunder about as often as 1270s on Lichess. That comes " +
-      "from 8,800 public games, and your report allows for it. Bullet and rapid passed their test. Blitz " +
-      "missed one of three marks, so blitz games from there are shown without a comparison.",
+      "from 11,800 public games, and your report allows for it. Bullet and rapid passed their test at " +
+      "once. Blitz missed one mark by a hair, and passed the second time, on new players.",
     source: "chess-com",
     chart: elsewhere,
   },

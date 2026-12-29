@@ -1,4 +1,5 @@
 /** Charts of what the studies found. The numbers come straight from the files that the studies wrote. */
+import blitz from "../../reports/chess-com/blitz.json";
 import ratings from "../../reports/chess-com/conversion.json";
 import chances from "../../reports/first-results/results.json";
 import themes from "../../reports/narrow-themes/results.json";
@@ -149,7 +150,7 @@ export function elsewhere(): HTMLElement {
       );
     }
   });
-  const asked = Object.entries({ Rapid: rapid, Bullet: bullet });
+  const asked = Object.entries({ Rapid: rapid, Blitz: blitz, Bullet: bullet });
   return figure(
     "Players who blunder equally often in rapid",
     element,
