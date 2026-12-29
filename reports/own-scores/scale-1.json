@@ -1,0 +1,78 @@
+{
+  "periods": [
+    {
+      "from": 0,
+      "factor": 1.16,
+      "games in the test": 133,
+      "blunders": 235,
+      "converted against own": 0.8880781937012189,
+      "not converted against own": 0.7869819553326323,
+      "passes": false
+    },
+    {
+      "from": 20190101,
+      "factor": 1.2,
+      "games in the test": 165,
+      "blunders": 286,
+      "converted against own": 1.0958697776097808,
+      "not converted against own": 0.9897831781715303,
+      "passes": false
+    },
+    {
+      "from": 20201201,
+      "factor": 1.0,
+      "games in the test": 140,
+      "blunders": 239,
+      "converted against own": 0.9886723296401946,
+      "not converted against own": 0.9886723296401946,
+      "passes": true
+    },
+    {
+      "from": 20210601,
+      "factor": 0.83,
+      "games in the test": 145,
+      "blunders": 263,
+      "converted against own": 0.9964589139441106,
+      "not converted against own": 1.178585158272409,
+      "passes": true
+    },
+    {
+      "from": 20221205,
+      "factor": 1.36,
+      "games in the test": 152,
+      "blunders": 329,
+      "converted against own": 1.1668594350851524,
+      "not converted against own": 0.8870142794784128,
+      "passes": false
+    },
+    {
+      "from": 20240301,
+      "factor": 1.34,
+      "games in the test": 146,
+      "blunders": 258,
+      "converted against own": 1.0683966670779426,
+      "not converted against own": 0.7974941743912873,
+      "passes": true
+    },
+    {
+      "from": 20260726,
+      "factor": 1.13,
+      "games in the test": 158,
+      "blunders": 237,
+      "converted against own": 0.9716370968605343,
+      "not converted against own": 0.8387311270626874,
+      "passes": true
+    },
+    {
+      "from": 20260906,
+      "factor": 1.0,
+      "games in the test": 156,
+      "blunders": 268,
+      "converted against own": 0.9823251051035389,
+      "not converted against own": 0.9823251051035389,
+      "passes": true
+    }
+  ],
+  "all": 1.0212146412731886,
+  "passes": true
+}

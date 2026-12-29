@@ -84,6 +84,15 @@ const FINDINGS: Finding[] = [
     chart: years,
   },
   {
+    state: "holds",
+    title: "Your phone can score games as well as Lichess",
+    text:
+      "Most games have no engine scores, so Stockfish works them out on your device. On 600 new players, " +
+      "both gave the same number of blunders over expected, within 1%. That was the third test. The first " +
+      "two failed: one because of the changes above, the other because of bullet.",
+    source: "own-scores",
+  },
+  {
     state: "open",
     title: "Does practising help?",
     text:

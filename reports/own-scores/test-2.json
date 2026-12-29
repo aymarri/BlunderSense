@@ -1,0 +1,69 @@
+{
+  "single moves": {
+    "moves": 82457,
+    "blunders by Lichess": 4929,
+    "blunders by the app": 4991,
+    "the same": 4268,
+    "ours that lose 10 points or more by Lichess": 0.9889801642957323,
+    "Lichess losses of 30 points or more that we call a blunder": 0.9835721775602936
+  },
+  "shift": {
+    "all": {
+      "blunders": 4929,
+      "lichess": 0.9346585580308168,
+      "own": 0.9692011223529392,
+      "own against lichess": 1.0369574151173433
+    },
+    "blitz": {
+      "blunders": 2590,
+      "lichess": 0.9474061340985436,
+      "own": 0.9741464541607202,
+      "own against lichess": 1.0282247698212552
+    },
+    "bullet": {
+      "blunders": 1422,
+      "lichess": 0.9022554382923996,
+      "own": 0.9790555815740506,
+      "own against lichess": 1.0851201777481134
+    },
+    "rapid": {
+      "blunders": 917,
+      "lichess": 0.9514884683543511,
+      "own": 0.9402057232723887,
+      "own against lichess": 0.9881420054396702
+    },
+    "rating 0 to 1200": {
+      "blunders": 754,
+      "lichess": 0.8821767820991909,
+      "own": 0.8792852478355062,
+      "own against lichess": 0.9967222734463673
+    },
+    "rating 1200 to 1600": {
+      "blunders": 1108,
+      "lichess": 0.9123629553779528,
+      "own": 0.9504510736781328,
+      "own against lichess": 1.0417466733778136
+    },
+    "rating 1600 to 2000": {
+      "blunders": 1249,
+      "lichess": 0.9598445206477412,
+      "own": 1.0039858154570678,
+      "own against lichess": 1.045987963529279
+    },
+    "rating 2000 to 4000": {
+      "blunders": 1818,
+      "lichess": 0.9552341939964004,
+      "own": 1.000888973125671,
+      "own against lichess": 1.0477943308732125
+    }
+  },
+  "players": {
+    "players": 400,
+    "games scored by the app": 3178,
+    "levels closer than half the range": 0.9525,
+    "range holds, app then Lichess": 0.875,
+    "range holds, Lichess then Lichess": 0.89,
+    "average level, app": -0.015147255154399408,
+    "average level, Lichess": -0.03260806862666987
+  }
+}
