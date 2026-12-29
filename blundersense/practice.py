@@ -489,6 +489,18 @@ def audit(files: Path, engine: str, workers: int, seed: int = 13) -> dict:
     return {**share, "doubtful": [f for f in found if not f["holds"]]}
 
 
+def write(path: Path, rows: list) -> None:
+    text = json.dumps(rows, separators=(",", ":"))
+    path.write_text(text.replace('],["', '],\n["') + "\n")
+
+
+def leave_out(doubtful: set[str], files: Path) -> None:
+    """What did not hold up is not asked in the app."""
+    for path in files.glob("*.json"):
+        rows = json.loads(path.read_text())
+        write(path, [row for row in rows if row[0] not in doubtful])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=["pick", "search", "finish", "audit"])
@@ -513,14 +525,14 @@ def main() -> None:
         report, files = finish(args.work)
         args.app.mkdir(parents=True, exist_ok=True)
         for name, rows in files.items():
-            text = json.dumps(rows, separators=(",", ":"))
-            (args.app / f"{name}.json").write_text(text.replace('],["', '],\n["') + "\n")
+            write(args.app / f"{name}.json", rows)
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps(report, indent=1))
     else:
         found = audit(args.app, args.engine, args.workers)
         (args.out / "audit.json").write_text(json.dumps(found, indent=2) + "\n")
+        leave_out({f["fen"] for f in found["doubtful"]}, args.app)
         print({k: v for k, v in found.items() if k != "doubtful"})
 
 
