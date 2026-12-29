@@ -74,7 +74,7 @@ export function sideOf({ low, high, ratio }: Habit): string {
 }
 
 /** Blunders right after a mistake of the opponent, beyond how often somebody blunders otherwise. */
-export const GIFTS = {
+const GIFTS = {
   /** How much players really differ, in log odds, beside their general level. */
   spread: 0.135,
   /** How much more or less of the general level shows up there. Only 60% of it does. */
@@ -83,7 +83,7 @@ export const GIFTS = {
   cluster: 1.02,
 };
 
-export interface AfterGifts {
+interface AfterGifts {
   /** Blunders right after a mistake of the opponent, and how many would be typical. */
   times: number;
   expected: number;

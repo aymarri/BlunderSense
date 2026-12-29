@@ -44,14 +44,6 @@ from blundersense.metrics import bootstrap_by_game
 STEP = 200
 # Below 900 and above 2300 there are too few analysed games to check anything.
 LEVELS = list(range(1000, 2201, STEP))
-# The network's dial taken at its word: no toning down.
-NETWORK_ALONE = {
-    "size": 1.0,
-    "where": 1.0,
-    "harder": 0.0,
-    "centre": 0.0,
-    "average": {str(p): 0.0 for p in LEVELS[:-1]},
-}
 SAME = ["board", "castling", "ep_file"]
 
 
