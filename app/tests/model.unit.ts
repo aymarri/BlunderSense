@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
-import { SHOULD_BE } from "../src/check.ts";
+import { recent, SHOULD_BE } from "../src/check.ts";
 import { level } from "../src/level.ts";
 import { Rust } from "../src/wasm.ts";
 
@@ -14,7 +14,7 @@ before(async () => {
   rust = await Rust.start(await file("../public/blundersense.wasm"));
   rust.loadModel(await file("../public/model.bin"));
   rust.loadHabits(await file("../public/habits.bin"));
-  pgn = (await file("../public/example.pgn")).toString();
+  pgn = recent((await file("../public/example.pgn")).toString());
 });
 
 test("every decision gets the same chance as in Python", async () => {
@@ -67,6 +67,13 @@ test("the general level is the same as in Python", async () => {
     // The stored chances are rounded to six digits.
     assert.ok(Math.abs(found[name] - expected[name]) < 2e-3, `${name}: ${found[name]}`);
   }
+});
+
+test("scores from 2017 are brought to the size they have today", async () => {
+  const old = (await file("../public/example.pgn")).toString();
+  const blunders = (text: string) => rust.games("Example", text).decisions.filter((d) => d.blunder);
+  // Lichess's scores were smaller then, so more moves cross the line after the conversion.
+  assert.ok(blunders(old).length > blunders(pgn).length);
 });
 
 test("games look the same whether they come from the archive or from Lichess itself", () => {

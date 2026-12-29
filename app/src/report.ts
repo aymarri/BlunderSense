@@ -127,7 +127,7 @@ function summary(found: Level, player: string, real: boolean, rating: number | n
   );
 }
 
-function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
+function basis({ decisions, games }: Judged, real: boolean): (HTMLElement | false)[] {
   const speeds = ["bullet", "blitz", "rapid"].flatMap((speed) => {
     const some = new Set(decisions.filter((d) => d.speed === speed).map((d) => d.game)).size;
     return some ? [`${some} ${speed}`] : [];
@@ -142,6 +142,7 @@ function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
       `${count(games, "game")} ${dates.length ? when : ""}: ${speeds.join(", ")}. That is ` +
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
+    earlier(decisions),
     real
       ? sources(decisions, games)
       : make(
@@ -150,6 +151,28 @@ function basis({ decisions, games }: Judged, real: boolean): HTMLElement[] {
           "These are real games from 2017 with the names removed. On this page, “you” is that player.",
         ),
   ];
+}
+
+/**
+ * From the first day to the last, players with the same rating blundered this many percent more
+ * often than those the model learned from. Measured in reports/own-scores.
+ */
+const EARLIER = { first: 20201201, last: 20221204, more: 8 };
+
+function earlier(decisions: Decision[]): HTMLElement | false {
+  const { first, last, more } = EARLIER;
+  const some = decisions.filter(({ date }) => date >= first && date <= last);
+  const games = new Set(some.map(({ game }) => game)).size;
+  return (
+    games > 0 &&
+    make(
+      "p",
+      {},
+      "“Typical” means a player of 2026 with the same rating. In 2021 and 2022, players with the same " +
+        `rating blundered about ${more}% more often, so ${count(games, "game")} from then may look a ` +
+        "little too bad here.",
+    )
+  );
 }
 
 /** Who scored the games. The two engines are close, but not the same. */
