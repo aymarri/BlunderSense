@@ -56,18 +56,24 @@ function judge(): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-const VERSION = build();
-const FILES = files();
+/** What the code needs to know about the files it was built with. */
+function known() {
+  const [version, all] = [build(), files()];
+  return {
+    plugins: [listed(version, all)],
+    define: {
+      __BUILD__: JSON.stringify(version),
+      __JUDGE__: JSON.stringify(judge()),
+      __FILES__: JSON.stringify(all),
+    },
+  };
+}
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   // GitHub Pages serves the app from a folder, so every address in it is relative.
   base: "./",
   build: { target: "es2022", assetsInlineLimit: 0 },
   worker: { format: "es" },
-  plugins: [listed(VERSION, FILES)],
-  define: {
-    __BUILD__: JSON.stringify(VERSION),
-    __JUDGE__: JSON.stringify(judge()),
-    __FILES__: JSON.stringify(FILES),
-  },
-});
+  // The preview shows what is built already, on a machine that may not have the parts.
+  ...(isPreview ? {} : known()),
+}));
