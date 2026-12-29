@@ -407,6 +407,34 @@ form label {
   outline-color: currentColor;
 }
 
+.sites {
+  position: relative;
+}
+
+.sites input {
+  position: absolute;
+  opacity: 0;
+}
+
+.sites label {
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 12px;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sites input:checked + label {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sites input:focus-visible + label {
+  outline: 3px solid currentColor;
+  outline-offset: -6px;
+}
+
 .said {
   min-height: 104px;
   margin: 10px 0 12px;

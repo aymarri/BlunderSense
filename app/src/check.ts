@@ -4,8 +4,9 @@
  */
 import { make } from "./dom.ts";
 import { Engine } from "./engine.ts";
-import { address, LICHESS, REMEMBER, validName } from "./games.ts";
 import { file, Judges } from "./judge.ts";
+import { address, LICHESS } from "./lichess.ts";
+import { LICHESS as SITE, remembered } from "./sites.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -115,15 +116,10 @@ async function ask(url: string, accept: string): Promise<string> {
 
 /** The same request as for a report, but for one game. The name is used, never shown. */
 async function lichess(): Promise<string> {
-  let player = "";
-  try {
-    player = localStorage.getItem(REMEMBER) ?? "";
-  } catch {
-    // Then any game will do.
-  }
-  const own = validName(player);
+  const who = remembered();
+  const own = who?.site === SITE ? who.name : "";
   const url = own
-    ? address(player, false, 1)
+    ? address(own, false, 1)
     : `${LICHESS}/game/export/${SOME_GAME}?clocks=true&evals=true`;
   const text = await ask(url, "application/x-chess-pgn");
   if (!text.includes("[Event ")) throw new Error("It answered, but without a game.");

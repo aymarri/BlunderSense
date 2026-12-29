@@ -338,8 +338,11 @@ test("scoring can be paused, looked at half way and stopped", async ({ page }) =
   await accessible(page);
   await page.locator("#job").getByRole("button", { name: "Go on" }).click();
   await page.getByRole("link", { name: "Practice" }).click();
+  // The same button all the time. A new one in the middle of a tap would swallow the tap.
+  const stop = await page.locator("#job").getByRole("button", { name: "Stop" }).elementHandle();
   await page.getByRole("button", { name: /^Add \d+ to the report$/ }).click({ timeout: 40_000 });
   await expect(page.locator("#report h1")).toBeVisible();
+  expect(await stop!.evaluate((button) => button.isConnected)).toBe(true);
   await page.locator("#job").getByRole("button", { name: "Stop" }).click();
   await expect(page.locator("#job")).toContainText("Stopped.");
   await page.locator("#job").getByRole("button", { name: "Close" }).click();
@@ -362,6 +365,71 @@ test("the analysed games still count when Lichess refuses the second question", 
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(" in 3 games");
   await expect(page.locator("#report .problem")).toContainText("did not hand over more games");
+});
+
+/** The example games, the way chess.com would hand them out. */
+const month = (count: number, seconds: number) =>
+  games(count)
+    .replace(/^\[TimeControl .*$/gm, `[TimeControl "${seconds}+0"]`)
+    .trim()
+    .split(/\n\n(?=\[Event )/)
+    .map((text, i) => ({
+      url: `https://www.chess.com/game/live/${1000 + i}`,
+      rules: "chess",
+      rated: true,
+      time_class: "blitz",
+      time_control: String(seconds),
+      pgn: text.replace(/\[%eval [^\]]*\] ?/g, "").replace(/^\[Site .*$/m, '[Site "Chess.com"]'),
+    }));
+
+/** Answers instead of chess.com, asks for the games of Tester, and notes what the app asked. */
+async function onChessCom(page: Page, games: object[]): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route(/^https:\/\/lichess\.org\//, (route) => route.abort());
+  await page.route("https://api.chess.com/pub/player/**", (route) => {
+    const url = route.request().url();
+    asked.push(url.split("/pub/player/")[1]);
+    const months = ["11", "12"].map((m) => `https://api.chess.com/pub/player/tester/games/2026/${m}`);
+    const json = url.endsWith("/archives") ? { archives: months } : { games };
+    return route.fulfill({ status: 200, headers, json });
+  });
+  await page.goto("/");
+  await page.getByText("chess.com", { exact: true }).click();
+  await page.getByLabel("Your chess.com name").fill("Tester");
+  await page.getByRole("button", { name: "Read my games" }).click();
+  return asked;
+}
+
+test("games from chess.com are scored on this device", async ({ page }) => {
+  const asked = await onChessCom(page, month(4, 600));
+  await expect(page.locator("#scoring")).toContainText("chess.com does not hand out engine scores");
+  await expect(page).toHaveURL(/#chesscom=Tester$/);
+  await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
+  // The same four games in both months, but nothing is counted twice.
+  expect(asked).toEqual(["tester/games/archives", "tester/games/2026/12", "tester/games/2026/11"]);
+  await expect(page.getByRole("link", { name: "Open the game" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
+  );
+  // Leaving while the engine loads counts as an error in WebKit.
+  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  // The site is remembered together with the name.
+  await page.goto("/");
+  await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+});
+
+test("blitz games from chess.com are shown without a comparison", async ({ page }) => {
+  await onChessCom(page, month(3, 300));
+  const report = page.locator("#report");
+  await expect(report.locator("h1")).toHaveText(/^\d+ blunders? in \d games\.$/, { timeout: 50_000 });
+  await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
+  await expect(report.getByText("in 100 players at your level")).toBeHidden();
+  await expect(report.locator(".crowd")).toBeHidden();
+  await expect(page.locator(".told:visible")).not.toContainText("is looking for the reason");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
 });
 
 test("a player without any games can still practise", async ({ page }) => {

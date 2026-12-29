@@ -1,10 +1,6 @@
-/** Fetches a player's analysed games from Lichess. */
+/** What both chess sites have in common: asking them for games, and reading the first lines of one. */
 
 export const MOST_GAMES = 300;
-export const LICHESS = "https://lichess.org";
-
-/** Where this device remembers the last name. */
-export const REMEMBER = "blundersense-player";
 
 /** Something the visitor should read. Its message is shown as it is. */
 export class Problem extends Error {}
@@ -15,36 +11,19 @@ export class BrokeOff extends Problem {}
 /** Waits this many seconds and tells the visitor why. It rejects when they would rather stop. */
 export type Wait = (seconds: number, why: string) => Promise<void>;
 
-/** What Lichess asks for when it does not say how long: "wait a full minute". */
+export interface Wish {
+  /** Only games that the site has analysed. */
+  analysed: boolean;
+  most: number;
+  signal?: AbortSignal;
+  wait?: Wait;
+  size?: number;
+}
+
+/** What a site means when it does not say how long: Lichess asks for "a full minute". */
 const A_MINUTE = 60;
 /** How often to try again before giving up. */
-const TRIES = 3;
-
-export const validName = (name: string): boolean => /^[a-z0-9][a-z0-9_-]{1,29}$/i.test(name);
-
-/** The name in whatever was typed or pasted: a name, "@name" or a link to a profile. */
-export const nameIn = (text: string): string =>
-  text.trim().replace(/^(https?:\/\/)?(www\.)?lichess\.org\/@\/([^/?#]*).*$/i, "$3").replace(/^@/, "");
-
-/** `until` is a time in milliseconds: only games that began before it. */
-export function address(
-  player: string,
-  analysed = true,
-  max = MOST_GAMES,
-  until?: number,
-): string {
-  const query = new URLSearchParams({
-    max: String(max),
-    rated: "true",
-    perfType: "bullet,blitz,rapid",
-    clocks: "true",
-    evals: "true",
-    opening: "false",
-  });
-  if (analysed) query.set("analysed", "true");
-  if (until) query.set("until", String(until));
-  return `${LICHESS}/api/games/user/${encodeURIComponent(player)}?${query}`;
-}
+export const TRIES = 3;
 
 /** Splits text that arrives in pieces into whole games. */
 export class Splitter {
@@ -75,44 +54,50 @@ export function secondsToWait(asked: string | null, now = Date.now()): number {
   return Number.isFinite(seconds) ? Math.max(1, Math.ceil(seconds)) : A_MINUTE;
 }
 
-/** Without `wait`, a busy Lichess is a problem at once. */
-async function open(
+interface Asked {
+  site: string;
+  /** What to say when there is nothing at this address. */
+  missing: string;
+  signal?: AbortSignal;
+  /** Without it, a busy site is a problem at once. */
+  wait?: Wait;
+}
+
+/** Asks a chess site for something, with a plain reason when that fails. */
+export async function open(
   url: string,
-  player: string,
-  signal?: AbortSignal,
-  wait?: Wait,
+  accept: string,
+  { site, missing, signal, wait }: Asked,
 ): Promise<Response> {
   for (let tries = 1; ; tries++) {
     let answer: Response;
     try {
-      answer = await fetch(url, { headers: { Accept: "application/x-chess-pgn" }, signal });
+      answer = await fetch(url, { headers: { Accept: accept }, signal });
     } catch (error) {
       if (signal?.aborted) throw error;
       if (globalThis.navigator?.onLine === false) {
         throw new Problem("You are offline. Connect to the internet and try again.");
       }
       throw new Problem(
-        "Could not reach Lichess. It may be down, or something on your side blocks it. " +
+        `Could not reach ${site}. It may be down, or something on your side blocks it. ` +
           "Try again in a moment.",
       );
     }
     if (answer.ok) return answer;
-    if (answer.status === 404) {
-      throw new Problem(`Lichess has no player called ${player}. Check the spelling.`);
-    }
+    if (answer.status === 404) throw new Problem(missing);
     if (answer.status !== 429) {
-      throw new Problem(`Lichess answered with error ${answer.status}. Try again later.`);
+      throw new Problem(`${site} answered with error ${answer.status}. Try again later.`);
     }
     if (!wait || tries > TRIES) {
-      throw new Problem("Lichess is busy with too many requests. Try again in a few minutes.");
+      throw new Problem(`${site} is busy with too many requests. Try again in a few minutes.`);
     }
     // Browsers only show this header when the site allows it, so there is a default.
     const seconds = secondsToWait(answer.headers.get("retry-after"));
-    await wait(seconds, "Lichess has had too many requests and asks us to wait.");
+    await wait(seconds, `${site} has had too many requests and asks us to wait.`);
   }
 }
 
-const tag = (game: string, name: string): string | undefined =>
+export const tag = (game: string, name: string): string | undefined =>
   game.match(new RegExp(`^\\[${name} "(.*)"\\]`, "m"))?.[1];
 
 /** When a game began, in milliseconds. */
@@ -121,72 +106,11 @@ export function beganAt(game: string): number | null {
   return (date && time && Date.parse(`${date.replaceAll(".", "-")}T${time}Z`)) || null;
 }
 
-interface Wish {
-  /** Only games that Lichess has analysed. */
-  analysed: boolean;
-  most: number;
-  signal?: AbortSignal;
-  wait?: Wait;
-  size?: number;
-}
-
-/**
- * Games, newest first, handed over in small batches while the download is still running. When it
- * breaks off, it asks for the games that are still missing.
- */
-export async function* gamesOf(
-  player: string,
-  { analysed, most, signal, wait, size = 6 }: Wish,
-): AsyncGenerator<string[]> {
-  const seen = new Set<string | undefined>();
-  let until: number | undefined;
-  for (let breaks = 1; ; breaks++) {
-    const url = address(player, analysed, most - seen.size, until);
-    const answer = await open(url, player, signal, wait);
-    try {
-      for await (const games of batches(answer, size)) {
-        // Asking again overlaps by one game, because times are only exact to the second.
-        const fresh = games.filter((game) => !seen.has(tag(game, "Site")));
-        for (const game of fresh) seen.add(tag(game, "Site"));
-        const oldest = beganAt(games[games.length - 1]);
-        if (oldest) until = oldest + 1000;
-        if (fresh.length) yield fresh;
-      }
-      return;
-    } catch (error) {
-      if (!(error instanceof BrokeOff) || signal?.aborted || !wait || breaks > TRIES) throw error;
-      if (seen.size >= most) return;
-      await wait(2 * breaks, "The download broke off.");
-    }
-  }
-}
-
-/** Lichess's own name for a game: the end of its address. */
+/** The site's own name for a game: the end of its address. */
 export const idOf = (game: string): string => tag(game, "Site")?.split("/").pop() ?? "";
-
-export async function* batches(answer: Response, size: number): AsyncGenerator<string[]> {
-  const splitter = new Splitter();
-  let ready: string[] = [];
-  if (!answer.body) return;
-  // Decoding by hand: a TextDecoderStream drops text that has arrived when the connection breaks.
-  const reader = answer.body.getReader();
-  const decoder = new TextDecoder();
-  while (true) {
-    const part = await reader.read().catch(() => null);
-    if (part) ready.push(...splitter.add(decoder.decode(part.value, { stream: !part.done })));
-    if (part?.done) ready.push(...splitter.end());
-    // Whole games count even when the rest never comes. Half a game does not.
-    while (ready.length >= size || ((!part || part.done) && ready.length)) {
-      yield ready.slice(0, size);
-      ready = ready.slice(size);
-    }
-    if (!part) throw new BrokeOff("The download from Lichess broke off. Try again.");
-    if (part.done) return;
-  }
-}
 
 /** Which side a player had. Names are the same in capitals and small letters. */
 export function colourOf(pgn: string, player: string): "white" | "black" {
-  const white = pgn.match(/^\[White "(.*)"\]/m)?.[1] ?? "";
+  const white = tag(pgn, "White") ?? "";
   return white.toLowerCase() === player.toLowerCase() ? "white" : "black";
 }

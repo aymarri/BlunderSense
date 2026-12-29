@@ -4,15 +4,24 @@ import { clock, count, day, make } from "./dom.ts";
 import { type Engine, NO_ENGINE } from "./engine.ts";
 import { claims, reasonFor, stops, type Stop } from "./explain.ts";
 import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
-import { inHundred, type Level, level, rare, usualRating, verdict } from "./level.ts";
+import {
+  comparable,
+  inHundred,
+  type Level,
+  level,
+  rare,
+  strength,
+  usualRating,
+  verdict,
+} from "./level.ts";
 import { legend, Pile } from "./pile.ts";
 import type { Decision, Judged } from "./types.ts";
+import type { Site, Who } from "./sites.ts";
 import type { Rust } from "./wasm.ts";
 
 export interface Report {
-  player: string;
-  /** False for the example, whose games cannot be opened on Lichess. */
-  real: boolean;
+  /** Nobody for the example, whose games cannot be opened anywhere. */
+  who?: Who;
   judged: Judged;
   /** Why some games are missing, if they are. */
   trouble?: string;
@@ -25,12 +34,15 @@ export interface Tools {
   engine: () => Engine;
 }
 
-export function report({ player, real, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+export function report(shown: Report, tools: Tools): HTMLElement[] {
+  const { who, trouble, more: grow } = shown;
+  const judged = comparable(shown.judged);
   const { decisions, games } = judged;
+  if (!games && shown.judged.games) return uncompared(shown, tools);
   const found = level(decisions, games);
   const blunders = decisions.filter((d) => d.blunder);
   const rating = usualRating(decisions);
-  const panel = blunderPanel(tools, real);
+  const panel = blunderPanel(tools, who?.site);
   const pile = new Pile((blunder, place, of, byHand) => {
     panel.show(blunder, place, of);
     // On a phone the blunder is further down, so a tapped dot brings it up.
@@ -50,10 +62,10 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
     make(
       "div",
       { class: "message" },
-      make("h1", { tabindex: "-1" }, `${verdict(found, real)}.`),
+      make("h1", { tabindex: "-1" }, `${verdict(found, !!who)}.`),
       trouble && make("p", { class: "problem" }, trouble),
       ...(blunders.length ? [pile.element, legend()] : []),
-      make("p", { class: "summary" }, summary(found, player, real, rating)),
+      make("p", { class: "summary" }, summary(found, who, rating)),
       make(
         "p",
         { class: "next" },
@@ -99,7 +111,77 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
           habit.length ? "Two habits" : "Too early",
           ...ways(blunders, habit),
         ),
-      more("What this is based on", count(games, "game"), ...basis(judged, real)),
+      more(
+        "What this is based on",
+        count(games, "game"),
+        ...basis(judged, who),
+        leftOut(shown.judged),
+      ),
+    ),
+    ...(blunders.length ? [panel.element] : []),
+  ];
+}
+
+const STUDY = "https://github.com/aymarri/BlunderSense/tree/main/reports/chess-com";
+
+/** The speeds in which nobody knows what a rating on chess.com means for the model. */
+function apart({ decisions }: Judged): { speeds: string; games: number } | null {
+  const some = decisions.filter((d) => d.apart);
+  if (!some.length) return null;
+  const names = ["bullet", "blitz", "rapid"].filter((name) => some.some((d) => d.speed === name));
+  return {
+    speeds: names.join(" and ").replace(" and ", names.length > 2 ? ", " : " and "),
+    games: new Set(some.map((d) => d.game)).size,
+  };
+}
+
+const why = (speeds: string): (string | HTMLElement)[] => [
+  "To compare you with others, the app has to know what your rating means on Lichess. For " +
+    `${speeds} on chess.com, our test could not say that well enough. `,
+  make("a", { href: STUDY, target: "_blank", rel: "noopener" }, "What we measured"),
+];
+
+function leftOut(judged: Judged): HTMLElement | false {
+  const some = apart(judged);
+  return (
+    !!some &&
+    make("p", {}, `${count(some.games, "more game")} are not counted here. `, ...why(some.speeds))
+  );
+}
+
+/** For games that no other player can be compared with: the blunders alone, the worst first. */
+function uncompared({ who, judged, trouble, more: grow }: Report, tools: Tools): HTMLElement[] {
+  const blunders = judged.decisions.filter((d) => d.blunder).sort((a, b) => b.lost - a.lost);
+  const panel = blunderPanel(tools, who?.site, ["Worse", "Less bad"]);
+  let at = 0;
+  panel.step = (by) => {
+    at = Math.min(blunders.length - 1, Math.max(0, at + by));
+    panel.show(blunders[at], at, blunders.length);
+  };
+  if (blunders.length) queueMicrotask(() => panel.step(0));
+  return [
+    make(
+      "div",
+      { class: "message" },
+      make(
+        "h1",
+        { tabindex: "-1" },
+        `${count(blunders.length, "blunder")} in ${count(judged.games, "game")}.`,
+      ),
+      trouble && make("p", { class: "problem" }, trouble),
+      make("p", { class: "summary" }, "Whether that is a lot for your level, this page can't say."),
+      make("p", {}, ...why(apart(judged)!.speeds)),
+      make(
+        "p",
+        { class: "next" },
+        make(
+          "a",
+          { class: "main", href: blunders.length ? "#practice=own" : "#practice=set" },
+          blunders.length ? "Replay your worst blunders" : "Practise positions for my rating",
+        ),
+        grow &&
+          make("button", { type: "button", class: "plain grow", onclick: grow }, "Score more games here"),
+      ),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -118,8 +200,8 @@ const more = (
     make("div", {}, ...inside),
   );
 
-function summary(found: Level, player: string, real: boolean, rating: number | null): string {
-  const who = real ? player : "The example player";
+function summary(found: Level, player: Who | undefined, rating: number | null): string {
+  const who = player ? player.name : "The example player";
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
     `${where}. The lines mark a typical ${rating && Math.round(rating / 10) * 10} player in the same ` +
@@ -127,7 +209,7 @@ function summary(found: Level, player: string, real: boolean, rating: number | n
   );
 }
 
-function basis({ decisions, games }: Judged, real: boolean): (HTMLElement | false)[] {
+function basis({ decisions, games }: Judged, who?: Who): (HTMLElement | false)[] {
   const speeds = ["bullet", "blitz", "rapid"].flatMap((speed) => {
     const some = new Set(decisions.filter((d) => d.speed === speed).map((d) => d.game)).size;
     return some ? [`${some} ${speed}`] : [];
@@ -142,14 +224,33 @@ function basis({ decisions, games }: Judged, real: boolean): (HTMLElement | fals
       `${count(games, "game")} ${dates.length ? when : ""}: ${speeds.join(", ")}. That is ` +
         `${count(decisions.length, "decision")} where a blunder was possible.`,
     ),
+    ...translated(decisions),
     earlier(decisions),
-    real
+    who
       ? sources(decisions, games)
       : make(
           "p",
           {},
           "These are real games from 2017 with the names removed. On this page, “you” is that player.",
         ),
+  ];
+}
+
+/** Ratings on chess.com mean something else, in every speed. */
+function translated(decisions: Decision[]): HTMLElement[] {
+  const pairs = (["bullet", "blitz", "rapid"] as const).flatMap((speed) => {
+    const some = decisions.filter((d) => d.speed === speed && d.strength);
+    const [here, there] = [usualRating(some), strength(some)];
+    return here && there ? [`${here} in ${speed} is like ${Math.round(there / 10) * 10}`] : [];
+  });
+  if (!pairs.length) return [];
+  return [
+    make(
+      "p",
+      {},
+      "The model knows ratings on Lichess, so yours were converted. Players with these chess.com " +
+        `ratings blunder about as often as those on Lichess: ${pairs.join(", ")}.`,
+    ),
   ];
 }
 
@@ -161,7 +262,8 @@ const EARLIER = { first: 20201201, last: 20221204, more: 8 };
 
 function earlier(decisions: Decision[]): HTMLElement | false {
   const { first, last, more } = EARLIER;
-  const some = decisions.filter(({ date }) => date >= first && date <= last);
+  // Whether the same is true on chess.com is not known.
+  const some = decisions.filter((d) => !d.strength && d.date >= first && d.date <= last);
   const games = new Set(some.map(({ game }) => game)).size;
   return (
     games > 0 &&
@@ -292,10 +394,14 @@ function sides({ decisions }: Judged): HTMLElement {
 /** Fewer seconds than this, and it was the clock that went wrong. Same as in stage 3. */
 const ENOUGH_TIME = 30;
 
-/** The ten blunders that fewest others would make, leaving out those made in a hurry. */
+/**
+ * The ten blunders that fewest others would make, leaving out those made in a hurry. Where nobody
+ * can be compared, the ten worst.
+ */
 export function ownTasks(blunders: Decision[], most = 10): Decision[] {
   const calm = blunders.filter((d) => d.clock >= ENOUGH_TIME);
-  return calm.sort((a, b) => a.chance - b.chance).slice(0, most);
+  const fair = calm.filter((d) => !d.apart).sort((a, b) => a.chance - b.chance);
+  return (fair.length ? fair : calm.sort((a, b) => b.lost - a.lost)).slice(0, most);
 }
 
 interface Panel {
@@ -305,7 +411,11 @@ interface Panel {
 }
 
 /** One blunder: the board, how common it is, and why it was bad. */
-function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
+function blunderPanel(
+  { rust, engine }: Tools,
+  site?: Site,
+  [before, after] = ["Rarer", "More common"],
+): Panel {
   const board = new Board();
   const crowd = new Crowd();
   const place = make("p", { class: "soft" });
@@ -315,8 +425,8 @@ function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
   const told = make("div", { class: "told", role: "status" });
   const step = (text: string, by: number) =>
     make("button", { type: "button", class: "plain", onclick: () => panel.step(by) }, text);
-  const back = step("Rarer", -1);
-  const on = step("More common", 1);
+  const back = step(before, -1);
+  const on = step(after, 1);
   const element = make(
     "div",
     { class: "blunder" },
@@ -405,6 +515,7 @@ function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
     show(blunder, at, of) {
       current = blunder;
       picture(blunder);
+      for (const known of [crowd.element, common]) known.toggleAttribute("hidden", !!blunder.apart);
       crowd.show(blunder.chance);
       title.textContent = blunder.san;
       place.textContent = `${day(blunder.date)}, blunder ${at + 1} of ${of}`;
@@ -414,10 +525,9 @@ function blunderPanel({ rust, engine }: Tools, real: boolean): Panel {
       facts.replaceChildren(
         `You had ${clock(blunder.clock)} left. Your winning chances fell from ${from}% to ${to}%. `,
       );
-      if (real) {
-        const side = blunder.white ? "" : "/black";
-        const link = `https://lichess.org/${blunder.game}${side}#${blunder.ply + 1}`;
-        facts.append(make("a", { href: link, target: "_blank", rel: "noopener" }, "Open the game"));
+      if (site) {
+        const href = site.link(blunder);
+        facts.append(make("a", { href, target: "_blank", rel: "noopener" }, "Open the game"));
       }
       back.disabled = at === 0;
       on.disabled = at === of - 1;

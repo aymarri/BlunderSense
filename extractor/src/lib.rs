@@ -5,6 +5,7 @@ pub mod explain;
 pub mod features;
 pub mod game;
 pub mod judge;
+pub mod ratings;
 pub mod score;
 #[cfg(feature = "table")]
 pub mod sink;
