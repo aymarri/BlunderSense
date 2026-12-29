@@ -50,6 +50,9 @@ struct Args {
     /// With --players: also keep this share of the games that have none of them.
     #[arg(long, default_value_t = 0.0, requires = "players")]
     others: f64,
+    /// With --players: only decisions of these players, not those of their opponents.
+    #[arg(long, requires = "players", conflicts_with = "others")]
+    theirs: bool,
     /// Keep only this share of the games, by a stable draw.
     #[arg(long, default_value_t = 1.0)]
     share: f64,
@@ -243,6 +246,7 @@ fn main() -> Result<()> {
     });
 
     let kept = |game: &&Vec<u8>| wanted.as_ref().is_none_or(|w| w.keeps(game));
+    let is_theirs = |id| wanted.as_ref().is_some_and(|w| w.players.contains(&id));
     let rows = if args.count_players {
         let mut counts: HashMap<u64, u32> = HashMap::new();
         for batch in receive {
@@ -292,6 +296,7 @@ fn main() -> Result<()> {
                 .par_iter()
                 .filter(kept)
                 .flat_map_iter(|game| parse_game(game, &options))
+                .filter(|row| !args.theirs || is_theirs(row.mover_id))
                 .collect();
             match &judge {
                 Some(judge) => {

@@ -1,15 +1,16 @@
 """The theme that passed the second study, made ready for the app: after the opponent's mistake.
 
-The rules and marks are at the end of reports/when/PROTOCOL.md. All tables come from the extractor
-with `--model app/public/model.bin --scale date`.
+The rules and marks are at the end of reports/when/PROTOCOL.md.
 
-    python -m blundersense.gifts learn --rows first.parquet
+    python -m blundersense.gifts learn --data data/when
     python -m blundersense.gifts check --rows fresh.parquet --today 2026-11.parquet \\
         --lichess l.parquet --own o.parquet --sides scored.txt.sides --out reports/when
 
-`learn` measures the numbers at the top of this file, on the players of June and July. `check` tests
-them on the players of August and September. app/src/habits.ts uses the same numbers and the same
-calculation, and a test holds the two together. The numbers for that test:
+`learn` measures the numbers at the top of this file, on the players of June and July and with the
+typical player of the study. `check` tests them on players of August and September. Its tables come
+from the extractor with `--model app/public/model.bin --scale date`, and `--theirs` for the players.
+app/src/habits.ts uses the same numbers and the same calculation, and a test holds the two together.
+The numbers for that test:
 
     $B app/public/example.pgn --model app/public/model.bin --out data/ex.parquet
     python -m blundersense.gifts expected --rows data/ex.parquet --out app/tests/gifts.json
@@ -29,14 +30,15 @@ from blundersense.data import BLUNDER, load
 from blundersense.level import NINETY, without_shared
 from blundersense.own import correct, looked_at
 from blundersense.persistence import halves, log_odds, probability
+from blundersense.when import IN_GAME
 
 MISTAKE = 0.10
 # How much players differ after a mistake of the opponent, in log odds, beside their general level.
-SPREAD = 0.2
-# How much blunders in one game hang together.
-CLUSTER = 1.14
-# How much more or less of the general level shows up there.
-LEAN = 0.0
+SPREAD = 0.135
+# How much these blunders hang together in one game. Fewer do than at other times.
+CLUSTER = 1.02
+# How much more or less of the general level shows up there. Only 60% of it does.
+LEAN = -0.4
 
 NONE, NOW, BEFORE = 0, 1, 2
 RATINGS = [0, 1200, 1600, 2000, 4000]
@@ -68,6 +70,23 @@ def read(path: Path, movers: pl.Series | None = None) -> pl.DataFrame:
     return with_gifts(load(path, movers=movers).drop("board"), every)
 
 
+def of_the_study(data: Path) -> pl.DataFrame:
+    """The studied players' own decisions, with what `when.py expect` found out about them."""
+    flag = 1 << IN_GAME.index("after the opponent's mistake")
+    gift = pl.when(pl.col("in_a") & flag > 0).then(NOW).when(pl.col("in_b") & flag > 0).then(BEFORE)
+    studied = pl.read_parquet(data / "studied.parquet")["mover_id"]
+    return (
+        pl.scan_parquet(data / "expected.parquet")
+        .filter(pl.col("mover_id").is_in(studied.implode()))
+        .select(
+            *["game_id", "date", "mover_id", "mover_rating", "blunder"],
+            pl.col("expected").alias("typical"),
+            gift.otherwise(NONE).alias("gift"),
+        )
+        .collect()
+    )
+
+
 def estimate(
     z: np.ndarray,
     blunder: np.ndarray,
@@ -76,7 +95,6 @@ def estimate(
     size: int,
     spread: float | None = None,
     lean: float | None = None,
-    cluster: float = CLUSTER,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """For every player: the general level, what comes on top after a mistake of the opponent, and
     how unsure the two are together. In log odds. `z` is the typical player.
@@ -89,8 +107,11 @@ def estimate(
     for step in range(31):
         p = probability(z + np.where(now, share * usual[who] + extra[who], usual[who]))
         surprise, information = blunder - p, p * (1 - p)
-        s, i = (np.bincount(who[other], v[other], size) / cluster for v in (surprise, information))
-        t, j = (np.bincount(who[now], v[now], size) / cluster for v in (surprise, information))
+        s, i, t, j = (
+            np.bincount(who[part], v[part], size) / cluster
+            for part, cluster in ((other, level.CLUSTER), (now, CLUSTER))
+            for v in (surprise, information)
+        )
         # The curvature of the two unknowns: [[a, b], [b, c]].
         a, b, c = i + share**2 * j + prior[0], share * j, j + prior[1]
         det = a * c - b * b
@@ -248,10 +269,7 @@ def two_scores(lichess: Path, own: Path, sides: Path, change: Path) -> dict[str,
 
 
 def check(args: argparse.Namespace) -> dict:
-    rows = read(args.rows)
-    names = rows.group_by("mover_id").agg(pl.col("game_id").n_unique())
-    names = names.filter(pl.col("game_id") >= args.min_games)["mover_id"]
-    rows = rows.filter(pl.col("gift") != BEFORE, pl.col("mover_id").is_in(names.implode()))
+    rows = read(args.rows).filter(pl.col("gift") != BEFORE)
     ranges = {name: covered(halves(rows, later)) for name, later in [("dealt", 0), ("later", 1)]}
     del rows
     typical = today(read(args.today))
@@ -288,8 +306,8 @@ def expected(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=["learn", "check", "expected"])
-    parser.add_argument("--rows", type=Path, required=True)
-    parser.add_argument("--min-games", type=int, default=60)
+    parser.add_argument("--data", type=Path, help="learn: the folder of the study")
+    parser.add_argument("--rows", type=Path)
     parser.add_argument("--today", type=Path)
     parser.add_argument("--lichess", type=Path)
     parser.add_argument("--own", type=Path)
@@ -301,11 +319,7 @@ def main() -> None:
         args.out.write_text(json.dumps(expected(args.rows), separators=(",", ":")) + "\n")
         return
     if args.step == "learn":
-        rows = read(args.rows)
-        names = rows.group_by("mover_id").agg(pl.col("game_id").n_unique())
-        names = names.filter(pl.col("game_id") >= args.min_games)["mover_id"]
-        found = learn(rows.filter(pl.col("mover_id").is_in(names.implode())))
-        print(json.dumps(found, indent=2))
+        print(json.dumps(learn(of_the_study(args.data)), indent=2))
         return
     found = check(args)
     text = json.dumps(found, indent=2)

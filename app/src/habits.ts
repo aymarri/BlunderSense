@@ -72,9 +72,11 @@ export function sideOf({ low, high, ratio }: Habit): string {
  */
 export const GIFTS = {
   /** How much players really differ, in log odds, beside their general level. */
-  spread: 0.2,
-  /** How much more or less of the general level shows up there. */
-  lean: 0,
+  spread: 0.135,
+  /** How much more or less of the general level shows up there. Only 60% of it does. */
+  lean: -0.4,
+  /** How much these blunders hang together in one game. */
+  cluster: 1.02,
 };
 
 export interface AfterGifts {
@@ -91,12 +93,12 @@ export interface AfterGifts {
 type Judgeable = Pick<Decision, "chance" | "blunder" | "gift">;
 
 /** The general level and what comes on top after gifts, found together. `estimate` in gifts.py. */
-export function afterGifts(decisions: Judgeable[], { spread, lean } = GIFTS): AfterGifts {
+export function afterGifts(decisions: Judgeable[], { spread, lean, cluster } = GIFTS): AfterGifts {
   const now = decisions.filter((d) => d.gift === 1);
   const other = decisions.filter((d) => !d.gift);
   const share = 1 + lean;
   const priors = [1 / LEVELS ** 2, 1 / spread ** 2];
-  const sums = (part: Judgeable[], shift: number) => {
+  const sums = (part: Judgeable[], shift: number, together: number) => {
     let surprise = 0;
     let information = 0;
     for (const d of part) {
@@ -104,14 +106,14 @@ export function afterGifts(decisions: Judgeable[], { spread, lean } = GIFTS): Af
       surprise += Number(d.blunder) - p;
       information += p * (1 - p);
     }
-    return [surprise / GAMES, information / GAMES];
+    return [surprise / together, information / together];
   };
   const one = (step: number) => Math.min(1, Math.max(-1, step));
   let usual = 0;
   let extra = 0;
   for (let step = 0; ; step++) {
-    const [s, i] = sums(other, usual);
-    const [t, j] = sums(now, share * usual + extra);
+    const [s, i] = sums(other, usual, GAMES);
+    const [t, j] = sums(now, share * usual + extra, cluster);
     const [a, b, c] = [i + share ** 2 * j + priors[0], share * j, j + priors[1]];
     const det = a * c - b * b;
     if (step === 30) {
@@ -126,7 +128,7 @@ export function afterGifts(decisions: Judgeable[], { spread, lean } = GIFTS): Af
         ratio: ratio(extra),
         low: ratio(extra - width),
         high: ratio(extra + width),
-        enough: sums(now, 0)[1] >= priors[1],
+        enough: sums(now, 0, cluster)[1] >= priors[1],
       };
     }
     const first = s + share * t - usual * priors[0];
