@@ -64,11 +64,20 @@ predicted were real. Even in the best chosen positions, though, those 200 points
 "This allows Nxc7+, a fork", and only when an engine line proves it. On 3,000 random blunders it spoke
 up about a third of the time, and 98% of its 1,113 claims were true.
 
+**5. The app can score games itself, and that test found a mistake.** Most games on Lichess were never
+analysed, so Stockfish runs on your device and fills the gap. The first test failed: Lichess has changed
+the size of its scores several times, and the app had been comparing old and new ones. Now every score is
+converted by its date. A second test failed too, because of bullet. In the third, on 600 new players, the
+app's scores and Lichess's gave the same number of blunders over expected, within 1%.
+
+![Blunders in 100 moves since 2017, by Lichess's scores](reports/own-scores/scores.png)
+
 Full write ups: [predicting blunders](reports/first-results/README.md),
 [do weaknesses last?](reports/persistence/README.md),
 [do narrow themes last?](reports/narrow-themes/README.md),
-[which positions are worth training?](reports/trainable-positions/README.md) and
+[which positions are worth training?](reports/trainable-positions/README.md),
 [are the explanations true?](reports/explanations/README.md)
+and [can the app score games itself?](reports/own-scores/README.md)
 
 ## Beat a 2250
 
