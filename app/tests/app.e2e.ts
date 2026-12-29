@@ -316,6 +316,18 @@ const partly = (page: Page, analysed: string, all: string) =>
     return route.fulfill({ status: 200, headers, body });
   });
 
+test("games from 2021 and 2022 come with a warning", async ({ page }) => {
+  const text = games(105);
+  const half = text.indexOf("[Event ", text.length / 2);
+  const [then, now] = [text.slice(0, half), text.slice(half)];
+  await answer(page, then.replaceAll('"2017.', '"2022.') + now.replaceAll('"2017.06', '"2026.10'));
+  await ask(page, "Tester");
+  await page.getByText("What this is based on").click();
+  await expect(page.locator("#report")).toContainText(/about 8% more often, so \d+ games from then may look/);
+  await page.getByText("Are you getting better?").click();
+  await expect(page.locator("#report")).toContainText("so that much of a change may not be yours");
+});
+
 test("games without an analysis are scored on this device, once", async ({ page }) => {
   // One of these four ends before the opening does.
   await partly(page, "", plain(4));
