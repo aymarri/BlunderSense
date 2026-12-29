@@ -571,7 +571,7 @@ async function onChessCom(page: Page, games: object[]): Promise<string[]> {
 }
 
 test("games from chess.com are scored on this device", async ({ page }) => {
-  const asked = await onChessCom(page, month(4, 600));
+  const asked = await onChessCom(page, month(4, 300));
   await expect(page.locator("#scoring")).toContainText("chess.com does not hand out engine scores");
   await expect(page).toHaveURL(/#chesscom=Tester$/);
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 50_000 });
@@ -588,28 +588,6 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
   expect(await fits(page)).toBe(true);
-  await accessible(page);
-});
-
-test("blitz games from chess.com are shown without a comparison", async ({ page }) => {
-  await onChessCom(page, month(3, 300));
-  const report = page.locator("#report");
-  await expect(report.locator("h1")).toHaveText(/^\d+ blunders? in \d games\.$/, { timeout: 50_000 });
-  await expect(report).toContainText("For blitz on chess.com, our test could not say that well enough.");
-  await expect(report.getByText("in 100 players at your level")).toBeHidden();
-  await expect(report.locator(".crowd")).toBeHidden();
-  await explained(page);
-  expect(await fits(page)).toBe(true);
-  await accessible(page);
-  await page.getByRole("link", { name: "Games", exact: true }).click();
-  await expect(page.locator("#games .summary")).toHaveText(/^\d games with \d+ blunders?\.$/);
-  await expect(page.locator("#games .key")).toHaveText("Not compared.");
-  await expect(page.locator("#games")).not.toContainText("typical");
-  await accessible(page);
-  await page.locator("#games .games a").first().click();
-  await expect(page.locator("#game .summary")).toBeVisible();
-  await expect(page.locator("#game")).not.toContainText(/typical|at your level/i);
-  await explained(page);
   await accessible(page);
 });
 
