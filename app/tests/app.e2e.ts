@@ -610,6 +610,8 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   await answer(page, many.join("\n"));
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText("666 blunders in 312 games");
+  // The picture is drawn one frame after the words.
+  await expect(page.locator("#report circle.yours")).not.toHaveCount(0);
   const dots = await page.evaluate(() => {
     const svg = document.querySelector("#report .dots")!;
     const all = (name: string, side: string) =>
