@@ -43,7 +43,8 @@ export function report({ player, real, judged, trouble, more: grow }: Report, to
   const mine = blunders.filter(rare).length;
   const habit = habits(blunders);
   const scoreMore = (kind: string) =>
-    grow && make("button", { type: "button", class: kind, onclick: grow }, "Score more games here");
+    grow &&
+    make("button", { type: "button", class: `${kind} grow`, onclick: grow }, "Score more games here");
 
   return [
     make(

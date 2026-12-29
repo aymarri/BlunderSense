@@ -27,7 +27,7 @@ import { legend, Pile } from "./pile.ts";
 import { chooser, forLevel, fromOwn, nearest, training } from "./practice.ts";
 import { ownTasks, type Report, report, type Tools } from "./report.ts";
 import type { Waiting } from "./scorer.ts";
-import { savedGames } from "./store.ts";
+import { forgetAll, savedGames } from "./store.ts";
 import type { Decision, Judged } from "./types.ts";
 import { canRun, Rust } from "./wasm.ts";
 
@@ -356,6 +356,14 @@ function endJob(): void {
   tellJob();
 }
 
+/** A job that goes on would only fill the place again. */
+async function forget(): Promise<void> {
+  endJob();
+  await forgetAll();
+  byId<HTMLInputElement>("player").value = "";
+  boardColour();
+}
+
 /** The strip at the edge of every page, except where the job has the page to itself. */
 function tellJob(): void {
   const box = byId("job");
@@ -442,13 +450,13 @@ function route(): void {
     byId<HTMLInputElement>("player").value = value;
     if (latest?.real && latest.player === value) return show("report");
     if (empty?.player === value) return show("nothing");
-    if (job?.player === value) return show("scoring");
+    if (job?.player === value && !job.over) return show("scoring");
     return void read(value);
   }
   if (page === "example") return latest?.real === false ? show("report") : void example();
   if (page === "practice") return void practise(value);
   if (page === "findings" || page === "check") {
-    byId(page).replaceChildren(...(page === "check" ? checkPage() : findings()));
+    byId(page).replaceChildren(...(page === "check" ? checkPage() : findings(forget)));
     return show(page);
   }
   show("home");

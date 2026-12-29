@@ -302,6 +302,14 @@ test("games without an analysis are scored on this device, once", async ({ page 
   // The scores are still there the next time.
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 5000 });
+  // Until the visitor deletes them.
+  await page.getByRole("link", { name: "Findings" }).click();
+  await page.getByRole("button", { name: "Delete all of that" }).click();
+  await expect(page.locator("#findings")).toContainText("Nothing is kept here any more.");
+  await page.goto("/");
+  await expect(page.getByLabel("Your Lichess name")).toHaveValue("");
+  await ask(page, "Tester");
+  await expect(page.locator("#status")).toContainText("of 3 games scored");
 });
 
 test("scoring can be paused, looked at half way and stopped", async ({ page }) => {

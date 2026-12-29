@@ -718,6 +718,11 @@ form label {
   text-underline-offset: 3px;
 }
 
+/* No second job while there is one. */
+body:has(#job:not([hidden])) .grow {
+  display: none;
+}
+
 body:has(#job:not([hidden])) main {
   padding-bottom: calc(190px + env(safe-area-inset-bottom));
 }
