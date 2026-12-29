@@ -7,7 +7,7 @@ import { readInfo } from "../src/engine.ts";
 import { winning } from "../src/score.ts";
 import { costOf } from "../src/explain.ts";
 import { beganAt, BrokeOff, colourOf, secondsToWait, Splitter } from "../src/games.ts";
-import { habits, NEEDED, sideOf } from "../src/habits.ts";
+import { giftHabit, habits, NEEDED, sideOf } from "../src/habits.ts";
 import { inHundred, level, rare, strength, usualRating, verdict } from "../src/level.ts";
 import { address, batches, gamesOf } from "../src/lichess.ts";
 import { headline, wrapped } from "../src/picture.ts";
@@ -285,10 +285,31 @@ test("habits stay quiet until there is enough to go by, and then take a side onl
   const [square, capture] = habits(blunders(400, 72, 82));
   assert.match(sideOf(square), /^about \d+% more often than typical$/);
   assert.equal(sideOf(capture), "about as often as typical");
-  assert.equal(Math.round(square.expected), 40);
+  const said = "72 of your 400 blunders left the piece you just moved where it can be won. ";
+  assert.equal(square.text, `${said}In the same positions, about 40 would be typical.`);
   // Pulled towards typical, because most players are near it.
   assert.ok(square.ratio > 1.2 && square.ratio < 72 / 40);
   assert.match(sideOf(habits(blunders(400, 14, 80))[0]), /less often/);
+});
+
+test("blunders after a mistake of the opponent are compared with the player's own level", () => {
+  // One decision in five comes after a mistake, and there a typical player blunders 15 times in 100.
+  const player = (games: number, after: number, otherwise: number) =>
+    Array.from({ length: games * 25 }, (_, i) => {
+      const gift = i % 5 === 0;
+      const [chance, often] = gift ? [0.15, after] : [0.08, otherwise];
+      // Evenly spread, so that no luck is involved.
+      const turn = gift ? i / 5 : i - Math.ceil(i / 5);
+      const blunder = Math.floor((turn + 1) * often) > Math.floor(turn * often);
+      return { chance, blunder, ...(gift && { gift: 1 }) };
+    }) as unknown as Decision[];
+  assert.equal(giftHabit(player(40, 0.15, 0.08)), null);
+  const typical = giftHabit(player(400, 0.15, 0.08))!;
+  assert.equal(sideOf(typical), "about as often as typical");
+  assert.ok(typical.low < 1 && typical.high > 1);
+  assert.match(sideOf(giftHabit(player(400, 0.25, 0.08))!), /more often/);
+  // Somebody who goes wrong more often everywhere has no habit of this kind.
+  assert.ok(giftHabit(player(400, 0.17, 0.1))!.low < 1);
 });
 
 test("the browser and its version are named", () => {

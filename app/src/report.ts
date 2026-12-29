@@ -1,7 +1,7 @@
 import { Board } from "./board.ts";
 import { Crowd } from "./crowd.ts";
 import { clock, count, day, make, whole } from "./dom.ts";
-import { type Habit, habits, NEEDED, sideOf } from "./habits.ts";
+import { giftHabit, type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import {
   commonly,
   comparable,
@@ -62,7 +62,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
   if (blunders.length) queueMicrotask(() => pile.choose(0));
   const own = ownTasks(blunders).length;
   const mine = blunders.filter(rare).length;
-  const habit = habits(blunders);
+  const lasting = [...habits(blunders), giftHabit(decisions)].filter((habit) => habit !== null);
   const scoreMore = (kind: string) =>
     grow &&
     make("button", { type: "button", class: `${kind} grow`, onclick: grow }, "Score more games here");
@@ -123,8 +123,8 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       blunders.length > 0 &&
         more(
           "How you go wrong",
-          habit.length ? "Two habits" : "Too early",
-          ...ways(blunders, habit),
+          lasting.length ? count(lasting.length, "habit") : "Too early",
+          ...ways(blunders, lasting),
         ),
       blunders.length > 0 &&
         more("Where they happen", "Openings and stages", ...patterns(entries)),
@@ -318,27 +318,36 @@ function sources(decisions: Decision[], games: number): HTMLElement {
 const left = (ratio: number): number =>
   Math.min(100, Math.max(0, 50 + 50 * Math.log2(Math.max(ratio, 0.01))));
 
-/** The two habits that can be told apart from luck. */
+/** The habits that can be told apart from luck. Nothing is said about one that needs more games. */
 function ways(blunders: Blunder[], found: Habit[]): HTMLElement[] {
-  if (!found.length) {
-    const text =
-      "Of 24 weaknesses we tested, only two last from one half of a player's games to the other: " +
-      `putting a piece where it can be taken, and blundering with a capture. It takes about ${NEEDED} ` +
-      `blunders to tell them apart from luck. These games have ${blunders.length}, so this report ` +
-      "says nothing about them yet.";
-    return [make("p", {}, text)];
-  }
-  return found.flatMap((habit) => [
-    make("h3", {}, `${habit.name}: ${sideOf(habit)}`),
+  const few = blunders.length < NEEDED;
+  const intro = "Of 37 weaknesses we tested, only three last from one half of a player's games to the other";
+  const wait = `about ${NEEDED} blunders to be told apart from luck. These games have ${blunders.length}`;
+  return [
     make(
       "p",
       {},
-      `${whole(habit.times)} of your ${whole(blunders.length)} blunders ${habit.what}. In the same positions, about ` +
-        `${whole(habit.expected)} would be typical. ${habit.low > 1 ? habit.note : ""}`,
+      found.length
+        ? `${intro}.`
+        : `${intro}: putting a piece where it can be taken, blundering with a capture, and going wrong ` +
+            `right after the opponent did. They take ${wait}, so this report says nothing about them yet.`,
     ),
-    scale(habit),
-    make("p", { class: "soft" }, `${rangeWords(habit)}.`),
-  ]);
+    ...found.flatMap((habit) => [
+      make("h3", {}, `${habit.name}: ${sideOf(habit)}`),
+      make("p", {}, `${habit.text} ${habit.low > 1 ? habit.note : ""}`),
+      scale(habit),
+      make("p", { class: "soft" }, `${rangeWords(habit)}.`),
+    ]),
+    ...(found.length && few
+      ? [
+          make(
+            "p",
+            { class: "soft" },
+            `The other two, putting a piece where it can be taken and blundering with a capture, take ${wait}.`,
+          ),
+        ]
+      : []),
+  ];
 }
 
 type Range = Pick<Level, "ratio" | "low" | "high">;

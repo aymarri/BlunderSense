@@ -83,7 +83,7 @@ few. Three changes follow:
 | 12 | Saved games, a page for every game, and progress over time | [done](../reports/progress/README.md) |
 | 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | planned |
 | 14 | More explanations, just as true | planned |
-| 15 | Second study: *when* do people go wrong? | planned |
+| 15 | Second study: *when* do people go wrong? | [done](../reports/when/README.md), 1 of 13 passed |
 | 16 | A better model, only if it clearly wins | planned |
 | 17 | Findings in the app, sharing, offline use, and a last full review | planned |
 

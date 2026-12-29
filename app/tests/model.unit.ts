@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
 import { recent, SHOULD_BE } from "../src/check.ts";
 import { idOf } from "../src/games.ts";
+import { afterGifts } from "../src/habits.ts";
 import { level } from "../src/level.ts";
 import { type Decision, isBlunder, type Judged } from "../src/types.ts";
 import { Rust } from "../src/wasm.ts";
@@ -72,6 +73,16 @@ test("the general level is the same as in Python", async () => {
   for (const name of ["expected", "ratio", "low", "high"] as const) {
     // The stored chances are rounded to six digits.
     assert.ok(Math.abs(found[name] - expected[name]) < 2e-3, `${name}: ${found[name]}`);
+  }
+});
+
+test("what comes after a mistake of the opponent is the same as in Python", async () => {
+  const expected = JSON.parse((await file("gifts.json")).toString());
+  const marked = both.filter((d) => d.gift).map((d) => [`${d.game}/${d.ply}`, d.gift]);
+  assert.deepEqual(Object.fromEntries(marked), expected.gifts);
+  const found = afterGifts(both.filter((d) => d.white));
+  for (const name of ["expected", "ratio", "low", "high"] as const) {
+    assert.ok(Math.abs(found[name] - expected.found[name]) < 1e-4, `${name}: ${found[name]}`);
   }
 });
 

@@ -45,10 +45,13 @@ says nothing below 280 blunders, which is where the study says a player's own ga
   points in each of four rating bands.
 - **The ranges hold.** On 1,172 players of the stage 5 study, the range from half of the games was right
   in the other half 89 to 90% of the time. It promises 90%.
+- **They hold on other months too.** August and September 2017 were read later for [another
+  study](../when/README.md#on-fresh-months), and both habits passed there as well.
 - **What this cannot show:** those players are from 2017. Nobody from 2026 with 200 analysed games has
   been checked. "Blundering with a capture" is partly style, and the app says so.
 
-The numbers are in [`habits.json`](habits.json).
+The numbers are in [`habits.json`](habits.json). A third habit, blunders right after a mistake of the opponent, has its
+[own page](../when/README.md#into-the-app).
 
 ## Speed
 

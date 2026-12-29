@@ -51,11 +51,29 @@ const FINDINGS: Finding[] = [
   },
   {
     state: "holds",
-    title: "Two habits do last",
+    title: "Three habits do last",
     text:
-      "Putting a piece where it can be taken, and blundering with a capture. Your report shows them once " +
-      "there are about 280 blunders to go by.",
-    source: "narrow-themes",
+      "Putting a piece where it can be taken, blundering with a capture, and going wrong right after the " +
+      "opponent did. All three held up again on two other months. Your report shows them once there are " +
+      "enough blunders to go by.",
+    source: "when",
+  },
+  {
+    state: "fails",
+    title: "“You tilt after a loss”",
+    text:
+      "After a loss, late in a session, in time trouble, when moving fast: everybody blunders more in some " +
+      "of these moments. But even with 200 games, nobody can tell from them that one player suffers more " +
+      "from it than the next.",
+    source: "when",
+  },
+  {
+    state: "holds",
+    title: "Your opponent's mistake is your most dangerous moment",
+    text:
+      "44 in 100 blunders come right after the opponent went wrong, although only 13 in 100 moves do. Most " +
+      "of them hand everything back. When a move surprises you, stop and look at what it gives you.",
+    source: "when",
   },
   {
     state: "fails",

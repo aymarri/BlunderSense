@@ -111,7 +111,8 @@ any verdict. All of them are in [`innocent.json`](innocent.json).
 - These are very active players from 2017. Others may differ.
 - A theme is "the opponent now has a fork", worked out by simple rules on the board, not by an
   engine. A fuzzy rule makes a real weakness look fainter.
-- The two ways of halving use the same games. A test on other months would be stronger.
+- The two ways of halving use the same games. A [test on two other months](../when/README.md#on-fresh-months) came later,
+  and both themes held up in it.
 - 200 games are a lot for a person, but still few for a rare theme.
 
 ## Run it again
