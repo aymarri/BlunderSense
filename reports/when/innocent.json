@@ -1,7 +1,11 @@
 {
   "as it is": {
     "players": 1161,
-    "agreement": 0.41174244369329555
+    "agreement": 0.41174244369329527
+  },
+  "without rating, the gap to the opponents, and speed": {
+    "players": 1161,
+    "agreement": 0.4079441440436361
   },
   "only when neither side is winning, 35% to 85%": {
     "players": 1158,
@@ -17,19 +21,19 @@
   },
   "only blitz": {
     "players": 459,
-    "agreement": 0.28202926085979946
+    "agreement": 0.2820292608597995
   },
   "only rapid": {
     "players": 316,
-    "agreement": 0.29775347763528814
+    "agreement": 0.2977534776352881
   },
   "with the habit 'bad square'": {
     "players": 1161,
-    "agreement": -0.06344286988366189
+    "agreement": -0.06344286988366193
   },
   "with the habit 'wrong capture'": {
     "players": 1161,
-    "agreement": -0.18439953726832184
+    "agreement": -0.18439953726832198
   },
   "what these blunders are": {
     "blunders": 219542,
