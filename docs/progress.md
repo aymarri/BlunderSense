@@ -33,8 +33,10 @@ how each could fail are in [plan.md](plan.md).
 - **The live download from Lichess.** Lichess refuses the machines this is built on. The tests answer in
   its place, with real games in the same format.
 - **Real iPhones.** WebKit, the engine inside Safari, is tested. Safari itself is not.
-- **One crash in Firefox.** In stage 8 one of 112 Firefox tests ended with "Page crashed" while the page
-  was loading. The same test passed when repeated. The cause is unknown.
+- **Firefox failed twice in CI, both times in the same test**: once "Page crashed", once a page that did
+  not go on. 40 repeats of that test and 5 of the whole Firefox run (165 tests) went well. The test
+  changed the window size half way, and Firefox's renderer without a window complains about that. Tests
+  now get their size from the start. That this was the cause is likely but not proven.
 
 ## Stage 8: solid ground
 
