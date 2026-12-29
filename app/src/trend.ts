@@ -16,7 +16,7 @@ const missed = (games: number): string =>
       ? "With this many games, a change by a fifth would be missed about nine times in ten."
       : "Even now, a change by a fifth can be missed.";
 
-export interface Trend {
+interface Trend {
   short: string;
   inside: HTMLElement[];
 }

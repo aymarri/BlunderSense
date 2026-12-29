@@ -40,7 +40,7 @@ interface Saved {
   by?: string;
 }
 
-export interface Visit {
+interface Visit {
   /** When this player's games were last asked for, in milliseconds. */
   asked: number;
   /** The site has older analysed games that were never read. */
