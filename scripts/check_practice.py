@@ -5,7 +5,8 @@ one, how far the winning chances fall. Here every such answer is held against a 
 Copy the app's engine out of app/ first, because Node takes every script in there for a module.
 
     python scripts/check_practice.py --engine-app "node engine/stockfish-19-lite-single.js" \
-        --games data/raw/2017-06 --out practice.json
+        --positions app/public/practice --games data/raw/2026-09 --out practice.json \
+        --off promotion pawn_ending perpetual
 """
 
 import argparse
@@ -23,8 +24,15 @@ from blundersense.picks import RIGHT, win_chance
 def wrong_moves(p: dict, count: int, rng: random.Random) -> list[str]:
     """Random legal moves that are not known to be right."""
     board = chess.Board(p["fen"])
-    moves = [m.uci() for m in board.legal_moves if board.san(m) not in p.get("right", [])]
+    moves = [m.uci() for m in board.legal_moves if m.uci() not in p.get("right", [])]
     return rng.sample(moves, min(count, len(moves)))
+
+
+def picked(folder: Path, count: int, rng: random.Random) -> list[dict]:
+    """Random positions of the practice set in the app."""
+    files = sorted(folder.glob("[0-9]*.json"))
+    rows = [row for path in files for row in json.loads(path.read_text())]
+    return [{"fen": fen, "right": right} for fen, right, *_ in rng.sample(rows, count)]
 
 
 def app_view(engine, group: list[dict]) -> list[dict]:
@@ -62,12 +70,14 @@ def truth(engine, view: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--positions", type=Path)
+    parser.add_argument("--positions", type=Path, help="the folder of the practice set")
+    parser.add_argument("--picked", type=int, default=120, help="positions of the set to try")
     parser.add_argument("--games", type=Path)
     parser.add_argument("--count", type=int, default=200, help="own blunders to try")
     parser.add_argument("--skip", type=int, default=0)
     parser.add_argument("--moves", type=int, default=4, help="wrong moves per position")
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--off", nargs="*", default=[], help="kinds that the app does not say")
     parser.add_argument("--engine-app", required=True)
     parser.add_argument("--engine", default="stockfish")
     parser.add_argument("--workers", type=int, default=4)
@@ -77,7 +87,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     groups = []
     if args.positions:
-        for p in json.loads(args.positions.read_text())["positions"]:
+        for p in picked(args.positions, args.picked, rng):
             moves = wrong_moves(p, args.moves, rng)
             groups.append([{"fen": p["fen"], "played": m, "set": True} for m in moves])
     if args.games:
@@ -88,8 +98,11 @@ def main() -> None:
     groups = [g for g in groups if g]
     seen = explain.share_out(groups, args.engine_app, args.workers, app_view)
     views = [v for group in seen for v in group]
+    looks = [(v, a["look"]) for v, a in zip(views, explain.answers(views), strict=True)]
+    views = explain.share_out(looks, args.engine_app, args.workers, explain.second_look)
     for view, answer in zip(views, explain.answers(views), strict=True):
-        view["claim"] = answer["wrong"]
+        claim = answer["wrong"]
+        view["claim"] = claim if claim and claim["kind"] not in args.off else None
     checked = explain.share_out(views, args.engine, args.workers, truth)
     table: dict[str, Counter] = {"set": Counter(), "own": Counter()}
     for view, found in zip(views, checked, strict=True):

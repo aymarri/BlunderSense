@@ -257,9 +257,8 @@ fn worth_saying(found: &Found, gained: i32, difference: i32) -> bool {
         (Kind::Pawn, _) => 1,
         // A new queen that costs a rook on the way is not what the sentence promises.
         (Kind::Promotion, _) => 5,
-        (Kind::Later, _) => WINS_MATERIAL,
-        // Of the threats that came to two points, one in six did not hold up.
-        (Kind::Threat, _) => 3,
+        // Of those that came to two points, one in seven did not hold up.
+        (Kind::Later | Kind::Threat, _) => 3,
         (_, None) => return true,
         // A knight or bishop that only comes out as a point or two is too close to call.
         (_, Some((_, Role::Knight | Role::Bishop))) => 3,
@@ -318,8 +317,7 @@ fn holds(found: &Found, claimed: i32, start: i32, after: &Chess, proof: &[String
     let middle = last[(last.len() - 1) / 2] + last[last.len() / 2];
     let least = match found.kind {
         Kind::Pawn => 3,
-        Kind::Later => 2 * claimed.min(3),
-        _ => 2 * WINS_MATERIAL,
+        _ => 2 * claimed.min(3),
     };
     middle >= least
 }
@@ -780,8 +778,8 @@ mod tests {
         assert_eq!(kind, Kind::Fork);
         assert!(text.contains("One knight attacks your king"), "{text}");
         let fen = "r7/2P1k3/8/8/8/8/7p/7K b - - 0 1";
-        let (kind, _) = wrong(fen, "a8a2", "c7c8n e7e6").unwrap();
-        assert_ne!(kind, Kind::Promotion, "a knight is not enough to decide it");
+        // A knight for a pawn comes to two points, and that is not enough to say anything.
+        assert!(wrong(fen, "a8a2", "c7c8n e7e6").is_none());
     }
 
     #[test]
