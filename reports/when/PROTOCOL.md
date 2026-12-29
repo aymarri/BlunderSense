@@ -103,3 +103,31 @@ nor in the world of fast players, and planted weaknesses in themes 1, 8 and 12 a
   themes 12 and 13, only moves count where there was time for it: half of the starting time for a fast
   move, and enough time on the clock for a long think. The match between version A and version B is
   also reduced by what the opponents share, as everywhere else.
+
+## Into the app: rules for the theme that passed
+
+Written on 29 December 2026, after the study above and before anything below was calculated. Only "after
+the opponent's mistake" passed. The study says that players differ in it. It does not say yet that the app can tell one
+person the right thing. So:
+
+**What the app would say.** How many blunders somebody made right after a mistake of the opponent (10 points or
+more), against a typical player who blunders as often as they do at other times, with a 90% range. "Other
+times" are decisions where neither of the opponent's last two moves was such a mistake, as in the study.
+
+**Learning.** How much players differ, how much blunders cling together, and how the theme goes with the general
+level come from the players of June and July 2017. The chances come from the model in the app.
+
+**Marks.** All three have to hold.
+
+1. **The range is honest.** For the players of August and September 2017, the range from one half of the games is
+   right in the other half for at least 87% of them, in both ways of halving. What all these players share is
+   taken out first, because the model is from 2026 and they are not.
+2. **Typical is typical.** On games of November 2026, real blunders for each expected one after an opponent's
+   mistake, divided by the same number at other times, is between 0.95 and 1.05. In each of four rating bands (up
+   to 1200, 1600, 2000 and above) it is between 0.90 and 1.10.
+3. **Scores from the phone say the same.** On the games of the last test of
+   [stage 10](../own-scores/README.md), which have scores from Lichess and from the app, that same number differs by at
+   most 10% between the two.
+
+It is shown from the point on where a player's own games count for at least as much as what is known about
+players in general. If a mark fails, the theme stays out of the app.
