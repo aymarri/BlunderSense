@@ -13,21 +13,29 @@ const games = (count: number, name = "Tester") =>
     .join("\n")
     .replaceAll('"Example"', `"${name}"`);
 
+/** What WebKit says when a download ends because its page was left. */
+const CUT_OFF = /due to access control checks|TypeError: Load failed/;
+
 /** Any error on the page fails the test. */
 const test = base.extend<{ quiet: void }>({
   quiet: [
-    async ({ page }, use) => {
-      const trouble: string[] = [];
-      page.on("pageerror", (error) => trouble.push(error.message));
+    async ({ page, browserName }, use) => {
+      const trouble: { text: string; at: number }[] = [];
+      const add = (text: string) => trouble.push({ text, at: Date.now() });
+      const loaded: number[] = [];
+      page.on("domcontentloaded", () => loaded.push(Date.now()));
+      page.on("pageerror", (error) => add(error.message));
       page.on("console", (message) => {
         // Browsers report the failed requests that some tests cause on purpose.
         const onPurpose = /^Failed to load resource|Cross-Origin Request Blocked/;
-        if (message.type() === "error" && !onPurpose.test(message.text())) {
-          trouble.push(message.text());
-        }
+        if (message.type() === "error" && !onPurpose.test(message.text())) add(message.text());
       });
       await use();
-      expect(trouble).toEqual([]);
+      const leaving = ({ text, at }: (typeof trouble)[0]) =>
+        browserName === "webkit" &&
+        CUT_OFF.test(text) &&
+        loaded.some((next) => next > at - 500 && next < at + 5000);
+      expect(trouble.filter((one) => !leaving(one)).map(({ text }) => text)).toEqual([]);
     },
     { auto: true },
   ],
@@ -45,7 +53,7 @@ const answer = (page: Page, body: string, status = 200) =>
     route.fulfill({ status, headers, contentType: "application/x-chess-pgn", body }),
   );
 
-/** Waits for the engine, because leaving a page while it loads counts as an error in WebKit. */
+/** Waits for the engine. What it says moves everything below, and leaving would cut its download. */
 async function explained(page: Page) {
   const looking = page.getByText("Stockfish is looking for the reason.").filter({ visible: true });
   await expect(looking).toHaveCount(0);
