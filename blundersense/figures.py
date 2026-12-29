@@ -3,7 +3,7 @@
     python -m blundersense.figures --results reports/first-results \
         --test data/rows/2026-11.parquet --persistence reports/persistence \
         --gaps reports/trainable-positions --narrow reports/narrow-themes \
-        --scores reports/own-scores
+        --scores reports/own-scores --ratings reports/chess-com
 """
 
 from __future__ import annotations
@@ -240,6 +240,30 @@ def score_sizes(months: dict, scale: dict, path: Path) -> None:
     save(figure, path)
 
 
+def conversions(speeds: dict, path: Path) -> None:
+    """What a chess.com rating means on Lichess, one panel for each speed."""
+    figure, panels = plt.subplots(1, len(speeds), figsize=(7.6, 3.0), sharex=True, sharey=True)
+    for axes, (name, found) in zip(panels, speeds.items(), strict=True):
+        at = [int(rating) for rating in found["lichess"]]
+        there, low, high = (
+            np.array([said[key] for said in found["lichess"].values()])
+            for key in ("rating", "low", "high")
+        )
+        axes.plot([500, 1900], [500, 1900], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+        axes.fill_between(at, low, high, color=BLUE, alpha=0.18, linewidth=0)
+        axes.plot(at, there, color=BLUE, linewidth=2, marker="o", markersize=5)
+        for x, y in zip(at, there, strict=True):
+            axes.annotate(f"{y:.0f}", (x, y), (0, 8), textcoords="offset points", ha="right")
+        axes.set_title(name.capitalize())
+        axes.set_xticks(at)
+        axes.set_yticks([*at, at[-1] + 400])
+        axes.set_xlim(300, 1950)
+        axes.set_xlabel("rating on chess.com")
+    panels[0].set_ylabel("like this on Lichess")
+    panels[0].text(1080, 780, "same number", color=MUTED, fontsize=9)
+    save(figure, path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--results", type=Path)
@@ -248,6 +272,7 @@ def main() -> None:
     parser.add_argument("--gaps", type=Path)
     parser.add_argument("--narrow", type=Path)
     parser.add_argument("--scores", type=Path)
+    parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
 
     if args.results and args.test:
@@ -269,6 +294,9 @@ def main() -> None:
             json.loads((args.scores / f"{name}.json").read_text()) for name in ("months", "scale")
         )
         score_sizes(months, scale, args.scores / "scores.png")
+    if args.ratings:
+        found = json.loads((args.ratings / "conversion.json").read_text())
+        conversions(found["speeds"], args.ratings / "conversion.png")
 
 
 if __name__ == "__main__":

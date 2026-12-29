@@ -543,6 +543,8 @@ test("games from chess.com are scored on this device", async ({ page }) => {
     "href",
     /^https:\/\/www\.chess\.com\/game\/live\/100\d$/,
   );
+  // Leaving while the engine loads counts as an error in WebKit.
+  await expect(page.locator(".told")).not.toContainText("is looking for the reason");
   // The site is remembered together with the name.
   await page.goto("/");
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
