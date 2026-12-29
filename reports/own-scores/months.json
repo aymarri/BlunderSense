@@ -1,0 +1,930 @@
+{
+ "2017-04": {
+  "games": 900,
+  "blunders in 100 moves": 5.570640993993252,
+  "score 1 points ahead": 1.46,
+  "score 2 points ahead": 3.19,
+  "score 3 points ahead": 5.165,
+  "score 5 points ahead": 7.75
+ },
+ "2017-05": {
+  "games": 2057,
+  "blunders in 100 moves": 5.568887754233682,
+  "score 1 points ahead": 1.41,
+  "score 2 points ahead": 3.51,
+  "score 3 points ahead": 5.29,
+  "score 5 points ahead": 7.44
+ },
+ "2017-06": {
+  "games": 2091,
+  "blunders in 100 moves": 5.462477296260461,
+  "score 1 points ahead": 1.43,
+  "score 2 points ahead": 3.31,
+  "score 3 points ahead": 5.17,
+  "score 5 points ahead": 7.55
+ },
+ "2017-07": {
+  "games": 1115,
+  "blunders in 100 moves": 5.455923212932558,
+  "score 1 points ahead": 1.3,
+  "score 2 points ahead": 3.64,
+  "score 3 points ahead": 5.43,
+  "score 5 points ahead": 7.88
+ },
+ "2017-08": {
+  "games": 1671,
+  "blunders in 100 moves": 5.413572234162535,
+  "score 1 points ahead": 1.4,
+  "score 2 points ahead": 3.435,
+  "score 3 points ahead": 4.99,
+  "score 5 points ahead": 7.77
+ },
+ "2017-09": {
+  "games": 1796,
+  "blunders in 100 moves": 5.628229508826524,
+  "score 1 points ahead": 1.45,
+  "score 2 points ahead": 3.43,
+  "score 3 points ahead": 5.08,
+  "score 5 points ahead": 8.17
+ },
+ "2017-10": {
+  "games": 1567,
+  "blunders in 100 moves": 5.362105212285238,
+  "score 1 points ahead": 1.4,
+  "score 2 points ahead": 3.43,
+  "score 3 points ahead": 5.43,
+  "score 5 points ahead": 7.74
+ },
+ "2017-11": {
+  "games": 1273,
+  "blunders in 100 moves": 5.956662056247118,
+  "score 1 points ahead": 1.6,
+  "score 2 points ahead": 3.5,
+  "score 3 points ahead": 5.53,
+  "score 5 points ahead": 8.07
+ },
+ "2017-12": {
+  "games": 1349,
+  "blunders in 100 moves": 5.754260185655815,
+  "score 1 points ahead": 1.51,
+  "score 2 points ahead": 3.48,
+  "score 3 points ahead": 5.25,
+  "score 5 points ahead": 8.6
+ },
+ "2018-01": {
+  "games": 1225,
+  "blunders in 100 moves": 5.54616460713453,
+  "score 1 points ahead": 1.43,
+  "score 2 points ahead": 3.59,
+  "score 3 points ahead": 5.51,
+  "score 5 points ahead": 8.145
+ },
+ "2018-02": {
+  "games": 988,
+  "blunders in 100 moves": 6.01800920832824,
+  "score 1 points ahead": 1.47,
+  "score 2 points ahead": 3.37,
+  "score 3 points ahead": 5.24,
+  "score 5 points ahead": 8.05
+ },
+ "2018-03": {
+  "games": 1015,
+  "blunders in 100 moves": 5.63911177458481,
+  "score 1 points ahead": 1.51,
+  "score 2 points ahead": 3.545,
+  "score 3 points ahead": 5.32,
+  "score 5 points ahead": 7.55
+ },
+ "2018-04": {
+  "games": 723,
+  "blunders in 100 moves": 5.718389276025321,
+  "score 1 points ahead": 1.7,
+  "score 2 points ahead": 3.71,
+  "score 3 points ahead": 5.87,
+  "score 5 points ahead": 8.12
+ },
+ "2018-05": {
+  "games": 1333,
+  "blunders in 100 moves": 6.14232647927696,
+  "score 1 points ahead": 1.5,
+  "score 2 points ahead": 3.59,
+  "score 3 points ahead": 5.55,
+  "score 5 points ahead": 7.905
+ },
+ "2018-06": {
+  "games": 1023,
+  "blunders in 100 moves": 6.5533688724999,
+  "score 1 points ahead": 1.7,
+  "score 2 points ahead": 3.8,
+  "score 3 points ahead": 5.665,
+  "score 5 points ahead": 8.42
+ },
+ "2018-07": {
+  "games": 698,
+  "blunders in 100 moves": 5.618707372523547,
+  "score 1 points ahead": 1.69,
+  "score 2 points ahead": 3.735,
+  "score 3 points ahead": 5.72,
+  "score 5 points ahead": 8.47
+ },
+ "2018-08": {
+  "games": 1216,
+  "blunders in 100 moves": 6.060806782804531,
+  "score 1 points ahead": 1.65,
+  "score 2 points ahead": 4.0,
+  "score 3 points ahead": 5.47,
+  "score 5 points ahead": 8.38
+ },
+ "2018-09": {
+  "games": 973,
+  "blunders in 100 moves": 6.00251677852349,
+  "score 1 points ahead": 1.43,
+  "score 2 points ahead": 3.72,
+  "score 3 points ahead": 5.515,
+  "score 5 points ahead": 7.71
+ },
+ "2018-10": {
+  "games": 1099,
+  "blunders in 100 moves": 5.820373250388802,
+  "score 1 points ahead": 1.59,
+  "score 2 points ahead": 3.82,
+  "score 3 points ahead": 5.75,
+  "score 5 points ahead": 7.835
+ },
+ "2018-11": {
+  "games": 888,
+  "blunders in 100 moves": 5.997210599721059,
+  "score 1 points ahead": 1.62,
+  "score 2 points ahead": 4.01,
+  "score 3 points ahead": 5.61,
+  "score 5 points ahead": 7.63
+ },
+ "2018-12": {
+  "games": 1692,
+  "blunders in 100 moves": 5.99605417510931,
+  "score 1 points ahead": 1.765,
+  "score 2 points ahead": 4.06,
+  "score 3 points ahead": 5.825,
+  "score 5 points ahead": 8.5
+ },
+ "2019-01": {
+  "games": 2002,
+  "blunders in 100 moves": 6.401799100449774,
+  "score 1 points ahead": 1.75,
+  "score 2 points ahead": 4.15,
+  "score 3 points ahead": 6.19,
+  "score 5 points ahead": 8.94
+ },
+ "2019-02": {
+  "games": 1134,
+  "blunders in 100 moves": 6.3910525264629525,
+  "score 1 points ahead": 1.8,
+  "score 2 points ahead": 4.4,
+  "score 3 points ahead": 6.35,
+  "score 5 points ahead": 9.085
+ },
+ "2019-03": {
+  "games": 1390,
+  "blunders in 100 moves": 6.655514006429181,
+  "score 1 points ahead": 1.85,
+  "score 2 points ahead": 4.28,
+  "score 3 points ahead": 6.185,
+  "score 5 points ahead": 8.99
+ },
+ "2019-04": {
+  "games": 1176,
+  "blunders in 100 moves": 6.542273149581914,
+  "score 1 points ahead": 1.76,
+  "score 2 points ahead": 4.185,
+  "score 3 points ahead": 6.255,
+  "score 5 points ahead": 9.125
+ },
+ "2019-05": {
+  "games": 888,
+  "blunders in 100 moves": 6.418092909535453,
+  "score 1 points ahead": 1.78,
+  "score 2 points ahead": 4.3,
+  "score 3 points ahead": 7.09,
+  "score 5 points ahead": 8.89
+ },
+ "2019-06": {
+  "games": 544,
+  "blunders in 100 moves": 6.864489003880983,
+  "score 1 points ahead": 1.91,
+  "score 2 points ahead": 4.56,
+  "score 3 points ahead": 6.035,
+  "score 5 points ahead": 9.63
+ },
+ "2019-07": {
+  "games": 1376,
+  "blunders in 100 moves": 6.60268460802744,
+  "score 1 points ahead": 1.82,
+  "score 2 points ahead": 4.44,
+  "score 3 points ahead": 6.4,
+  "score 5 points ahead": 10.0
+ },
+ "2019-08": {
+  "games": 1195,
+  "blunders in 100 moves": 6.9606263814483205,
+  "score 1 points ahead": 1.89,
+  "score 2 points ahead": 4.43,
+  "score 3 points ahead": 6.11,
+  "score 5 points ahead": 9.7
+ },
+ "2019-09": {
+  "games": 743,
+  "blunders in 100 moves": 6.485898906938825,
+  "score 1 points ahead": 1.92,
+  "score 2 points ahead": 4.71,
+  "score 3 points ahead": 6.36,
+  "score 5 points ahead": 8.79
+ },
+ "2019-10": {
+  "games": 760,
+  "blunders in 100 moves": 6.759454064843286,
+  "score 1 points ahead": 1.81,
+  "score 2 points ahead": 4.305,
+  "score 3 points ahead": 6.13,
+  "score 5 points ahead": 8.84
+ },
+ "2019-11": {
+  "games": 878,
+  "blunders in 100 moves": 7.109190887666929,
+  "score 1 points ahead": 1.995,
+  "score 2 points ahead": 4.43,
+  "score 3 points ahead": 6.565,
+  "score 5 points ahead": 9.65
+ },
+ "2019-12": {
+  "games": 483,
+  "blunders in 100 moves": 6.621820475089342,
+  "score 1 points ahead": 1.98,
+  "score 2 points ahead": 4.35,
+  "score 3 points ahead": 7.27,
+  "score 5 points ahead": 9.77
+ },
+ "2020-01": {
+  "games": 1488,
+  "blunders in 100 moves": 6.877752149297546,
+  "score 1 points ahead": 1.85,
+  "score 2 points ahead": 4.41,
+  "score 3 points ahead": 6.545,
+  "score 5 points ahead": 9.03
+ },
+ "2020-02": {
+  "games": 908,
+  "blunders in 100 moves": 6.764676164494292,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.31,
+  "score 3 points ahead": 6.87,
+  "score 5 points ahead": 9.765
+ },
+ "2020-03": {
+  "games": 1221,
+  "blunders in 100 moves": 7.01571807937989,
+  "score 1 points ahead": 2.065,
+  "score 2 points ahead": 4.47,
+  "score 3 points ahead": 6.2,
+  "score 5 points ahead": 9.72
+ },
+ "2020-04": {
+  "games": 1748,
+  "blunders in 100 moves": 7.382907542579076,
+  "score 1 points ahead": 2.07,
+  "score 2 points ahead": 4.39,
+  "score 3 points ahead": 6.42,
+  "score 5 points ahead": 9.31
+ },
+ "2020-05": {
+  "games": 1285,
+  "blunders in 100 moves": 6.770328300318604,
+  "score 1 points ahead": 2.01,
+  "score 2 points ahead": 4.58,
+  "score 3 points ahead": 6.555,
+  "score 5 points ahead": 9.41
+ },
+ "2020-06": {
+  "games": 1183,
+  "blunders in 100 moves": 6.774569078823839,
+  "score 1 points ahead": 1.97,
+  "score 2 points ahead": 4.45,
+  "score 3 points ahead": 6.605,
+  "score 5 points ahead": 9.81
+ },
+ "2020-07": {
+  "games": 1616,
+  "blunders in 100 moves": 7.019185774450164,
+  "score 1 points ahead": 1.93,
+  "score 2 points ahead": 4.44,
+  "score 3 points ahead": 6.64,
+  "score 5 points ahead": 9.43
+ },
+ "2020-08": {
+  "games": 1311,
+  "blunders in 100 moves": 7.715495342929721,
+  "score 1 points ahead": 1.68,
+  "score 2 points ahead": 4.29,
+  "score 3 points ahead": 6.68,
+  "score 5 points ahead": 9.7
+ },
+ "2020-09": {
+  "games": 958,
+  "blunders in 100 moves": 7.641255605381166,
+  "score 1 points ahead": 1.895,
+  "score 2 points ahead": 4.25,
+  "score 3 points ahead": 6.55,
+  "score 5 points ahead": 9.87
+ },
+ "2020-10": {
+  "games": 778,
+  "blunders in 100 moves": 7.483538505582593,
+  "score 1 points ahead": 2.0,
+  "score 2 points ahead": 4.27,
+  "score 3 points ahead": 6.28,
+  "score 5 points ahead": 10.0
+ },
+ "2020-11": {
+  "games": 635,
+  "blunders in 100 moves": 7.123004843960931,
+  "score 1 points ahead": 1.91,
+  "score 2 points ahead": 4.385,
+  "score 3 points ahead": 6.59,
+  "score 5 points ahead": 9.57
+ },
+ "2020-12": {
+  "games": 1449,
+  "blunders in 100 moves": 7.897188200793515,
+  "score 1 points ahead": 2.09,
+  "score 2 points ahead": 4.94,
+  "score 3 points ahead": 6.51,
+  "score 5 points ahead": 9.62
+ },
+ "2021-01": {
+  "games": 1350,
+  "blunders in 100 moves": 7.831025619766188,
+  "score 1 points ahead": 2.43,
+  "score 2 points ahead": 5.46,
+  "score 3 points ahead": 6.88,
+  "score 5 points ahead": 8.81
+ },
+ "2021-02": {
+  "games": 1756,
+  "blunders in 100 moves": 7.720112051567818,
+  "score 1 points ahead": 2.39,
+  "score 2 points ahead": 5.37,
+  "score 3 points ahead": 6.53,
+  "score 5 points ahead": 9.02
+ },
+ "2021-03": {
+  "games": 2130,
+  "blunders in 100 moves": 8.629182511931804,
+  "score 1 points ahead": 2.28,
+  "score 2 points ahead": 5.295,
+  "score 3 points ahead": 6.87,
+  "score 5 points ahead": 8.88
+ },
+ "2021-04": {
+  "games": 1798,
+  "blunders in 100 moves": 8.089300333774167,
+  "score 1 points ahead": 2.35,
+  "score 2 points ahead": 5.34,
+  "score 3 points ahead": 6.565,
+  "score 5 points ahead": 9.25
+ },
+ "2021-05": {
+  "games": 1602,
+  "blunders in 100 moves": 8.354701548248888,
+  "score 1 points ahead": 2.24,
+  "score 2 points ahead": 5.32,
+  "score 3 points ahead": 6.75,
+  "score 5 points ahead": 8.73
+ },
+ "2021-06": {
+  "games": 1796,
+  "blunders in 100 moves": 8.512769153730595,
+  "score 1 points ahead": 2.59,
+  "score 2 points ahead": 5.67,
+  "score 3 points ahead": 6.84,
+  "score 5 points ahead": 8.5
+ },
+ "2021-07": {
+  "games": 1059,
+  "blunders in 100 moves": 8.42082239720035,
+  "score 1 points ahead": 2.61,
+  "score 2 points ahead": 5.7,
+  "score 3 points ahead": 7.23,
+  "score 5 points ahead": 8.925
+ },
+ "2021-08": {
+  "games": 1562,
+  "blunders in 100 moves": 8.683209563484876,
+  "score 1 points ahead": 2.54,
+  "score 2 points ahead": 5.79,
+  "score 3 points ahead": 7.31,
+  "score 5 points ahead": 9.19
+ },
+ "2021-09": {
+  "games": 1129,
+  "blunders in 100 moves": 8.661180248896025,
+  "score 1 points ahead": 2.61,
+  "score 2 points ahead": 5.85,
+  "score 3 points ahead": 7.29,
+  "score 5 points ahead": 8.935
+ },
+ "2021-10": {
+  "games": 1239,
+  "blunders in 100 moves": 9.383453036097379,
+  "score 1 points ahead": 2.56,
+  "score 2 points ahead": 6.03,
+  "score 3 points ahead": 7.72,
+  "score 5 points ahead": 9.01
+ },
+ "2021-11": {
+  "games": 1242,
+  "blunders in 100 moves": 8.665154569892474,
+  "score 1 points ahead": 2.8,
+  "score 2 points ahead": 6.18,
+  "score 3 points ahead": 7.75,
+  "score 5 points ahead": 8.97
+ },
+ "2021-12": {
+  "games": 1182,
+  "blunders in 100 moves": 9.34479601180181,
+  "score 1 points ahead": 2.58,
+  "score 2 points ahead": 6.13,
+  "score 3 points ahead": 7.745,
+  "score 5 points ahead": 9.13
+ },
+ "2022-01": {
+  "games": 1907,
+  "blunders in 100 moves": 9.048065184680464,
+  "score 1 points ahead": 2.79,
+  "score 2 points ahead": 6.56,
+  "score 3 points ahead": 7.94,
+  "score 5 points ahead": 9.25
+ },
+ "2022-02": {
+  "games": 762,
+  "blunders in 100 moves": 9.104497893735562,
+  "score 1 points ahead": 2.62,
+  "score 2 points ahead": 6.635,
+  "score 3 points ahead": 7.895,
+  "score 5 points ahead": 8.76
+ },
+ "2022-03": {
+  "games": 2334,
+  "blunders in 100 moves": 8.797386782809653,
+  "score 1 points ahead": 2.83,
+  "score 2 points ahead": 6.53,
+  "score 3 points ahead": 7.735,
+  "score 5 points ahead": 9.12
+ },
+ "2022-04": {
+  "games": 1442,
+  "blunders in 100 moves": 9.055534567434833,
+  "score 1 points ahead": 2.69,
+  "score 2 points ahead": 6.255,
+  "score 3 points ahead": 8.105,
+  "score 5 points ahead": 9.685
+ },
+ "2022-05": {
+  "games": 1239,
+  "blunders in 100 moves": 8.95676489567649,
+  "score 1 points ahead": 2.52,
+  "score 2 points ahead": 6.375,
+  "score 3 points ahead": 7.65,
+  "score 5 points ahead": 9.6
+ },
+ "2022-06": {
+  "games": 1462,
+  "blunders in 100 moves": 8.711822382508734,
+  "score 1 points ahead": 2.6,
+  "score 2 points ahead": 6.06,
+  "score 3 points ahead": 7.74,
+  "score 5 points ahead": 9.48
+ },
+ "2022-07": {
+  "games": 1543,
+  "blunders in 100 moves": 8.641506830412585,
+  "score 1 points ahead": 2.61,
+  "score 2 points ahead": 6.005,
+  "score 3 points ahead": 7.81,
+  "score 5 points ahead": 9.61
+ },
+ "2022-08": {
+  "games": 928,
+  "blunders in 100 moves": 8.711027288265456,
+  "score 1 points ahead": 2.48,
+  "score 2 points ahead": 6.17,
+  "score 3 points ahead": 7.375,
+  "score 5 points ahead": 9.925
+ },
+ "2022-09": {
+  "games": 2153,
+  "blunders in 100 moves": 8.53834648512043,
+  "score 1 points ahead": 2.52,
+  "score 2 points ahead": 6.22,
+  "score 3 points ahead": 7.52,
+  "score 5 points ahead": 9.51
+ },
+ "2022-10": {
+  "games": 1392,
+  "blunders in 100 moves": 7.969531605275125,
+  "score 1 points ahead": 2.38,
+  "score 2 points ahead": 6.135,
+  "score 3 points ahead": 7.74,
+  "score 5 points ahead": 10.0
+ },
+ "2022-11": {
+  "games": 1494,
+  "blunders in 100 moves": 8.337109198006344,
+  "score 1 points ahead": 2.49,
+  "score 2 points ahead": 6.17,
+  "score 3 points ahead": 7.49,
+  "score 5 points ahead": 9.75
+ },
+ "2022-12": {
+  "games": 1668,
+  "blunders in 100 moves": 7.2490044355230365,
+  "score 1 points ahead": 2.15,
+  "score 2 points ahead": 5.07,
+  "score 3 points ahead": 6.44,
+  "score 5 points ahead": 8.9
+ },
+ "2023-01": {
+  "games": 1665,
+  "blunders in 100 moves": 6.712692856216777,
+  "score 1 points ahead": 1.99,
+  "score 2 points ahead": 4.7,
+  "score 3 points ahead": 5.58,
+  "score 5 points ahead": 7.11
+ },
+ "2023-02": {
+  "games": 1931,
+  "blunders in 100 moves": 6.8470331437762075,
+  "score 1 points ahead": 2.04,
+  "score 2 points ahead": 4.44,
+  "score 3 points ahead": 5.65,
+  "score 5 points ahead": 6.48
+ },
+ "2023-03": {
+  "games": 1823,
+  "blunders in 100 moves": 6.982145011460972,
+  "score 1 points ahead": 1.98,
+  "score 2 points ahead": 4.44,
+  "score 3 points ahead": 5.4,
+  "score 5 points ahead": 6.59
+ },
+ "2023-04": {
+  "games": 1155,
+  "blunders in 100 moves": 6.112751430153165,
+  "score 1 points ahead": 1.925,
+  "score 2 points ahead": 4.34,
+  "score 3 points ahead": 5.515,
+  "score 5 points ahead": 6.47
+ },
+ "2023-05": {
+  "games": 1639,
+  "blunders in 100 moves": 6.057909290277469,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.4,
+  "score 3 points ahead": 5.365,
+  "score 5 points ahead": 6.18
+ },
+ "2023-06": {
+  "games": 897,
+  "blunders in 100 moves": 7.04789550072569,
+  "score 1 points ahead": 1.83,
+  "score 2 points ahead": 4.425,
+  "score 3 points ahead": 5.14,
+  "score 5 points ahead": 6.51
+ },
+ "2023-07": {
+  "games": 2529,
+  "blunders in 100 moves": 6.474995927675517,
+  "score 1 points ahead": 1.98,
+  "score 2 points ahead": 4.21,
+  "score 3 points ahead": 5.32,
+  "score 5 points ahead": 6.28
+ },
+ "2023-08": {
+  "games": 2297,
+  "blunders in 100 moves": 6.293784803305192,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.35,
+  "score 3 points ahead": 5.36,
+  "score 5 points ahead": 6.51
+ },
+ "2023-09": {
+  "games": 1686,
+  "blunders in 100 moves": 5.935561942217516,
+  "score 1 points ahead": 2.03,
+  "score 2 points ahead": 4.44,
+  "score 3 points ahead": 5.33,
+  "score 5 points ahead": 6.36
+ },
+ "2023-10": {
+  "games": 1354,
+  "blunders in 100 moves": 6.369452219112355,
+  "score 1 points ahead": 2.005,
+  "score 2 points ahead": 4.3,
+  "score 3 points ahead": 5.195,
+  "score 5 points ahead": 6.27
+ },
+ "2023-11": {
+  "games": 891,
+  "blunders in 100 moves": 6.400787789266371,
+  "score 1 points ahead": 1.93,
+  "score 2 points ahead": 4.55,
+  "score 3 points ahead": 5.39,
+  "score 5 points ahead": 6.22
+ },
+ "2023-12": {
+  "games": 1705,
+  "blunders in 100 moves": 6.307151940895052,
+  "score 1 points ahead": 1.815,
+  "score 2 points ahead": 4.26,
+  "score 3 points ahead": 5.36,
+  "score 5 points ahead": 6.47
+ },
+ "2024-01": {
+  "games": 1418,
+  "blunders in 100 moves": 5.865812422139171,
+  "score 1 points ahead": 1.89,
+  "score 2 points ahead": 4.46,
+  "score 3 points ahead": 5.3,
+  "score 5 points ahead": 6.5
+ },
+ "2024-02": {
+  "games": 1210,
+  "blunders in 100 moves": 6.2289777323625835,
+  "score 1 points ahead": 1.84,
+  "score 2 points ahead": 4.335,
+  "score 3 points ahead": 5.35,
+  "score 5 points ahead": 6.505
+ },
+ "2024-03": {
+  "games": 1074,
+  "blunders in 100 moves": 5.992455020313407,
+  "score 1 points ahead": 1.96,
+  "score 2 points ahead": 4.025,
+  "score 3 points ahead": 4.85,
+  "score 5 points ahead": 6.03
+ },
+ "2024-04": {
+  "games": 1064,
+  "blunders in 100 moves": 5.587791839904967,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.08,
+  "score 3 points ahead": 4.855,
+  "score 5 points ahead": 5.58
+ },
+ "2024-05": {
+  "games": 1224,
+  "blunders in 100 moves": 5.46076427111181,
+  "score 1 points ahead": 1.97,
+  "score 2 points ahead": 3.9,
+  "score 3 points ahead": 4.98,
+  "score 5 points ahead": 5.6
+ },
+ "2024-06": {
+  "games": 816,
+  "blunders in 100 moves": 5.551752038339453,
+  "score 1 points ahead": 2.03,
+  "score 2 points ahead": 3.815,
+  "score 3 points ahead": 4.81,
+  "score 5 points ahead": 5.58
+ },
+ "2024-07": {
+  "games": 2659,
+  "blunders in 100 moves": 5.5640230235435455,
+  "score 1 points ahead": 1.91,
+  "score 2 points ahead": 3.84,
+  "score 3 points ahead": 4.77,
+  "score 5 points ahead": 5.59
+ },
+ "2024-08": {
+  "games": 1194,
+  "blunders in 100 moves": 5.5032204355255665,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 3.965,
+  "score 3 points ahead": 4.97,
+  "score 5 points ahead": 6.38
+ },
+ "2024-09": {
+  "games": 1405,
+  "blunders in 100 moves": 6.295182878820414,
+  "score 1 points ahead": 1.99,
+  "score 2 points ahead": 4.17,
+  "score 3 points ahead": 5.11,
+  "score 5 points ahead": 6.225
+ },
+ "2024-10": {
+  "games": 1427,
+  "blunders in 100 moves": 5.988149914104407,
+  "score 1 points ahead": 1.86,
+  "score 2 points ahead": 4.04,
+  "score 3 points ahead": 4.95,
+  "score 5 points ahead": 6.33
+ },
+ "2024-11": {
+  "games": 1786,
+  "blunders in 100 moves": 6.124495115872698,
+  "score 1 points ahead": 2.07,
+  "score 2 points ahead": 4.12,
+  "score 3 points ahead": 5.13,
+  "score 5 points ahead": 6.47
+ },
+ "2024-12": {
+  "games": 990,
+  "blunders in 100 moves": 5.859858889427478,
+  "score 1 points ahead": 1.89,
+  "score 2 points ahead": 4.24,
+  "score 3 points ahead": 5.165,
+  "score 5 points ahead": 6.37
+ },
+ "2025-01": {
+  "games": 1823,
+  "blunders in 100 moves": 5.697216564833673,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.095,
+  "score 3 points ahead": 5.12,
+  "score 5 points ahead": 6.62
+ },
+ "2025-02": {
+  "games": 1362,
+  "blunders in 100 moves": 5.893053397506348,
+  "score 1 points ahead": 1.94,
+  "score 2 points ahead": 4.03,
+  "score 3 points ahead": 4.89,
+  "score 5 points ahead": 6.36
+ },
+ "2025-03": {
+  "games": 2334,
+  "blunders in 100 moves": 5.498950829601748,
+  "score 1 points ahead": 2.18,
+  "score 2 points ahead": 4.01,
+  "score 3 points ahead": 5.12,
+  "score 5 points ahead": 6.44
+ },
+ "2025-04": {
+  "games": 1238,
+  "blunders in 100 moves": 5.6336345901182465,
+  "score 1 points ahead": 1.97,
+  "score 2 points ahead": 4.14,
+  "score 3 points ahead": 5.14,
+  "score 5 points ahead": 6.36
+ },
+ "2025-05": {
+  "games": 1316,
+  "blunders in 100 moves": 5.459745581832152,
+  "score 1 points ahead": 1.87,
+  "score 2 points ahead": 4.26,
+  "score 3 points ahead": 5.055,
+  "score 5 points ahead": 6.11
+ },
+ "2025-06": {
+  "games": 2063,
+  "blunders in 100 moves": 5.626207138736298,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 4.08,
+  "score 3 points ahead": 5.05,
+  "score 5 points ahead": 6.18
+ },
+ "2025-07": {
+  "games": 1860,
+  "blunders in 100 moves": 5.8234498543487305,
+  "score 1 points ahead": 1.78,
+  "score 2 points ahead": 4.11,
+  "score 3 points ahead": 5.08,
+  "score 5 points ahead": 6.06
+ },
+ "2025-08": {
+  "games": 1283,
+  "blunders in 100 moves": 5.683239524702939,
+  "score 1 points ahead": 2.11,
+  "score 2 points ahead": 3.96,
+  "score 3 points ahead": 5.04,
+  "score 5 points ahead": 6.17
+ },
+ "2025-09": {
+  "games": 837,
+  "blunders in 100 moves": 5.285400023156188,
+  "score 1 points ahead": 1.98,
+  "score 2 points ahead": 4.09,
+  "score 3 points ahead": 5.05,
+  "score 5 points ahead": 6.17
+ },
+ "2025-10": {
+  "games": 1503,
+  "blunders in 100 moves": 5.252595155709343,
+  "score 1 points ahead": 2.08,
+  "score 2 points ahead": 4.08,
+  "score 3 points ahead": 4.99,
+  "score 5 points ahead": 6.16
+ },
+ "2025-11": {
+  "games": 1863,
+  "blunders in 100 moves": 5.6621103247069,
+  "score 1 points ahead": 1.92,
+  "score 2 points ahead": 4.19,
+  "score 3 points ahead": 5.12,
+  "score 5 points ahead": 6.075
+ },
+ "2025-12": {
+  "games": 1574,
+  "blunders in 100 moves": 5.6124907636457095,
+  "score 1 points ahead": 2.03,
+  "score 2 points ahead": 4.15,
+  "score 3 points ahead": 5.05,
+  "score 5 points ahead": 6.21
+ },
+ "2026-01": {
+  "games": 1959,
+  "blunders in 100 moves": 5.723950564670786,
+  "score 1 points ahead": 1.9,
+  "score 2 points ahead": 4.15,
+  "score 3 points ahead": 4.97,
+  "score 5 points ahead": 6.3
+ },
+ "2026-02": {
+  "games": 1870,
+  "blunders in 100 moves": 5.760701257118862,
+  "score 1 points ahead": 1.86,
+  "score 2 points ahead": 4.0,
+  "score 3 points ahead": 5.015,
+  "score 5 points ahead": 6.205
+ },
+ "2026-03": {
+  "games": 1838,
+  "blunders in 100 moves": 5.279245822025425,
+  "score 1 points ahead": 1.93,
+  "score 2 points ahead": 3.97,
+  "score 3 points ahead": 4.93,
+  "score 5 points ahead": 6.4
+ },
+ "2026-04": {
+  "games": 1544,
+  "blunders in 100 moves": 5.528050203399451,
+  "score 1 points ahead": 1.85,
+  "score 2 points ahead": 4.0,
+  "score 3 points ahead": 4.89,
+  "score 5 points ahead": 6.22
+ },
+ "2026-05": {
+  "games": 1971,
+  "blunders in 100 moves": 5.432740561546182,
+  "score 1 points ahead": 1.83,
+  "score 2 points ahead": 3.94,
+  "score 3 points ahead": 4.75,
+  "score 5 points ahead": 6.17
+ },
+ "2026-06": {
+  "games": 1512,
+  "blunders in 100 moves": 5.2889261096437545,
+  "score 1 points ahead": 1.79,
+  "score 2 points ahead": 4.0,
+  "score 3 points ahead": 4.8,
+  "score 5 points ahead": 6.025
+ },
+ "2026-07": {
+  "games": 1891,
+  "blunders in 100 moves": 5.772817101344393,
+  "score 1 points ahead": 1.85,
+  "score 2 points ahead": 3.94,
+  "score 3 points ahead": 4.88,
+  "score 5 points ahead": 6.5
+ },
+ "2026-08": {
+  "games": 2380,
+  "blunders in 100 moves": 6.2097151338931695,
+  "score 1 points ahead": 1.9,
+  "score 2 points ahead": 4.54,
+  "score 3 points ahead": 5.7,
+  "score 5 points ahead": 7.04
+ },
+ "2026-09": {
+  "games": 12111,
+  "blunders in 100 moves": 7.044088632255556,
+  "score 1 points ahead": 2.15,
+  "score 2 points ahead": 5.14,
+  "score 3 points ahead": 6.29,
+  "score 5 points ahead": 7.71
+ },
+ "2026-10": {
+  "games": 13545,
+  "blunders in 100 moves": 7.170373335077949,
+  "score 1 points ahead": 2.16,
+  "score 2 points ahead": 5.3,
+  "score 3 points ahead": 6.45,
+  "score 5 points ahead": 7.9
+ },
+ "2026-11": {
+  "games": 1836,
+  "blunders in 100 moves": 7.42311447400537,
+  "score 1 points ahead": 1.88,
+  "score 2 points ahead": 5.45,
+  "score 3 points ahead": 6.68,
+  "score 5 points ahead": 7.97
+ }
+}
