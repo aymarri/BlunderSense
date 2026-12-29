@@ -701,20 +701,21 @@ test("how it works can be read without losing the report", async ({ page }) => {
   await expect(page.locator("#report h1")).toBeVisible({ timeout: 1000 });
 });
 
-on(320, 640)("the longest names fit on a phone", async ({ page }) => {
-  const name = "Wwwwwwwwwwmmmmmmmmmmwwwwwwwwww";
-  const inside = (box: string) =>
-    page.locator(box).evaluate((e) => e.scrollWidth <= e.clientWidth);
-  await answer(page, games(20, name));
-  await ask(page, name);
-  await expect(page.locator("#report .summary")).toContainText(name);
-  expect(await inside("#report .summary")).toBe(true);
-  await page.unroute(LICHESS);
-  await answer(page, "");
-  await ask(page, `M${name.slice(1)}`);
-  await expect(page.locator("#nothing h1")).toContainText(name.slice(1));
-  expect(await inside("#nothing h1")).toBe(true);
-});
+// Two tests, because Firefox without a window sometimes crashes when a page this small is left while it
+// still draws ("RenderCompositorSWGL failed mapping default framebuffer").
+const LONG = "Wwwwwwwwwwmmmmmmmmmmwwwwwwwwww";
+for (const [box, count] of [
+  ["#report .summary", 20],
+  ["#nothing h1", 0],
+] as const) {
+  on(320, 640)(`the longest name fits on a phone, with ${count} games`, async ({ page }) => {
+    await answer(page, count ? games(count, LONG) : "");
+    await ask(page, LONG);
+    const said = page.locator(box);
+    await expect(said).toContainText(LONG);
+    expect(await said.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  });
+}
 
 test("a pasted link to a profile is understood", async ({ page }) => {
   await answer(page, games(20));
@@ -784,6 +785,8 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
   await answer(page, many.join("\n"));
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText("666 blunders in 312 games");
+  // The picture is drawn one frame after the words.
+  await expect(page.locator("#report circle.yours")).not.toHaveCount(0);
   const dots = await page.evaluate(() => {
     const svg = document.querySelector("#report .dots")!;
     const all = (name: string, side: string) =>
