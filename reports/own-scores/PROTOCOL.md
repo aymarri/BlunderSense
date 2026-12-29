@@ -189,6 +189,9 @@ Written before any of its games were downloaded.
   their second half, with the same marks. That half was looked at once before, so
   [the first result](unasked.json) is kept next to the new one.
 
+**Result, 29 December 2026:** it passed every mark, on 600 players and 4,766 games. The numbers are in
+[`test-3.json`](test-3.json).
+
 ## The periods: the first study was too small
 
 29 December 2026. The numbers are in [`scale-1.json`](scale-1.json). All periods together passed (1.02). Five of the eight
