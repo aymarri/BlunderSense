@@ -1,7 +1,10 @@
-"""Compares every model on a later month it has never seen.
+"""Compares simple models on a later month they have never seen.
 
     python -m blundersense.evaluate --train data/rows/2026-10.parquet \
-        --test data/rows/2026-11.parquet --net models/net.pt --out reports/first-results
+        --test data/rows/2026-11.parquet --out reports/first-results
+
+The first study also had a network. Its code is in commit 15445d4, and the one in the app now is
+compared in better.py.
 """
 
 from __future__ import annotations
@@ -73,7 +76,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--test", type=Path, required=True)
-    parser.add_argument("--net", type=Path)
     parser.add_argument("--threshold", type=float, default=0.20)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -92,18 +94,6 @@ def main() -> None:
         predictions[name] = model.fit(train, valid).predict(test)
         if name == "everything, trees":
             importance = model.importance()
-            trees_valid = model.predict(valid)
-    if args.net:
-        from blundersense.net import predict
-        from blundersense.train import restore
-
-        net, shift = restore(args.net)
-        predictions["board network"] = predict(net, test, shift)
-        both = blend(trees_valid, predict(net, valid, shift), valid["blunder"].to_numpy())
-        predictions["network + trees"] = both(
-            predictions["everything, trees"], predictions["board network"]
-        )
-
     results = {}
     for name, p in predictions.items():
         result = metrics.score(y, p).as_dict()
@@ -144,18 +134,6 @@ def main() -> None:
     test.select("game_id", "ply").with_columns(
         *[pl.Series(name, p.astype(np.float32)) for name, p in predictions.items()]
     ).write_parquet(args.out / "predictions.parquet")
-
-
-def blend(first: np.ndarray, second: np.ndarray, y: np.ndarray):
-    """Combines two models with weights fitted on validation data only."""
-    from sklearn.linear_model import LogisticRegression
-
-    def log_odds(*ps: np.ndarray) -> np.ndarray:
-        clipped = [np.clip(p, 1e-6, 1 - 1e-6) for p in ps]
-        return np.column_stack([np.log(p / (1 - p)) for p in clipped])
-
-    fitted = LogisticRegression().fit(log_odds(first, second), y)
-    return lambda a, b: fitted.predict_proba(log_odds(a, b))[:, 1]
 
 
 if __name__ == "__main__":
