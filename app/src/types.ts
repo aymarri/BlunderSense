@@ -8,6 +8,8 @@ export interface Decision {
   ply: number;
   white: boolean;
   rating: number;
+  /** What that rating means on Lichess. Only for games from chess.com. */
+  strength?: number;
   speed: "bullet" | "blitz" | "rapid";
   /** Seconds left on the clock. */
   clock: number;
@@ -80,4 +82,6 @@ export interface Explained {
   missed?: Claim | null;
   /** What the better move does about it. */
   cure?: string | null;
+  /** Positions to look at first, when more could be said about them. */
+  look?: { wrong?: string | null; missed?: string | null };
 }

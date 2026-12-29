@@ -79,6 +79,7 @@ export class Rust {
     reply: string[];
     before?: number;
     after?: number;
+    proof?: { wrong: string[] | null; missed: string[] | null };
   }): Explained | null {
     return this.#ask({ do: "explain", ...question });
   }

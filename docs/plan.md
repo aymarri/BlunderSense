@@ -80,7 +80,7 @@ few. Three changes follow:
 | 9 | Redesign, phone first | done |
 | 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | next |
 | 11 | chess.com names, with a rating conversion that is measured first | planned |
-| 12 | Saved games, a page for every game, and progress over time | planned |
+| 12 | Saved games, a page for every game, and progress over time | [done](../reports/progress/README.md) |
 | 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | planned |
 | 14 | More explanations, just as true | planned |
 | 15 | Second study: *when* do people go wrong? | planned |

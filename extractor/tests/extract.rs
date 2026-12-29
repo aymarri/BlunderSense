@@ -3,6 +3,7 @@
 use blundersense_extractor::{
     game::{Options, Played, Row, player_id, players_of},
     parse_game,
+    score::Scale,
     sink::to_batch,
     split::annotated_games,
 };
@@ -16,6 +17,7 @@ fn rows(min_ply: u16) -> Vec<Row> {
             &Options {
                 min_ply,
                 themes: true,
+                ..Options::default()
             },
         ));
         true
@@ -80,7 +82,7 @@ fn an_opening_without_scores_does_not_matter() {
     let late = game.replacen("[%eval 0.3] ", "", 2);
     let options = Options {
         min_ply: 4,
-        themes: false,
+        ..Options::default()
     };
     let [all, some] = [game, late.as_str()].map(|g| parse_game(g.as_bytes(), &options));
     assert_eq!((all.len(), some.len()), (3, 3));
@@ -141,4 +143,26 @@ fn the_calendar_says_when_a_game_began_and_who_won() {
     assert_eq!((found.base_s, found.inc_s, found.result), (180, 2, 'b'));
     let unfinished = game.replace("[Result \"0-1\"]", "[Result \"*\"]");
     assert!(Played::read(unfinished.as_bytes()).is_none());
+}
+
+#[test]
+fn scores_can_be_made_larger_but_never_the_apps_own() {
+    let whole = String::from_utf8_lossy(include_bytes!("data/sample.pgn"));
+    let game = whole.split("\n[Event ").next().unwrap();
+    let own = game.replacen("\n", "\n[Annotator \"BlunderSense\"]\n", 1);
+    let read = |pgn: &str, scale| {
+        let options = Options {
+            min_ply: 0,
+            scale,
+            ..Options::default()
+        };
+        let rows = parse_game(pgn.as_bytes(), &options);
+        rows.iter().map(|r| r.eval_cp).collect::<Vec<_>>()
+    };
+    let before = read(game, Scale::AsWritten);
+    assert!(before.contains(&40));
+    let doubled = read(game, Scale::Times(2.0));
+    let pairs = before.iter().zip(&doubled);
+    assert!(pairs.clone().all(|(a, b)| 2 * a == *b || a.abs() == 1000));
+    assert_eq!(read(&own, Scale::Times(2.0)), before);
 }

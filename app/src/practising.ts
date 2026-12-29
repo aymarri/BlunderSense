@@ -1,6 +1,6 @@
 /** Puts the practice pages together: what is there to train with, and what is kept of it. */
 import { make } from "./dom.ts";
-import { usualRating } from "./level.ts";
+import { strength } from "./level.ts";
 import { judgedOf, type Kept } from "./library.ts";
 import {
   answered,
@@ -54,7 +54,7 @@ export async function practising(
   ]);
   const games = (saved as Partial<Kept>[]).filter((game): game is Kept => !!game.decisions);
   const { decisions } = judgedOf(games);
-  const rating = usualRating(decisions);
+  const rating = strength(decisions);
   const today = dayOf();
   const mine = decisions.filter(isBlunder);
   const own = ownTasks(mine).length;
