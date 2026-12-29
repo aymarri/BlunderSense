@@ -17,12 +17,14 @@ const EVEN: f64 = 0.03;
 const CHECKS: usize = 3;
 
 pub(super) fn reasons(line: &Line, odds: Option<Odds>) -> Vec<Found> {
+    let threat = threat(line);
     let all = [
         odds.and_then(|odds| perpetual(line, odds)),
         odds.and_then(|odds| pawn_ending(line, odds)),
         promotion(line),
-        threat(line),
-        later(line),
+        // The same gain in other words. If it is too small for a threat, it stays unsaid.
+        (threat.is_none().then(|| later(line))).flatten(),
+        threat,
         pawn(line),
     ];
     all.into_iter().flatten().collect()

@@ -257,7 +257,9 @@ fn worth_saying(found: &Found, gained: i32, difference: i32) -> bool {
         (Kind::Pawn, _) => 1,
         // A new queen that costs a rook on the way is not what the sentence promises.
         (Kind::Promotion, _) => 5,
-        (Kind::Later | Kind::Threat, _) => WINS_MATERIAL,
+        (Kind::Later, _) => WINS_MATERIAL,
+        // Of the threats that came to two points, one in six did not hold up.
+        (Kind::Threat, _) => 3,
         (_, None) => return true,
         // A knight or bishop that only comes out as a point or two is too close to call.
         (_, Some((_, Role::Knight | Role::Bishop))) => 3,
@@ -865,15 +867,19 @@ mod tests {
     #[test]
     fn a_threat_that_can_only_be_met_by_giving_something_up() {
         // All of these are from real games.
-        let fen = "3b1k2/pB3n1p/8/5RPP/1P2K3/r7/8/8 b - - 2 31";
-        let reply = "b7d5 a3e3 e4d4 e3e7 d5f7 g5e3 d4d3 e3h6 f7a2 f8e8";
-        let (kind, text) = wrong(fen, "d8g5", reply).unwrap();
+        let fen = "r2r2k1/b2Qnppp/p1Bp4/4q3/2b5/2N1P1P1/PP1B1P1P/R3R1K1 w - - 3 17";
+        let reply = "d8c8 c7c8 a8c8 c6g2 h7h6 b2b3 c4d3 a1c1 c8c7";
+        let (kind, text) = wrong(fen, "d7c7", reply).unwrap();
         assert_eq!(kind, Kind::Threat);
         assert_eq!(
             text,
-            "This allows Bd5, and stopping Rxf7+ costs too much. In the best line it still wins a \
-             knight for a pawn in 4 moves."
+            "This allows Rdc8, and stopping Rxc7 costs too much. In the best line it still wins a \
+             queen for a rook in 2 moves."
         );
+        // A knight for a pawn is too little to be sure.
+        let fen = "3b1k2/pB3n1p/8/5RPP/1P2K3/r7/8/8 b - - 2 31";
+        let reply = "b7d5 a3e3 e4d4 e3e7 d5f7 g5e3 d4d3 e3h6 f7a2 f8e8";
+        assert!(wrong(fen, "d8g5", reply).is_none());
     }
 
     #[test]
