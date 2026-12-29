@@ -19,6 +19,8 @@ export class Told {
   #board: Board;
   #tools: Tools;
   #current: Blunder | null = null;
+  /** Who wants to know why once, probably wants it for the next one too. */
+  #open = false;
 
   constructor(board: Board, tools: Tools) {
     this.#board = board;
@@ -64,39 +66,55 @@ export class Told {
         this.element.replaceChildren(make("p", {}, best, none));
         return;
       }
-      const buttons: HTMLElement[] = [];
-      const button = (text: string, look: () => void, pressed = false): HTMLElement => {
-        const one: HTMLElement = make(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": String(pressed),
-            onclick: () => {
-              for (const b of buttons) b.setAttribute("aria-pressed", String(b === one));
-              look();
-            },
-          },
-          text,
-        );
-        buttons.push(one);
-        return one;
-      };
-      const start = button("The blunder", () => this.#picture(blunder), true);
-      const step = ({ san, uci, fen }: Stop) =>
-        button(san, () =>
-          this.#board.show({ fen, white: blunder.white, move: uci, label: `After ${san}: ${fen}` }),
-        );
+      const cure = reason.words?.cure ?? (!reason.words?.missed && best);
       this.element.replaceChildren(
-        ...said.flatMap(({ claim, from }, i) => [
-          make("p", {}, claim.text),
-          make("div", { class: "moves" }, i === 0 && start, ...stops(rust, from, claim.line).map(step)),
-        ]),
+        ...said.map(({ claim }) => make("p", {}, claim.text)),
+        ...(cure ? [make("p", { class: "soft" }, cure)] : []),
+        this.#why(blunder, said),
       );
-      if (best && !reason.words?.missed) {
-        this.element.append(make("p", { class: "soft" }, best));
-      }
     } catch {
       if (this.#current === blunder) this.element.replaceChildren(make("p", {}, NO_ENGINE));
     }
+  }
+
+  /** The longer version: more words, and the moves that prove it on the board. */
+  #why(blunder: Blunder, said: ReturnType<typeof claims>): HTMLElement {
+    const buttons: HTMLElement[] = [];
+    const button = (text: string, look: () => void, pressed = false): HTMLElement => {
+      const one: HTMLElement = make(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": String(pressed),
+          onclick: () => {
+            for (const b of buttons) b.setAttribute("aria-pressed", String(b === one));
+            look();
+          },
+        },
+        text,
+      );
+      buttons.push(one);
+      return one;
+    };
+    const start = button("The blunder", () => this.#picture(blunder), true);
+    const step = ({ san, uci, fen }: Stop) =>
+      button(san, () =>
+        this.#board.show({ fen, white: blunder.white, move: uci, label: `After ${san}: ${fen}` }),
+      );
+    const box = make(
+      "details",
+      { open: this.#open, ontoggle: () => (this.#open = box.open) },
+      make("summary", {}, "Show me why"),
+      ...said.flatMap(({ claim, from }, i) => [
+        claim.detail && make("p", {}, claim.detail),
+        make(
+          "div",
+          { class: "moves" },
+          i === 0 && start,
+          ...stops(this.#tools.rust, from, claim.line).map(step),
+        ),
+      ]),
+    );
+    return box;
   }
 }

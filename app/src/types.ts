@@ -64,7 +64,10 @@ export interface Step {
 
 export interface Claim {
   kind: string;
+  /** One short sentence. */
   text: string;
+  /** More about it, for those who ask why. */
+  detail?: string | null;
   /** The moves that prove it, in SAN. */
   line: string[];
   squares: string[];
@@ -75,5 +78,6 @@ export interface Explained {
   best: string | null;
   wrong?: Claim | null;
   missed?: Claim | null;
+  /** What the better move does about it. */
   cure?: string | null;
 }
