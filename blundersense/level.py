@@ -26,6 +26,9 @@ from blundersense.persistence import halves, log_odds, probability
 SPREAD = 0.27
 # Blunders come in clusters, so a game says less than independent moves would.
 CLUSTER = 1.14
+# How far the model itself is off for a whole group of players, in log odds. Measured in
+# reports/better-model.
+DOUBT = 0.0
 NINETY = 1.645
 
 
@@ -51,10 +54,20 @@ def estimate(
     return np.stack([shift, 1 / np.sqrt(information + prior)])
 
 
-def summary(chance: np.ndarray, blunder: np.ndarray) -> dict[str, float]:
+def own_part(
+    z: np.ndarray, blunder: np.ndarray, who: np.ndarray, size: int, doubt: float = DOUBT
+) -> np.ndarray:
+    """The same, after taking out what may be the model's error and not the player."""
+    both = SPREAD**2 + doubt**2
+    shift, error = estimate(z, blunder, who, size, np.sqrt(both))
+    share = SPREAD**2 / both
+    return np.stack([share * shift, np.sqrt((share * error) ** 2 + share * doubt**2)])
+
+
+def summary(chance: np.ndarray, blunder: np.ndarray, doubt: float = DOUBT) -> dict[str, float]:
     """What the app shows for one player."""
     z, everything = log_odds(chance), np.zeros(len(chance), int)
-    shift, error = estimate(z, blunder, everything, 1)[:, 0]
+    shift, error = own_part(z, blunder, everything, 1, doubt)[:, 0]
     expected = chance.sum()
     names = {"ratio": 0.0, "low": -NINETY, "high": NINETY}
     return {

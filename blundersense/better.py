@@ -4,9 +4,11 @@
         --nets net big --out reports/better-model
     python -m blundersense.better test --rows november.parquet --now now.parquet \\
         --folder models/next --out reports/better-model
+    python -m blundersense.better range --now now.parquet --out reports/better-model
 
 `now.parquet` holds the same games from an extractor that was given the present model, so that its
-chances are in the column `typical`.
+chances are in the column `typical`. For the range of a new model, `--rows` are the games to learn
+from and `--test` the ones to test on, both from an extractor that was given the new model.
 """
 
 from __future__ import annotations
@@ -21,7 +23,9 @@ import polars as pl
 from blundersense import metrics
 from blundersense.data import load
 from blundersense.judge import Judge, mix, weigh
+from blundersense.level import NINETY, estimate, own_part
 from blundersense.net import predict
+from blundersense.persistence import log_odds
 from blundersense.train import read_trees, restore
 
 RATINGS = [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600]
@@ -30,6 +34,8 @@ CLOCKS = [0, 5, 10, 20, 40, 90, 180, 65_536]
 ENOUGH = 10_000
 POINTS = 1.0
 TRIES = 2000
+# Of the ranges for made-up players, at least this share has to hold. They promise 90%.
+HOLDS = 0.87
 
 
 def losses(y: np.ndarray, p: np.ndarray) -> np.ndarray:
@@ -150,17 +156,78 @@ def test(args: argparse.Namespace) -> dict:
     }
 
 
+def model_error(rows: pl.DataFrame) -> dict:
+    """How far the model is off for whole groups of players, in log odds, beyond luck.
+
+    A group is a step of 200 in rating at one speed. Each counts the same.
+    """
+    group = pl.struct(pl.col("mover_rating") // 200, "speed")
+    rows = rows.filter(pl.len().over(group) >= ENOUGH)
+    who = rows.select(group.rank("dense")).to_series().to_numpy().astype(int) - 1
+    z, y = log_odds(rows["typical"].to_numpy()), rows["blunder"].to_numpy().astype(float)
+    # With next to no opinion beforehand, this is just what was seen, and how much of it is luck.
+    shift, luck = estimate(z, y, who, int(who.max()) + 1, spread=10)
+    return {
+        "groups": len(shift),
+        "decisions": len(rows),
+        "shared shift": float(shift.mean()),
+        "model error": float(np.sqrt(max(0, (shift**2 - luck**2).mean()))),
+    }
+
+
+def made_up(rows: pl.DataFrame, doubt: float, games: int, count: int = 200, seed: int = 0) -> dict:
+    """Players mixed from random games of one step of ratings are typical. Does the range say so?"""
+    rng = np.random.default_rng(seed)
+    found = {}
+    for low in RATINGS[:-1]:
+        some = rows.filter(pl.col("mover_rating").is_between(low, low + 199))
+        some = some.sort("game_id", "mover_id")
+        size = some.group_by("game_id", "mover_id", maintain_order=True).len()["len"]
+        size = size.to_numpy().astype(int)
+        if len(size) < 2 * games:
+            continue
+        z, y = log_odds(some["typical"].to_numpy()), some["blunder"].to_numpy().astype(float)
+        end = size.cumsum()
+        holds = np.zeros(2)
+        for _ in range(count):
+            chosen = rng.choice(len(size), games, replace=False)
+            mine = np.concatenate([np.arange(end[g] - size[g], end[g]) for g in chosen])
+            who = np.zeros(len(mine), int)
+            for i, more in enumerate((0.0, doubt)):
+                shift, error = own_part(z[mine], y[mine], who, 1, more)[:, 0]
+                holds[i] += abs(shift) < NINETY * error
+        found[f"{low} to {low + 199}"] = (holds / count).tolist()
+    old, new = np.mean(list(found.values()), axis=0)
+    return {"old range holds": old, "new range holds": new, "by rating, old and new": found}
+
+
+def honest_range(args: argparse.Namespace) -> dict:
+    rows = between(load(args.now or args.rows))
+    if args.now:
+        half = pl.col("game_id").hash(seed=8) % 2 == 0
+        learn, rest = rows.filter(half), rows.filter(~half)
+    else:
+        learn, rest = rows, between(load(args.test))
+    error = model_error(learn)
+    tests = {f"{n} games": made_up(rest, error["model error"], n) for n in (300, 1000)}
+    passes = all(one["new range holds"] >= HOLDS for one in tests.values())
+    return {**error, "passes": bool(passes), **tests}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["choose", "test"])
-    parser.add_argument("--rows", type=Path, required=True)
+    parser.add_argument("step", choices=["choose", "test", "range"])
+    parser.add_argument("--rows", type=Path)
     parser.add_argument("--now", type=Path)
-    parser.add_argument("--folder", type=Path, required=True)
+    parser.add_argument("--test", type=Path, help="range: other games to test it on")
+    parser.add_argument("--folder", type=Path)
     parser.add_argument("--trees", nargs="+", default=["trees"], help="choose: names of the trees")
     parser.add_argument("--nets", nargs="*", default=["net"], help="choose: names of the networks")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    text = json.dumps({"choose": choose, "test": test}[args.step](args), indent=2)
+    text = json.dumps(
+        {"choose": choose, "test": test, "range": honest_range}[args.step](args), indent=2
+    )
     print(text)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{args.step}.json").write_text(text + "\n")

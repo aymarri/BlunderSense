@@ -82,3 +82,8 @@ off, in log odds. This is done for the model that is used in the end, new or old
   mixed from random games of one rating step of 200, with 300 and with 1,000 games. The true level of such a player is
   "typical". **The 90% range has to hold for at least 87% of them.** The old range is shown next to it.
 - If it fails, the app says so and rounds the level to "about typical" unless it is off by more than 10%.
+
+**Three details, fixed before any of this was run.** A group needs at least 10,000 decisions, and every group counts the
+same, so that rare ratings are not drowned by common ones. The made-up players take 200 draws for every step of
+ratings that has at least twice as many players as one of them needs. The share that has to hold is the average over those
+steps, for 300 and for 1,000 games on their own.

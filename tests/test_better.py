@@ -4,6 +4,7 @@ import numpy as np
 import polars as pl
 
 from blundersense import better, train
+from blundersense.persistence import log_odds, probability
 
 
 def rows(count: int, seed: int = 0) -> tuple[pl.DataFrame, np.ndarray]:
@@ -68,3 +69,35 @@ def test_common_ratings_are_thinned_and_rare_ones_kept():
     kept = train.level_out(pl.DataFrame({"mover_rating": rating}), plenty=5000)
     counts = dict(kept["mover_rating"].value_counts().iter_rows())
     assert counts[700] == 500 and 4700 < counts[1500] < 5300 and 2700 not in counts
+
+
+def groups_that_are_off(count: int, off: float, seed: int = 0) -> pl.DataFrame:
+    """Every step of ratings at every speed has an error of its own in the model."""
+    frame, chance = rows(count, seed)
+    rng = np.random.default_rng(seed + 1)
+    # One person a game, as in the archive, and at one speed.
+    game = np.arange(count) // 20
+    rating = rng.integers(600, 2600, count)[game]
+    speed = rng.integers(0, 3, count)[game]
+    error = rng.normal(0, off, (13, 3))[rating // 200, speed]
+    return frame.with_columns(
+        mover_id=pl.Series(game),
+        mover_rating=pl.Series(rating),
+        speed=pl.Series(np.array(["bullet", "blitz", "rapid"])[speed]),
+        typical=pl.Series(chance),
+        blunder=pl.Series(rng.random(count) < probability(log_odds(chance) + error)),
+    )
+
+
+def test_the_error_of_a_model_is_found_and_makes_the_range_honest():
+    frame = groups_that_are_off(1_200_000, 0.12)
+    found = better.model_error(frame)
+    assert found["groups"] == 30 and 0.08 < found["model error"] < 0.16
+    made = better.made_up(frame, found["model error"], 300, count=40)
+    assert made["new range holds"] > max(0.87, made["old range holds"])
+
+
+def test_an_honest_model_gets_next_to_no_error():
+    frame = groups_that_are_off(1_200_000, 0)
+    assert better.model_error(frame)["model error"] < 0.03
+    assert better.made_up(frame, 0.0, 300, count=40)["old range holds"] > 0.87

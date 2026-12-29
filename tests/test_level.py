@@ -48,6 +48,17 @@ def test_the_numbers_the_app_has_to_reproduce():
     """app/tests/model.unit.ts expects the same numbers for the same player."""
     pairs = json.loads(EXPECTED.read_text()).values()
     white = np.array([(chance, blunder) for chance, side, blunder in pairs if side])
-    found = level.summary(white[:, 0], white[:, 1])
     known = json.loads((EXPECTED.parent / "level.json").read_text())
-    assert found == pytest.approx(known, abs=1e-6)
+    assert level.summary(white[:, 0], white[:, 1]) == pytest.approx(known["in the app"], abs=1e-6)
+    doubted = level.summary(white[:, 0], white[:, 1], doubt=0.1)
+    assert doubted == pytest.approx(known["with a doubt of 0.1"], abs=1e-6)
+
+
+def test_a_doubt_about_the_model_widens_the_range_and_never_moves_it_away_from_typical():
+    rng = np.random.default_rng(0)
+    typical = rng.beta(1, 12, 20_000)
+    blunder = (rng.random(20_000) < 1.3 * typical).astype(float)
+    sure, doubted = (level.summary(typical, blunder, doubt) for doubt in (0.0, 0.1))
+    assert 1 < doubted["ratio"] < sure["ratio"]
+    assert doubted["low"] < sure["low"]
+    assert doubted["high"] - doubted["low"] > sure["high"] - sure["low"]
