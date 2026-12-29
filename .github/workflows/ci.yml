@@ -109,6 +109,11 @@ jobs:
             timeout 180 npx playwright install --with-deps ${{ matrix.browser }} && exit 0
           done
           exit 1
+      # For a while: which step crashes Firefox?
+      - if: matrix.browser == 'firefox'
+        run: DEBUG=pw:browser npx playwright test -g "longest names" --repeat-each 20 --trace off --reporter list 2>&1 | grep -v "console.warn" | cut -c1-400
+        env:
+          E2E_BROWSER: firefox
       - run: npm run e2e
         env:
           E2E_BROWSER: ${{ matrix.browser }}
