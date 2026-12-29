@@ -1,6 +1,10 @@
-"""Trains the network.
+"""Trains the trees and the network of the model in the app.
 
-python -m blundersense.train --train data/rows/2026-10.parquet --out models/net.pt
+    python -m blundersense.train trees --rows data/model/2026-0*.parquet --out models/next
+    python -m blundersense.train net --rows data/model/2026-0*.parquet --out models/next
+
+The rows come from the extractor, one file for each month. The network needs the trees first: they
+say which decisions are too easy to spend time on.
 """
 
 from __future__ import annotations
@@ -8,118 +12,211 @@ from __future__ import annotations
 import argparse
 import copy
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
+import lightgbm as lgb
 import numpy as np
 import polars as pl
 import torch
 from torch.nn import functional as F
 
-from blundersense import metrics
+from blundersense import columns, metrics
+from blundersense.baselines import Trees, matrix
 from blundersense.data import load, split_by_game
-from blundersense.net import BlunderNet, predict, tensors, thin_negatives
+from blundersense.net import BlunderNet, Seen, predict, seen_in, thin
+
+# Of the decisions without a blunder, the trees see one in four.
+TREES_KEEP = 0.25
+NEEDED = {"game_id", "board", "attacks", "last_from", "last_to", "blunder", *columns.everything()}
+
+
+def month(path: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Decisions to learn from, and the same few games held out every time."""
+    rows = load(path)
+    return split_by_game(rows.select(c for c in rows.columns if c in NEEDED), 0.04)
+
+
+def fit_trees(
+    train: pl.DataFrame,
+    valid: pl.DataFrame,
+    names: list[str],
+    offset: float = 0.0,
+    leaves: int = 63,
+    rate: float = 0.06,
+    rounds: int = 2000,
+) -> Trees:
+    """`offset` is what leaving out decisions added to the log odds of those that stayed."""
+    params = {
+        "objective": "binary",
+        "learning_rate": rate,
+        "num_leaves": leaves,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.6,
+        "bagging_fraction": 0.7,
+        "bagging_freq": 1,
+        "lambda_l2": 5.0,
+        "verbosity": -1,
+        "seed": 0,
+    }
+    seen = lgb.Dataset(
+        matrix(train, names),
+        train["blunder"].to_numpy(),
+        init_score=np.full(len(train), offset),
+        feature_name=names,
+    )
+    held = seen.create_valid(matrix(valid, names), valid["blunder"].to_numpy())
+    trees = Trees(names)
+    trees.model = lgb.train(
+        params,
+        seen,
+        num_boost_round=rounds,
+        valid_sets=[held],
+        callbacks=[lgb.early_stopping(40, verbose=False), lgb.log_evaluation(200)],
+    )
+    return trees
 
 
 def fit(
-    train: pl.DataFrame,
+    seen: Seen,
+    offset: torch.Tensor,
+    label: torch.Tensor,
     valid: pl.DataFrame,
     *,
     width: int = 64,
     blocks: int = 5,
-    epochs: int = 3,
+    epochs: float = 3,
     batch: int = 1024,
     rate: float = 3e-3,
-    keep_negatives: float = 0.25,
-    minutes: float | None = None,
+    start: BlunderNet | None = None,
     seed: int = 0,
-) -> tuple[BlunderNet, float]:
-    """Returns the best model by validation log loss, and the shift its log odds need."""
+    checks: int = 8,
+) -> BlunderNet:
+    """Returns the best model by log loss on the games held out."""
     torch.manual_seed(seed)
-    train, shift = thin_negatives(train, keep_negatives, seed)
-    boards, context, label = tensors(train)
-    model = BlunderNet(width, blocks).to(memory_format=torch.channels_last)
-    # Start from the average rate, so early steps are not spent learning that blunders are rare.
-    share = label.mean()
-    model.head[-1].bias.data.fill_(torch.log(share / (1 - share)).item())
-
-    steps = epochs * (len(label) // batch)
+    model = start or BlunderNet(width, blocks)
+    model = model.to(memory_format=torch.channels_last)
+    if start is None:
+        model.fit_scale(seen.context[:500_000])
+        # Start from the average rate, so early steps are not spent learning that blunders are rare.
+        model.head[-1].bias.data.fill_(float(torch.logit(label.mean()) - offset.mean()))
+    steps = int(epochs * (len(label) // batch))
     optimiser = torch.optim.AdamW(model.parameters(), lr=rate, weight_decay=0.02)
     schedule = torch.optim.lr_scheduler.OneCycleLR(
         optimiser, rate, total_steps=steps, pct_start=0.1
     )
-    check_every = max(1, steps // 8)
     rng = np.random.default_rng(seed)
     y = valid["blunder"].to_numpy()
     best, best_loss = copy.deepcopy(model), float("inf")
     started = time.time()
-    step = 0
-    for _ in range(epochs):
-        order = torch.from_numpy(rng.permutation(len(label)))
-        for i in range(0, len(order) - batch + 1, batch):
-            model.train()
-            rows = order[i : i + batch]
-            loss = F.binary_cross_entropy_with_logits(
-                model(boards[rows], context[rows]), label[rows]
+    order = torch.empty(0, dtype=torch.long)
+    for step in range(1, steps + 1):
+        if len(order) < batch:
+            order = torch.from_numpy(rng.permutation(len(label)))
+        rows, order = order[:batch], order[batch:]
+        model.train()
+        loss = F.binary_cross_entropy_with_logits(
+            model(seen.take(rows)) + offset[rows], label[rows]
+        )
+        optimiser.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimiser.step()
+        schedule.step()
+        if step % max(1, steps // checks) == 0 or step == steps:
+            result = metrics.score(y, predict(model, valid))
+            print(
+                f"step {step}/{steps}  {(time.time() - started) / 60:.1f} min  "
+                f"log loss {result.log_loss:.5f}  auc {result.auc:.4f}",
+                flush=True,
             )
-            optimiser.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            optimiser.step()
-            schedule.step()
-            step += 1
-            out_of_time = minutes is not None and time.time() - started > 60 * minutes
-            if step % check_every == 0 or step == steps or out_of_time:
-                result = metrics.score(y, predict(model, valid, shift))
-                print(
-                    f"step {step}/{steps}  {(time.time() - started) / 60:.1f} min  "
-                    f"log loss {result.log_loss:.4f}  auc {result.auc:.4f}",
-                    flush=True,
-                )
-                if result.log_loss < best_loss:
-                    best, best_loss = copy.deepcopy(model), result.log_loss
-            if out_of_time:
-                return best, shift
-    return best, shift
+            if result.log_loss < best_loss:
+                best, best_loss = copy.deepcopy(model), result.log_loss
+    return best.eval()
 
 
-def save(model: BlunderNet, shift: float, threshold: float, path: Path) -> None:
+def save(model: BlunderNet, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     shape = {"width": model.squares.shape[1], "blocks": len(model.blocks)}
-    torch.save(
-        {"weights": model.state_dict(), "shape": shape, "shift": shift, "threshold": threshold},
-        path,
-    )
+    torch.save({"weights": model.state_dict(), "shape": shape}, path)
 
 
-def restore(path: Path) -> tuple[BlunderNet, float]:
+def restore(path: Path) -> BlunderNet:
     saved = torch.load(path, weights_only=True)
     model = BlunderNet(**saved["shape"])
     model.load_state_dict(saved["weights"])
-    return model.eval(), saved["shift"]
+    return model.eval()
+
+
+def for_trees(paths: Sequence[Path]) -> tuple[pl.DataFrame, pl.DataFrame]:
+    train, held = [], []
+    for path in paths:
+        rows, valid = month(path)
+        rng = np.random.default_rng(len(train))
+        mask = rows["blunder"].to_numpy() | (rng.random(len(rows)) < TREES_KEEP)
+        small = [c for c in rows.columns if c not in ("board", "attacks")]
+        train.append(rows.select(small).filter(pl.Series(mask)))
+        held.append(valid)
+    return pl.concat(train), pl.concat(held)
+
+
+def for_net(paths: Sequence[Path], trees: Trees) -> tuple[Seen, torch.Tensor, torch.Tensor]:
+    """Turned into numbers month by month, because the tables take far more memory."""
+    parts, offsets, labels = [], [], []
+    for path in paths:
+        rows, _ = month(path)
+        rows, offset = thin(rows, trees.predict(rows), seed=len(parts))
+        parts.append(seen_in(rows))
+        offsets.append(torch.from_numpy(offset))
+        labels.append(torch.from_numpy(rows["blunder"].to_numpy().astype(np.float32)))
+    seen = Seen(*(torch.cat(list(part)) for part in zip(*parts, strict=True)))
+    return seen, torch.cat(offsets), torch.cat(labels)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--train", type=Path, required=True)
+    parser.add_argument("step", choices=["trees", "net"])
+    parser.add_argument("--rows", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--threshold", type=float, default=0.20)
-    parser.add_argument("--epochs", type=int, default=3)
-    parser.add_argument("--minutes", type=float, help="stop after this long")
+    parser.add_argument("--leaves", type=int, default=63)
+    parser.add_argument("--rate", type=float, default=0.06)
+    parser.add_argument("--rounds", type=int, default=2000)
+    parser.add_argument("--epochs", type=float, default=3)
     parser.add_argument("--width", type=int, default=64)
     parser.add_argument("--blocks", type=int, default=5)
+    parser.add_argument("--start", type=Path, help="net: go on with this one")
+    parser.add_argument("--speed", type=float, default=3e-3, help="net: learning rate")
+    parser.add_argument("--name", help="file name, when there are several to compare")
     args = parser.parse_args()
-
-    train, valid = split_by_game(load(args.train, threshold=args.threshold), 0.05)
-    print(f"{len(train):,} training positions, {len(valid):,} for validation", flush=True)
-    model, shift = fit(
-        train,
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.step == "trees":
+        train, valid = for_trees(args.rows)
+        print(f"{len(train):,} decisions to learn from, {len(valid):,} held out", flush=True)
+        offset = -float(np.log(TREES_KEEP))
+        trees = fit_trees(
+            train, valid, columns.everything(), offset, args.leaves, args.rate, args.rounds
+        )
+        trees.model.save_model(args.out / f"{args.name or 'trees'}.txt")
+        result = metrics.score(valid["blunder"].to_numpy(), trees.predict(valid))
+        print(f"log loss {result.log_loss:.5f}  auc {result.auc:.4f}")
+        return
+    trees = Trees(columns.everything())
+    trees.model = lgb.Booster(model_file=args.out / "trees.txt")
+    seen, offset, label = for_net(args.rows, trees)
+    valid = pl.concat([month(path)[1] for path in args.rows])
+    print(f"{len(label):,} decisions to learn from, {len(valid):,} held out", flush=True)
+    model = fit(
+        seen,
+        offset,
+        label,
         valid,
         width=args.width,
         blocks=args.blocks,
         epochs=args.epochs,
-        minutes=args.minutes,
+        rate=args.speed,
+        start=restore(args.start) if args.start else None,
     )
-    save(model, shift, args.threshold, args.out)
+    save(model, args.out / f"{args.name or 'net'}.pt")
 
 
 if __name__ == "__main__":

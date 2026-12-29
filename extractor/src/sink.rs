@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use arrow::array::{
-    ArrayRef, BooleanArray, FixedSizeBinaryArray, Float32Array, Float64Array, Int16Array,
-    RecordBatch, StringArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
+    ArrayRef, BooleanArray, FixedSizeBinaryArray, Float32Array, Float64Array, Int8Array,
+    Int16Array, RecordBatch, StringArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
 };
 use arrow::datatypes::{DataType, Field, Schema};
 use parquet::arrow::ArrowWriter;
@@ -91,6 +91,8 @@ pub fn to_batch(rows: &[Row]) -> Result<RecordBatch> {
         };
     }
     let boards: Vec<u8> = rows.iter().flat_map(|r| r.features.board).collect();
+    let attacks: Vec<u8> = rows.iter().flat_map(|r| r.outlook.attacks).collect();
+    let attacks = Arc::new(FixedSizeBinaryArray::try_new(32, attacks.into(), None)?) as ArrayRef;
     let board = Arc::new(FixedSizeBinaryArray::try_new(32, boards.into(), None)?) as ArrayRef;
 
     Ok(RecordBatch::try_from_iter([
@@ -146,6 +148,47 @@ pub fn to_batch(rows: &[Row]) -> Result<RecordBatch> {
         (
             "opp_hanging",
             column!(UInt8Array, |r| r.features.opp_hanging),
+        ),
+        ("attacks", attacks),
+        ("best_gain", column!(Int8Array, |r| r.outlook.best_gain)),
+        ("next_gain", column!(Int8Array, |r| r.outlook.next_gain)),
+        (
+            "average_loss",
+            column!(Float32Array, |r| r.outlook.average_loss),
+        ),
+        ("best_moves", column!(UInt8Array, |r| r.outlook.best_moves)),
+        ("bad_moves", column!(UInt8Array, |r| r.outlook.bad_moves)),
+        ("threat", column!(UInt8Array, |r| r.outlook.threat)),
+        ("threats", column!(UInt8Array, |r| r.outlook.threats)),
+        ("own_pinned", column!(UInt8Array, |r| r.outlook.own_pinned)),
+        ("opp_pinned", column!(UInt8Array, |r| r.outlook.opp_pinned)),
+        (
+            "own_king_attacks",
+            column!(UInt8Array, |r| r.outlook.own_king_attacks),
+        ),
+        (
+            "opp_king_attacks",
+            column!(UInt8Array, |r| r.outlook.opp_king_attacks),
+        ),
+        ("own_passed", column!(UInt8Array, |r| r.outlook.own_passed)),
+        ("opp_passed", column!(UInt8Array, |r| r.outlook.opp_passed)),
+        ("last_from", column!(UInt8Array, |r| r.outlook.last_from)),
+        ("last_to", column!(UInt8Array, |r| r.outlook.last_to)),
+        ("last_took", column!(UInt8Array, |r| r.outlook.last_took)),
+        ("take_back", column!(UInt8Array, |r| r.outlook.take_back)),
+        ("own_boxed_in", flag!(|r| r.outlook.own_boxed_in)),
+        ("opp_boxed_in", flag!(|r| r.outlook.opp_boxed_in)),
+        ("own_slips", column!(UInt8Array, |r| r.own_slips)),
+        ("opp_slips", column!(UInt8Array, |r| r.opp_slips)),
+        ("own_lost", column!(Float32Array, |r| r.own_lost)),
+        ("opp_lost", column!(Float32Array, |r| r.opp_lost)),
+        (
+            "opp_last_spent_s",
+            column!(UInt16Array, |r| r.opp_last_spent_s),
+        ),
+        (
+            "own_last_spent_s",
+            column!(UInt16Array, |r| r.own_last_spent_s),
         ),
         ("has_mate_in_1", flag!(|r| r.features.has_mate_in_1)),
         ("faces_mate_in_1", flag!(|r| r.features.faces_mate_in_1)),

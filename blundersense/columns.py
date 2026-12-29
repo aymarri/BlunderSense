@@ -31,6 +31,34 @@ GROUPS = {
     "position": POSITION,
 }
 
+# What the second model sees on top. In a list of its own, because the studies before it and the
+# small models for the habits still use the first list.
+MORE = [
+    "opp_last_spent_s",
+    "own_last_spent_s",
+    "own_slips",
+    "opp_slips",
+    "own_lost",
+    "opp_lost",
+    "last_took",
+    "take_back",
+    "best_gain",
+    "next_gain",
+    "average_loss",
+    "best_moves",
+    "bad_moves",
+    "threat",
+    "threats",
+    "own_pinned",
+    "opp_pinned",
+    "own_king_attacks",
+    "opp_king_attacks",
+    "own_passed",
+    "opp_passed",
+    "own_boxed_in",
+    "opp_boxed_in",
+]
+
 # Only known after the move is played. Never a model input.
 AFTER_THE_MOVE = ["after_win", "after_drop", "after_mark", "played_from", "played_to", "spent_s"]
 
@@ -42,3 +70,8 @@ def features(*groups: str) -> list[str]:
     if leaked:
         raise ValueError(f"these columns are only known after the move: {sorted(leaked)}")
     return chosen
+
+
+def everything() -> list[str]:
+    """What the model in the app sees, in the order in which extractor/src/judge.rs reads it."""
+    return [*features(), *MORE]

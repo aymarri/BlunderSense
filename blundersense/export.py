@@ -60,7 +60,8 @@ def tree_bytes(text: str) -> bytes:
 
 
 def flat(values: torch.Tensor) -> bytes:
-    return values.detach().numpy().astype("<f4").tobytes()
+    """With 16 bits for each number, which is exact enough and half the download."""
+    return values.detach().numpy().astype("<f2").tobytes()
 
 
 def dense_bytes(layer: torch.nn.Linear) -> bytes:
@@ -80,7 +81,9 @@ def block_bytes(block: Block) -> bytes:
 
 
 def net_bytes(net: BlunderNet) -> bytes:
-    parts = [flat(net.pieces.weight), flat(net.squares[0].flatten(1).T)]
+    parts = [part.numpy().astype("<f4").tobytes() for part in (net.middle, net.scale)]
+    parts += [flat(table.weight) for table in (net.pieces, net.attacks, net.marks)]
+    parts += [flat(net.squares[0].flatten(1).T)]
     parts += [dense_bytes(net.situation[0]), dense_bytes(net.situation[2])]
     parts += [block_bytes(block) for block in net.blocks]
     return b"".join([*parts, dense_bytes(net.head[0]), dense_bytes(net.head[2])])
@@ -89,10 +92,10 @@ def net_bytes(net: BlunderNet) -> bytes:
 def model_bytes(judge: Judge) -> bytes:
     text = judge.trees.model.model_to_string()
     names = re.search(r"^feature_names=(.*)$", text, re.M).group(1).split()
-    if names != columns.features():
+    if names != columns.everything():
         raise ValueError("the trees were trained on other columns")
     trees = [tree_bytes(part) for part in text.split("\nTree=")[1:]]
-    head = b"BSM1" + struct.pack("<4fI", judge.shift, *judge.weights, len(trees))
+    head = b"BSM2" + struct.pack("<3fI", *judge.weights, len(trees))
     return head + b"".join(trees) + net_bytes(judge.net.eval())
 
 
