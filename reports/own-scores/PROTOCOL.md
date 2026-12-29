@@ -189,3 +189,21 @@ Written before any of its games were downloaded.
   their second half, with the same marks. That half was looked at once before, so
   [the first result](unasked.json) is kept next to the new one.
 
+## The periods: the first study was too small
+
+29 December 2026. The numbers are in [`scale-1.json`](scale-1.json). All periods together passed (1.02). Five of the eight
+periods passed, three failed: 0.89 for 2017 and 2018, 1.10 for 2019 and 2020, 1.17 for December 2022 to February 2024.
+
+With 150 games in each half there are only about 250 blunders to compare, and the two engines disagree about 28 in 100
+of them. So luck alone moves the result of a period by about 6%, with a mark of 7%. A right factor would often fail, and a wrong
+one could pass. The study can't tell.
+
+So there is a second one, written down before any of its games were drawn:
+
+- **1,000 fresh games for every period** except the last, whose factor is 1 by definition and which the third test above looks at
+  with 4,800 games. Drawn the same way, spread over the months of the period.
+- The factor is learned on all 300 games of the first study and 400 of the new ones, and tested on the other
+  600. Luck then moves a result by about 3%.
+- It is done again for **all** periods, not only for those that failed.
+- **Same marks:** 0.93 to 1.07 for every period, 0.97 to 1.03 for all together. A period that fails gets no levels from
+  Lichess's scores. There is no third study.

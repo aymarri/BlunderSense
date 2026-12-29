@@ -64,17 +64,24 @@ def period_of(date: int, starts: list[int]) -> int:
     return int(np.searchsorted(starts, date, side="right")) - 1
 
 
-def pick(folder: Path, program: str, starts: list[int], each: int) -> tuple[list[str], list[str]]:
-    """The same number of games from every period, spread evenly over its months, and one side."""
+def pick(
+    folder: Path, program: str, starts: list[int], each: int, known: frozenset[str] = frozenset()
+) -> tuple[list[str], list[str]]:
+    """The same number of games from every period, spread evenly over its months, and one side.
+
+    Without the `known` games, and then also without the last period, which needs no factor."""
     piles: dict[int, dict[int, list]] = {}
     for month in sorted(p for p in folder.iterdir() if p.is_dir()):
         file = folder / f"{month.name}.txt"
         subprocess.run([program, month, "--games", "--out", file], check=True, capture_output=True)
         for part in ("\n" + file.read_text()).split("\n[Event ")[1:]:
             tags = dict(re.findall(r'^\[(\w+) "(.*)"\]$', "[Event " + part, re.M))
-            date = int(tags["UTCDate"].replace(".", ""))
-            pile = piles.setdefault(period_of(date, starts), {}).setdefault(date // 100, [])
-            pile.append((tags["Site"].rsplit("/", 1)[1], "[Event " + part.strip()))
+            date, place = int(tags["UTCDate"].replace(".", "")), tags["Site"].rsplit("/", 1)[1]
+            period = period_of(date, starts)
+            if known and (place in known or period == len(starts) - 1):
+                continue
+            pile = piles.setdefault(period, {}).setdefault(date // 100, [])
+            pile.append((place, "[Event " + part.strip()))
         file.unlink()
     rng = np.random.default_rng(12)
     games, sides = [], []
