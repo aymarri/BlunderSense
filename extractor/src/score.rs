@@ -38,8 +38,45 @@ impl Score {
         }
     }
 
+    /// Mates stay as they are.
+    pub fn times(self, factor: f64) -> Score {
+        match self {
+            Score::Cp(cp) => Score::Cp((f64::from(cp) * factor).round() as i32),
+            mate => mate,
+        }
+    }
+
     pub fn is_mate(self) -> bool {
         matches!(self, Score::Mate(_))
+    }
+}
+
+/// How large Lichess's scores were in each period, compared with the time the model learned from.
+/// Lichess changed its engine and its units several times. From each date on, a score has to be
+/// multiplied by the factor next to it. Learned and tested in reports/own-scores.
+pub const PERIODS: [(u32, f64); 1] = [(0, 1.0)];
+
+/// What to do with the scores in a Lichess game before anything else.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Scale {
+    /// Leave them alone.
+    #[default]
+    AsWritten,
+    /// Multiply them by the factor of their period.
+    ByDate,
+    Times(f64),
+}
+
+impl Scale {
+    pub fn factor(self, date: u32) -> f64 {
+        match self {
+            Scale::AsWritten => 1.0,
+            Scale::Times(factor) => factor,
+            Scale::ByDate => {
+                let now = PERIODS.iter().rev().find(|&&(from, _)| from <= date);
+                now.map_or(1.0, |&(_, factor)| factor)
+            }
+        }
     }
 }
 
@@ -62,6 +99,25 @@ mod tests {
         assert_eq!(Score::parse("1.3,20"), Some(Score::Cp(130)));
         assert_eq!(Score::parse("junk"), None);
         assert_eq!(Score::parse("NaN"), None);
+    }
+
+    #[test]
+    fn every_game_belongs_to_the_last_period_that_began_before_it() {
+        assert!(PERIODS.is_sorted_by(|a, b| a.0 < b.0));
+        assert_eq!(PERIODS[0].0, 0);
+        for (i, &(from, factor)) in PERIODS.iter().enumerate() {
+            assert_eq!(Scale::ByDate.factor(from), factor);
+            if i > 0 {
+                assert_eq!(Scale::ByDate.factor(from - 1), PERIODS[i - 1].1);
+            }
+        }
+        assert_eq!(
+            PERIODS.last().unwrap().1,
+            1.0,
+            "the model learned from today's scores"
+        );
+        assert_eq!(Score::Cp(-120).times(1.25), Score::Cp(-150));
+        assert_eq!(Score::Mate(3).times(1.25), Score::Mate(3));
     }
 
     #[test]

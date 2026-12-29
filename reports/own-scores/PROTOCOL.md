@@ -100,3 +100,42 @@ All of these were made while looking at the learning games only, before any test
    So the correction is now `a + b * z + c * (rating - 1500) / 400`, added to the log odds z, and it is
    the difference between two fits on the same games: one to the app's scores, one to Lichess's. For
    the unasked games the same form is used, on top of it.
+
+## The first test failed
+
+29 December 2026. The numbers are in [`test-1.json`](test-1.json). Marks 3, 4 and 5 passed. **Marks 1 and 2
+failed:** on the test games the app found 20.5% more blunders over expected than Lichess did, and levels were
+close enough for only 86% of players instead of 95%.
+
+The code had crashed once before, on player numbers too large for a list, and had printed nothing. The fix
+changed no rule.
+
+## Why it failed, and what happens next
+
+Written on 29 December 2026 after the failed test, and before any of the games below were read.
+
+**Lichess changed its scores, not the app.** All test games are from 1 September 2026. The app's engine found
+0.97 times the expected blunders there and 1.01 times in November. Lichess found 0.81 times in the test games and
+1.01 times in November. A small sample of 24 months says the same without the app or its model: for players
+rated 1400 to 1900 in blitz and rapid, Lichess scores gave 5.3 to 5.8 blunders for every 100 moves from January to May 2026, 6.2 in August
+and 7.2 in October. Day by day, the change was complete by about 6 September. In early 2022 it was 9.
+
+So "the same as Lichess" meant two different things in the learning games and in the test games. The model of the app learned
+from October, on the new scale. Two things follow.
+
+**1. A second test, with the same pass marks.** Fresh games from the first 900 MB of November 2026, all on the
+new scale. Again 400 players with at least 16 analysed games, picked by the same program, and none of the learning
+games among them. Setting, scale and correction stay as they are. This test counts. The first one stays
+published as failed.
+
+**2. Older Lichess scores have to be converted.** The app reads them for games from any year, and without a conversion its levels
+are wrong for them, today as well. Lichess scores of each period get one factor, which the app multiplies them
+with before anything else.
+
+- A small even sample of every month since April 2017 shows when the scale changed. Months between two changes form a period.
+- For each period, the app's engine scores 300 analysed games, one side of each. On half of them we look for the
+  factor with which Lichess's scores give as many blunders over expected as the app's own scores.
+- Pass marks on the other half: blunders over expected, converted Lichess scores against the app's own, between
+  0.93 and 1.07 in every period, and between 0.97 and 1.03 for all periods together.
+- A period that fails gets no levels from Lichess's scores. The app then scores these games itself, or says that it
+  can't judge them.
