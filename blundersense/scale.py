@@ -15,7 +15,8 @@ With a small sample of every month in data/scale/raw and B as the extractor:
     python -m blundersense.scale fit --games data/scale --program $B --out reports/own-scores
 
 The second study does the same with `pick --each 1000 --known data/scale/games.txt.sides` and
-`fit --known data/scale/games.txt.sides`, on the games of both.
+`fit --known data/scale/games.txt.sides`, on the games of both. `players` then reads the tables that
+`fit` left behind, and says whether players with the same rating blundered as often in every period.
 """
 
 from __future__ import annotations
@@ -122,7 +123,7 @@ def crossing(factors: list[float], values: list[float], wanted: float) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["months", "pick", "fit"])
+    parser.add_argument("step", choices=["months", "pick", "fit", "players"])
     parser.add_argument("--tables", type=Path)
     parser.add_argument("--games", type=Path)
     parser.add_argument("--each", type=int, default=EACH, help="pick: games of each period")
@@ -144,7 +145,26 @@ def main() -> None:
         (args.out / "games.txt.sides").write_text("\n".join(sides) + "\n")
         print(f"{len(games)} games from {len(starts)} periods")
         return
+    if args.step == "players":
+        found = {start: players(args.games, i, args.out) for i, start in enumerate(starts)}
+        (args.out / "players.json").write_text(json.dumps(found, indent=2) + "\n")
+        print(json.dumps(found, indent=1))
+        return
     fit(args, starts, known)
+
+
+def players(folder: Path, period: int, out: Path) -> dict:
+    """Real against expected blunders by the app's own engine, whose scores never changed."""
+    rows = load(folder / "tables" / f"{period}-own.1.0.parquet")
+    change = tuple(json.loads((out / "change.json").read_text()))
+    rows = rows.with_columns(typical=pl.Series(correct(rows, change)))
+    games = rows.group_by("game_id").agg(pl.col("blunder", "typical").sum()).sort("game_id")
+    sums = games.select("blunder", "typical").to_numpy().astype(float)
+    rng, share = np.random.default_rng(0), np.full(len(sums), 1 / len(sums))
+    drawn = np.array([rng.multinomial(len(sums), share) @ sums for _ in range(1000)])
+    low, high = np.percentile(drawn[:, 0] / drawn[:, 1], [2.5, 97.5])
+    ratio = sums[:, 0].sum() / sums[:, 1].sum()
+    return {"games": len(sums), "ratio": float(ratio), "low": float(low), "high": float(high)}
 
 
 def sides_in(path: Path) -> pl.DataFrame:
