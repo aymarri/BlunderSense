@@ -74,8 +74,8 @@ app's scores and Lichess's gave the same number of blunders over expected, withi
 ![Blunders in 100 moves since 2017, by Lichess's scores](reports/own-scores/scores.png)
 
 **6. The same rating means more on chess.com.** Players rated 1000 in rapid there blunder about as often as 1270s on
-Lichess. That was [measured](reports/chess-com/README.md) on 8,800 public games. It held in the test for bullet and
-rapid. Blitz missed one of the marks, so blitz games from chess.com are shown without a comparison.
+Lichess. That was [measured](reports/chess-com/README.md) on 11,800 public games. Bullet and rapid passed their test.
+Blitz missed one of the marks at first. With a curve in place of a line it passed, on 1,552 new players.
 
 ![What a rating on chess.com means on Lichess](reports/chess-com/conversion.png)
 
