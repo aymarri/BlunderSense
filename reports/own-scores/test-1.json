@@ -1,0 +1,69 @@
+{
+  "single moves": {
+    "moves": 82866,
+    "blunders by Lichess": 4380,
+    "blunders by the app": 5030,
+    "the same": 3969,
+    "ours that lose 10 points or more by Lichess": 0.9888667992047714,
+    "Lichess losses of 30 points or more that we call a blunder": 0.9839797639123102
+  },
+  "shift": {
+    "all": {
+      "blunders": 4379,
+      "lichess": 0.8077081641192443,
+      "own": 0.9736391404944827,
+      "own against lichess": 1.2054343186640635
+    },
+    "blitz": {
+      "blunders": 2159,
+      "lichess": 0.7939016169534283,
+      "own": 0.9548681854755926,
+      "own against lichess": 1.2027537985624317
+    },
+    "bullet": {
+      "blunders": 1550,
+      "lichess": 0.8406025149885709,
+      "own": 1.025489766114952,
+      "own against lichess": 1.2199461074999223
+    },
+    "rapid": {
+      "blunders": 670,
+      "lichess": 0.780779693850775,
+      "own": 0.9241373254887215,
+      "own against lichess": 1.1836082992001398
+    },
+    "rating 0 to 1200": {
+      "blunders": 455,
+      "lichess": 0.779152073631066,
+      "own": 0.9496760588811086,
+      "own against lichess": 1.2188584116260557
+    },
+    "rating 1200 to 1600": {
+      "blunders": 953,
+      "lichess": 0.7488149763864809,
+      "own": 0.89507698226178,
+      "own against lichess": 1.1953246268939604
+    },
+    "rating 1600 to 2000": {
+      "blunders": 1530,
+      "lichess": 0.8357864832249949,
+      "own": 0.9917543209257507,
+      "own against lichess": 1.186612060413962
+    },
+    "rating 2000 to 4000": {
+      "blunders": 1441,
+      "lichess": 0.8309039358322969,
+      "own": 1.0240463545356093,
+      "own against lichess": 1.2324485543684978
+    }
+  },
+  "players": {
+    "players": 400,
+    "games scored by the app": 3182,
+    "levels closer than half the range": 0.8575,
+    "range holds, app then Lichess": 0.8775,
+    "range holds, Lichess then Lichess": 0.8925,
+    "average level, app": -0.013561151518961862,
+    "average level, Lichess": -0.09760481122034374
+  }
+}
