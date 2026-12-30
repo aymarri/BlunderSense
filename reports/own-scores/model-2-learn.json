@@ -1,0 +1,118 @@
+{
+  "change": [
+    -0.113087122483675,
+    -0.03162366764346913,
+    -0.039117465373724215,
+    0.08855550004283289,
+    -0.08877646978648315
+  ],
+  "games": 5176,
+  "single moves": {
+    "moves": 240740,
+    "blunders by Lichess": 16990,
+    "blunders by the app": 16922,
+    "the same": 14562,
+    "ours that lose 10 points or more by Lichess": 0.9898948114880037,
+    "Lichess losses of 30 points or more that we call a blunder": 0.9744793793385055
+  },
+  "shift": {
+    "all": {
+      "blunders": 11828,
+      "lichess": 0.9737848822996494,
+      "own": 0.9737029288718364,
+      "own against lichess": 0.9999158403161698
+    },
+    "blitz": {
+      "blunders": 5714,
+      "lichess": 0.9716263604897527,
+      "own": 0.9782106216716654,
+      "own against lichess": 1.0067765361765133
+    },
+    "bullet": {
+      "blunders": 2965,
+      "lichess": 0.9577050432647464,
+      "own": 0.9584093638525925,
+      "own against lichess": 1.0007354253721428
+    },
+    "rapid": {
+      "blunders": 3149,
+      "lichess": 0.9934958619743053,
+      "own": 0.9806951994937716,
+      "own against lichess": 0.9871155351819022
+    },
+    "rating 0 to 1200": {
+      "blunders": 2715,
+      "lichess": 0.984288545402142,
+      "own": 0.9925718543122894,
+      "own against lichess": 1.0084155291137349
+    },
+    "rating 1200 to 1600": {
+      "blunders": 3323,
+      "lichess": 0.9823783006641951,
+      "own": 0.9732998645297674,
+      "own against lichess": 0.9907587167506757
+    },
+    "rating 1600 to 2000": {
+      "blunders": 3106,
+      "lichess": 0.9774239498430355,
+      "own": 0.9805796763839415,
+      "own against lichess": 1.0032286159362196
+    },
+    "rating 2000 to 4000": {
+      "blunders": 2684,
+      "lichess": 0.9491698315814328,
+      "own": 0.9470309954169972,
+      "own against lichess": 0.9977466243729302
+    }
+  },
+  "shift without the change": {
+    "all": {
+      "blunders": 11828,
+      "lichess": 0.9737848822996494,
+      "own": 0.932378921648774,
+      "own against lichess": 0.9574793556528698
+    },
+    "blitz": {
+      "blunders": 5714,
+      "lichess": 0.9716263604897527,
+      "own": 0.9174071295095414,
+      "own against lichess": 0.944197447511735
+    },
+    "bullet": {
+      "blunders": 2965,
+      "lichess": 0.9577050432647464,
+      "own": 0.951889297322938,
+      "own against lichess": 0.993927414309125
+    },
+    "rapid": {
+      "blunders": 3149,
+      "lichess": 0.9934958619743053,
+      "own": 0.9415751094215602,
+      "own against lichess": 0.9477393368810147
+    },
+    "rating 0 to 1200": {
+      "blunders": 2715,
+      "lichess": 0.984288545402142,
+      "own": 0.989165201006166,
+      "own against lichess": 1.0049544979739977
+    },
+    "rating 1200 to 1600": {
+      "blunders": 3323,
+      "lichess": 0.9823783006641951,
+      "own": 0.948315856967581,
+      "own against lichess": 0.9653265512139426
+    },
+    "rating 1600 to 2000": {
+      "blunders": 3106,
+      "lichess": 0.9774239498430355,
+      "own": 0.9301649075212309,
+      "own against lichess": 0.9516493919251785
+    },
+    "rating 2000 to 4000": {
+      "blunders": 2684,
+      "lichess": 0.9491698315814328,
+      "own": 0.8633580599680206,
+      "own against lichess": 0.909592815997492
+    }
+  }
+}

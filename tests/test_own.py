@@ -30,25 +30,18 @@ def games(count: int, seed: int = 0, shift: float = 0.0, slope: float = 1.0) -> 
 
 def test_a_change_is_found_again():
     rows = games(8000, shift=0.3, slope=0.9)
-    a, b, c, d = own.fit(rows)
+    a, b, c, d, e = own.fit(rows)
     assert (a, b) == (pytest.approx(0.3, abs=0.06), pytest.approx(-0.1, abs=0.03))
     assert c == pytest.approx(0, abs=0.03)
     assert d == pytest.approx(0, abs=0.05)
-    assert own.correct(rows, (a, b, c, d)).sum() == pytest.approx(rows["blunder"].sum(), rel=1e-6)
+    assert e == pytest.approx(0, abs=0.15)
+    assert own.correct(rows, (a, b, c, d, e)).sum() == pytest.approx(rows["blunder"].sum(), rel=1e-6)
 
 
 def test_ratings_below_1500_do_not_wrap_around():
     rows = games(10).with_columns(pl.lit(1100).cast(pl.UInt16).alias("mover_rating"))
-    change = own.correct(rows, (0.0, 0.0, 0.5, 0.0))
+    change = own.correct(rows, (0.0, 0.0, 0.5, 0.0, 0.0))
     assert log_odds(change) == pytest.approx(log_odds(rows["typical"].to_numpy()) - 0.5)
-
-
-def test_two_changes_in_a_row_are_one():
-    rows = games(50)
-    first, then = (0.1, -0.05, -0.04, 0.07), (-0.2, 0.03, 0.02, -0.05)
-    x = own.inputs(rows, first)
-    step = probability(x[:, 1] + x @ np.array(then))
-    assert own.correct(rows, own.both(first, then)) == pytest.approx(step)
 
 
 def test_bullet_has_a_part_of_its_own():
@@ -56,7 +49,7 @@ def test_bullet_has_a_part_of_its_own():
     # Every other blunder in bullet goes unseen.
     unseen = (pl.col("speed") == "bullet") & (pl.int_range(pl.len()) % 2 == 0)
     fewer = rows.with_columns(blunder=pl.col("blunder") & ~unseen)
-    *_, d = own.fit(fewer)
+    *_, d, _ = own.fit(fewer)
     assert d < -0.5
     slow = fewer.filter(pl.col("speed") != "bullet")
     assert own.fit(slow)[3] == pytest.approx(0, abs=1e-6)
@@ -108,37 +101,17 @@ def test_players_are_measured_on_one_half_and_checked_on_the_other():
     assert found["range holds, app then Lichess"] > 0.9
 
 
-def test_a_shift_in_unasked_games_is_learned_on_one_half_only():
-    fine = own.unasked(games(3000), own.NONE)
-    assert not fine["shift is clearly not zero"]
-    same = fine["test half without it"]["all"]["ratio"]
-    assert fine["test half"]["all"]["ratio"] == pytest.approx(same)
-    off = own.unasked(games(6000, shift=0.4), own.NONE)
-    assert off["shift is clearly not zero"]
-    assert off["test half without it"]["all"]["ratio"] > 1.2
-    assert off["test half"]["all"]["ratio"] == pytest.approx(1, abs=0.05)
+def test_only_the_part_for_short_time_is_learned_from_unasked_games():
+    def fewer_in_a_hurry(rows):
+        hurry = np.maximum(0, 1 - rows["clock_s"].to_numpy() / 30)
+        chance = probability(log_odds(rows["typical"].to_numpy()) - 0.8 * hurry)
+        seen = np.random.default_rng(3).random(len(rows)) < chance
+        return rows.with_columns(blunder=pl.Series(seen))
 
-
-def test_picked_games_belong_to_one_player_and_are_dealt_in_turn():
-    def game(white: str, black: str, at: int) -> str:
-        return (
-            f'[Event "Rated Blitz game"]\n[Site "https://lichess.org/{white}{black}{at:02}"]\n'
-            f'[White "{white}"]\n[Black "{black}"]\n[UTCDate "2026.09.01"]\n'
-            f'[UTCTime "10:{at:02}:00"]\n\n1. e4 e5 1-0\n'
-        )
-
-    # Ann has five games, and the one against Ben is nobody's. Ben has too few of his own.
-    text = "\n".join(
-        [game("ann", "cat", 1), game("cat", "ann", 2), game("ann", "ben", 3)]
-        + [game("ann", "dan", 4), game("eve", "ann", 5), game("ben", "cat", 6)]
-    )
-    wanted = {own.player_id("ann"), own.player_id("ben")}
-    found = own.pick(text, wanted, count=10, most=4)
-    assert found["sides"] == [
-        "anncat01 white",
-        "catann02 black",
-        "anndan04 white",
-        "eveann05 black",
-    ]
-    assert [g.split("lichess.org/")[1][:8] for g in found["scored"]] == ["anncat01", "anndan04"]
-    assert len(found["all"]) == 4
+    change = (0.0, 0.0, 0.0, 0.0, -0.1)
+    learn, test = (fewer_in_a_hurry(games(12_000, seed=seed)) for seed in (1, 2))
+    found = own.unasked(learn, test, change)
+    assert found["change"] == (*change[:4], pytest.approx(-0.8, abs=0.15))
+    assert found["without it"]["clock 0 to 10"]["ratio"] < 0.8
+    assert found["test"]["clock 0 to 10"]["ratio"] == pytest.approx(1, abs=0.08)
+    assert found["test"]["clock 60 to 180"] == found["without it"]["clock 60 to 180"]

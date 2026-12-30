@@ -6,6 +6,9 @@ whether the other half agrees with it.
 
     python -m blundersense.level --rows data/study/level.parquet --out reports/app
 
+The rows need the chances of the model in the column `typical`, so the extractor makes them with
+`--model app/public/model.bin`.
+
 `estimate` is the same calculation as app/src/level.ts. A test holds the two together.
 """
 
@@ -19,7 +22,6 @@ import numpy as np
 import polars as pl
 
 from blundersense.data import load
-from blundersense.judge import Judge
 from blundersense.persistence import halves, log_odds, probability
 
 # How much players of one rating really differ, in log odds.
@@ -116,7 +118,7 @@ def check(rows: pl.DataFrame) -> dict:
     for name, in_time_order in (("dealt", False), ("later", True)):
         cut = halves(rows, in_time_order)
         y = cut["blunder"].to_numpy().astype(float)
-        z = without_shared(log_odds(cut["expected"].to_numpy()), y, cut["mover_rating"].to_numpy())
+        z = without_shared(log_odds(cut["typical"].to_numpy()), y, cut["mover_rating"].to_numpy())
         who = cut["mover_id"].rank("dense").to_numpy().astype(int) - 1
         size = int(who.max()) + 1
         second = cut["half"].to_numpy() == 1
@@ -147,15 +149,12 @@ def check(rows: pl.DataFrame) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rows", type=Path, nargs="+", required=True)
-    parser.add_argument("--judge", type=Path, default=Path("models/judge"))
     parser.add_argument("--min-games", type=int, default=16)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     games = pl.scan_parquet(args.rows).group_by("mover_id").agg(pl.col("game_id").n_unique())
     busy = games.filter(pl.col("game_id") >= args.min_games).collect()["mover_id"]
     rows = load(args.rows, movers=busy)
-    # The trees alone are nearly as good as the whole model here, and far quicker.
-    rows = rows.with_columns(pl.Series("expected", Judge.load(args.judge).trees.predict(rows)))
     found = check(rows)
     print(json.dumps(found, indent=2))
     args.out.mkdir(parents=True, exist_ok=True)

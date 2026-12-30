@@ -24,7 +24,7 @@ def players(count: int, games: int, spread: float, seed: int = 0) -> pl.DataFram
             "game_id": np.repeat(np.arange(count * games), 25).astype(str),
             "date": np.repeat(np.arange(count * games) % games, 25),
             "mover_rating": rng.integers(1000, 2000, count)[who],
-            "expected": typical,
+            "typical": typical,
             "blunder": rng.random(size) < own,
         }
     )
