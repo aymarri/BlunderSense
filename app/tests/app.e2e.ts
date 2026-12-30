@@ -408,6 +408,7 @@ test("every game can be found, filtered and looked through", async ({ page }) =>
   await accessible(page);
   const row = page.locator(".games li", { hasText: /[2-9] blunders/ }).nth(3);
   await row.scrollIntoViewIfNeeded();
+  await stands(page);
   const down = await page.evaluate(() => scrollY);
   await row.getByRole("link").click();
 
