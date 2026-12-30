@@ -99,10 +99,10 @@ test("the example gives a full report", async ({ page }) => {
   await page.getByRole("link", { name: "See an example report" }).click();
   await expect(page.locator("#report h1")).toHaveText(/This player blunders about .* others at this level\./);
   await expect(page.locator("#report .summary")).toContainText("252 blunders in 104 games");
-  await expect(page.locator("#report circle.yours")).toHaveCount(85);
-  await expect(page.locator("#report circle.shared")).toHaveCount(167);
-  await expect(page.locator(".told")).toContainText("This allows Rf1#, which is checkmate.");
-  await expect(page.locator("#report")).toContainText("85 rare, 167 common");
+  await expect(page.locator("#report circle.yours")).toHaveCount(73);
+  await expect(page.locator("#report circle.shared")).toHaveCount(179);
+  await expect(page.locator(".told")).toContainText("You had Ba5, a pin that wins the knight.");
+  await expect(page.locator("#report")).toContainText("73 rare, 179 common");
   await page.getByText("How you go wrong").click();
   await expect(page.locator("#report")).toContainText("Right after your opponent's mistake: about as often");
   await expect(page.locator("#report")).toContainText("The other two, putting a piece where it can be");
@@ -130,12 +130,12 @@ test("a blunder can be chosen by dot, by slider and by button", async ({ page })
   await page.goto("/");
   await page.getByRole("link", { name: "See an example report" }).click();
   const title = page.locator(".blunder h2");
-  await expect(title).toHaveText("Kc1");
+  await expect(title).toHaveText("dxc4");
   await page.getByRole("button", { name: "More common" }).click();
   const second = await title.textContent();
-  expect(second).not.toBe("Kc1");
+  expect(second).not.toBe("dxc4");
   await page.getByRole("button", { name: "Rarer" }).click();
-  await expect(title).toHaveText("Kc1");
+  await expect(title).toHaveText("dxc4");
   await page.getByRole("slider").focus();
   await page.keyboard.press("ArrowRight");
   await expect(title).toHaveText(second!);
@@ -144,10 +144,10 @@ test("a blunder can be chosen by dot, by slider and by button", async ({ page })
   // The page glides to the blunder, and a tap on a moving page hits another dot.
   await stands(page);
   await page.locator("#report circle.yours").first().click();
-  await expect(title).toHaveText("Kc1");
+  await expect(title).toHaveText("dxc4");
   await page.getByText("Show me why").click();
-  await page.getByRole("button", { name: "Rf1#" }).click();
-  await expect(page.locator(".blunder .board")).toHaveAttribute("aria-label", /^After Rf1#/);
+  await page.getByRole("button", { name: "Ba5" }).click();
+  await expect(page.locator(".blunder .board")).toHaveAttribute("aria-label", /^After Ba5/);
 });
 
 test("own blunders can be played again", async ({ page }) => {
@@ -155,15 +155,21 @@ test("own blunders can be played again", async ({ page }) => {
   await page.getByRole("link", { name: "See an example report" }).click();
   await page.getByRole("link", { name: "Replay your 10 rarest blunders" }).click();
   await expect(page.locator("#practice h2")).toHaveText("Position 1 of 10: Black to move");
-  await play(page, "b2c1");
-  await expect(page.locator(".answer")).toContainText("Kc1 is not the move.");
-  await expect(page.locator(".answer")).toContainText("This allows Rf1#, which is checkmate.");
+  await play(page, "d5c4");
+  await expect(page.locator(".answer")).toContainText("dxc4 is not the move.");
+  // The reason would give the right move away.
+  await expect(page.locator(".answer")).not.toContainText("Ba5");
   await page.getByRole("button", { name: "Try again" }).click();
-  await play(page, "b2a1");
-  await expect(page.locator(".answer")).toContainText("Ka1 is right.");
+  await play(page, "b6a5");
+  await expect(page.locator(".answer")).toContainText("Ba5 is right.");
   for (let i = 2; i <= 10; i++) {
     await page.getByRole("button", { name: "Next position" }).click();
     await expect(page.locator("#practice h2")).toContainText(`Position ${i} of 10`);
+    if (i === 5) {
+      await play(page, "c1e3");
+      await expect(page.locator(".answer")).toContainText("This allows d4, a fork that wins the knight.");
+      await page.getByRole("button", { name: "Try again" }).click();
+    }
     await page.getByRole("button", { name: "Show me" }).click();
     await expect(page.locator(".answer")).toContainText("is a good move here.");
   }
@@ -228,13 +234,13 @@ test("pieces can be dragged, and go back when dropped on a wrong square", async 
   const place = () => page.locator("#practice .men .held").count();
   await expect(page.locator("#practice .men svg").first()).toBeVisible();
   await page.locator("#practice .board").scrollIntoViewIfNeeded();
-  await drag(page, "b2b8", false);
+  await drag(page, "b6b8", false);
   expect(await place()).toBe(1);
   await page.mouse.up();
   expect(await place()).toBe(0);
   await expect(page.locator(".answer")).toContainText("Find a good move.");
-  await drag(page, "b2a1");
-  await expect(page.locator(".answer")).toContainText("Ka1 is right.");
+  await drag(page, "b6a5");
+  await expect(page.locator(".answer")).toContainText("Ba5 is right.");
 });
 
 test("the board turns, and its colour is remembered", async ({ page }) => {
@@ -354,7 +360,7 @@ test("games from 2021 and 2022 come with a warning", async ({ page }) => {
   await answer(page, then.replaceAll('"2017.', '"2022.') + now.replaceAll('"2017.06', '"2026.10'));
   await ask(page, "Tester");
   await page.getByText("What this is based on").click();
-  await expect(page.locator("#report")).toContainText(/about 8% more often, so \d+ games from then may look/);
+  await expect(page.locator("#report")).toContainText(/about 7% more often, so \d+ games from then may look/);
   await page.getByText("Are you getting better?").click();
   await expect(page.locator("#report")).toContainText("so that much of a change may not be yours");
 });
@@ -639,6 +645,17 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await accessible(page);
 });
 
+test("bullet on chess.com is shown without a comparison", async ({ page }) => {
+  await onChessCom(page, month(4, 60));
+  await expect(page.locator("#report h1")).toHaveText(/^\d+ blunders in 3 games\.$/, { timeout: 50_000 });
+  await expect(page.locator("#report")).toContainText("For bullet on chess.com, our test could not say");
+  await expect(page.locator("#report")).not.toContainText("players at your level");
+  await page.getByRole("link", { name: "Games" }).click();
+  await expect(page.locator("#games")).toContainText("Not compared.");
+  expect(await fits(page)).toBe(true);
+  await accessible(page);
+});
+
 test("a player without any games can still practise", async ({ page }) => {
   await answer(page, "");
   await ask(page, "Tester");
@@ -872,7 +889,7 @@ on(320, 640)("the narrowest phones need no sideways scrolling", async ({ page })
   await page.goto("/");
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "See an example report" }).click();
-  await expect(page.locator("#report .told")).toContainText("checkmate");
+  await expect(page.locator("#report .told")).toContainText("a pin that wins");
   expect(await fits(page)).toBe(true);
   await page.getByRole("link", { name: "Replay your 10 rarest blunders" }).click();
   await expect(page.locator("#practice h2")).toBeVisible();
@@ -1060,7 +1077,7 @@ test("every page passes the accessibility rules", async ({ page }) => {
   await expect(page.locator("#nothing h1")).toBeVisible();
   await accessible(page);
   await page.getByRole("link", { name: "See an example report" }).click();
-  await expect(page.locator(".told")).toContainText("This allows");
+  await expect(page.locator(".told")).toContainText("a pin that wins");
   for (const line of await page.locator("summary").all()) await line.click();
   await page.getByRole("button", { name: "Board colour" }).click();
   await accessible(page);

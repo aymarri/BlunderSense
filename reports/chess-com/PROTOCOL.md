@@ -91,3 +91,24 @@ fail because of bad luck.
 
 **Pass marks.** 2 and 3 from above, unchanged. If both hold, blitz gets this curve. If not, it stays without a
 comparison. Bullet and rapid keep their lines, because those are the ones that were tested.
+
+## A new model: second round for bullet and rapid (30 December 2026)
+
+The app gets a [new model](../better-model/README.md), so every conversion was learned again and tested on the old games.
+Bullet and rapid miss mark 3 now, with their straight lines: under 600, 1.6 and 1.4 more blunders happen in 100 decisions
+than expected, and 1 is allowed. All speeds were off in the same way in the first round already, so the line has
+the wrong shape. The new model learned from much weaker players than the old one and says more about them, so the shape
+matters more now.
+
+Both get what blitz got, written here before any new game was fetched or scored:
+
+- **A curve** with three numbers, `a + b x + c x²`, learned on all bullet or all rapid games of the first round, learning and
+  test half together, and the players with 16 games.
+- **New players.** Up to 3,000 games for each speed, at most two for each player, by nobody who was in any earlier game of this
+  study. They are players from the first draw who were not used, and opponents of the players of the first
+  round, a random month of 2026 each. Bands of ratings take turns, so that weak and strong players both count.
+- **The marks** 1, 2 and 3 from above, for each speed on its own. For all speeds together, mark 4 on the new games of the three
+  speeds, and mark 5 on the 250 players of the first round.
+- **Blitz** keeps its curve in shape. It is learned again on the games of the first round and has to pass marks 1 to 3 on the
+  games of its second round again.
+- There is no third try. A speed that fails is shown without a comparison to other players, as the rules above say.

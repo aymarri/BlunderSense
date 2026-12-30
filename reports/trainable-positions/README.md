@@ -102,7 +102,8 @@ The list and the numbers above stay as they were.
 
 ## Run it again
 
-You need the data and `models/net.pt` from the [main README](../../README.md). Scoring takes about 10
+This was done with the first model. To make that one again, go back to its code with
+`git checkout 15445d4` and train `models/net.pt` as the README says there. Scoring takes about 10
 minutes per million decisions on four CPU cores.
 
 ```bash

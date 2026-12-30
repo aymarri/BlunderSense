@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { before, test } from "node:test";
 import { recent, SHOULD_BE } from "../src/check.ts";
 import { idOf } from "../src/games.ts";
+import { CLUSTER, compare, level, SPREAD } from "../src/level.ts";
 import { afterGifts } from "../src/habits.ts";
-import { level } from "../src/level.ts";
 import { type Decision, isBlunder, type Judged } from "../src/types.ts";
 import { Rust } from "../src/wasm.ts";
 
@@ -69,10 +69,19 @@ test("both habits are the same as in Python for every blunder", async () => {
 
 test("the general level is the same as in Python", async () => {
   const expected = JSON.parse((await file("level.json")).toString());
-  const found = level(both.filter((d) => d.white), 105);
-  for (const name of ["expected", "ratio", "low", "high"] as const) {
-    // The stored chances are rounded to six digits.
-    assert.ok(Math.abs(found[name] - expected[name]) < 2e-3, `${name}: ${found[name]}`);
+  const white = both.filter((d) => d.white);
+  const chances = white.map((d) => d.chance);
+  const blunders = white.filter((d) => d.blunder).length;
+  const found = {
+    "in the app": level(white, 105),
+    "with a doubt of 0.1": compare(chances, blunders, SPREAD, CLUSTER, 0.1),
+  };
+  for (const [which, one] of Object.entries(found)) {
+    for (const name of ["expected", "ratio", "low", "high"] as const) {
+      // The stored chances are rounded to six digits.
+      const off = Math.abs(one[name] - expected[which][name]);
+      assert.ok(off < 2e-3, `${which}, ${name}: ${one[name]}`);
+    }
   }
 });
 

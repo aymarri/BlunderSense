@@ -11,7 +11,7 @@ import { LICHESS as SITE, remembered } from "./sites.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 /** The sum of all chances in the first ten example games, as Python has it. A test compares them. */
-export const SHOULD_BE = 28.992;
+export const SHOULD_BE = 27.24;
 /**
  * The example games as if they were played in October 2026. Scores from 2017 are converted, and this
  * compares the model with Python, not the conversion.

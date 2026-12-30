@@ -106,16 +106,19 @@ Passing the study shows that players differ. Whether the app can tell *one* of t
 with [marks of its own](PROTOCOL.md#into-the-app-rules-for-the-theme-that-passed). How much players differ was learned
 from June and July and tested elsewhere, with the model in the app:
 
-| | Result | Mark |
-|---|---|---|
-| The 90% range from one half holds in the other, 496 players of August and September | 89.7% and 90.5% | at least 87% |
-| Typical is typical: 14,652 blunders after a mistake in November 2026, against other times | 0.96 | 0.95 to 1.05 |
-| The same in four rating bands | 0.91 to 0.98 | 0.90 to 1.10 |
-| Scores from the phone against Lichess's scores, same games | 7% apart | at most 10% |
+| | First model | [Model of stage 16](../better-model/README.md) | Mark |
+|---|---|---|---|
+| The 90% range from one half holds in the other, 496 players of August and September | 89.7% and 90.5% | 90.7% and 90.1% | at least 87% |
+| Typical is typical: 14,652 blunders after a mistake in November 2026, against other times | 0.96 | 0.98 | 0.95 to 1.05 |
+| The same in four rating bands | 0.91 to 0.98 | 0.95 to 1.02 | 0.90 to 1.10 |
+| Scores from the phone against Lichess's scores, same games | 9% apart | 9% apart | at most 10% |
 
-All three pass, two of them without much room. The model expects about 4% too many of these blunders today, so an
-average visitor looks 4% better here than they are. The range reaches about 10% to each side, so this is less than
-half of it.
+All three pass with both models, the last one without much room.
+
+**A correction.** The last line first said 7%. That was a slip in the arithmetic, and the check had used the games of the second
+test of [the app's own scores](../own-scores/README.md) in place of the last one, as the rules say. On the right
+games it is 8.6% with the first model and 9.0% with the new one. So the phone finds somewhat more blunders of this
+kind than Lichess does, and somebody whose games were all scored on the phone looks a little worse here than they are.
 
 **What to expect.** The report shows it once somebody's own games count for at least as much as what is known about players in
 general. That takes somewhere between 100 and 200 analysed games. Even then, most people will read "about as often as

@@ -9,7 +9,7 @@ The rules and pass marks are in reports/own-scores/PROTOCOL.md, written before a
     python -m blundersense.own pick  --games g.pgn --players p.txt --out data/own/test
     python -m blundersense.own learn --lichess l.parquet --own o.parquet --out reports/own-scores
     python -m blundersense.own test  --lichess l.parquet --own o.parquet --out reports/own-scores
-    python -m blundersense.own unasked --own o.parquet --out reports/own-scores
+    python -m blundersense.own unasked --learn u.parquet --own new.parquet --out reports/own-scores
 """
 
 from __future__ import annotations
@@ -33,41 +33,43 @@ ENOUGH = 300
 TRIES = 1000
 
 
-# What to add to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400 + d * bullet`.
-Change = tuple[float, float, float, float]
-NONE: Change = (0.0, 0.0, 0.0, 0.0)
+# What to add to the log odds z of the model:
+# `a + b * z + c * (rating - 1500) / 400 + d * bullet + e * max(0, 1 - seconds left / 30)`.
+Change = tuple[float, float, float, float, float]
+NONE: Change = (0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 def inputs(rows: pl.DataFrame, change: Change = NONE) -> np.ndarray:
-    """One, the log odds after this change, the rating, and whether it is bullet."""
+    """One, the log odds after this change, the rating, whether it is bullet, and the hurry."""
     z = log_odds(rows["typical"].to_numpy())
     rating = (rows["mover_rating"].to_numpy().astype(float) - 1500) / 400
     bullet = (rows["speed"] == "bullet").to_numpy().astype(float)
-    z = z + change[0] + change[1] * z + change[2] * rating + change[3] * bullet
-    return np.column_stack([np.ones(len(z)), z, rating, bullet])
+    hurry = np.maximum(0, 1 - rows["clock_s"].to_numpy().astype(float) / 30)
+    parts = np.column_stack([np.ones(len(z)), z, rating, bullet, hurry])
+    parts[:, 1] = z + parts @ change
+    return parts
 
 
 def fit(rows: pl.DataFrame, change: Change = NONE) -> Change:
     """The change, on top of the one given, that explains the blunders in these rows best."""
     x, y = inputs(rows, change), rows["blunder"].to_numpy().astype(float)
-    weights = np.array([0.0, 1.0, 0.0, 0.0])
+    weights = np.array([0.0, 1.0, 0.0, 0.0, 0.0])
     for _ in range(25):
         p = probability(x @ weights)
         # Without any bullet games there is nothing to learn about them, and that part stays zero.
         weights += np.linalg.lstsq((x * (p * (1 - p))[:, None]).T @ x, x.T @ (y - p), rcond=None)[0]
-    a, b, c, d = weights.tolist()
-    return a, b - 1, c, d
+    a, b, *rest = weights.tolist()
+    return a, b - 1, *rest
 
 
-def both(first: Change, then: Change) -> Change:
-    """Two changes, one after the other, as one."""
-    slope = 1 + then[1]
-    return (
-        slope * first[0] + then[0],
-        slope * (1 + first[1]) - 1,
-        slope * first[2] + then[2],
-        slope * first[3] + then[3],
-    )
+def hurry_alone(rows: pl.DataFrame, change: Change) -> Change:
+    """The same change with the part for short time learned once more, on these rows."""
+    x, y = inputs(rows, change), rows["blunder"].to_numpy().astype(float)
+    more = 0.0
+    for _ in range(25):
+        p = probability(x[:, 1] + more * x[:, 4])
+        more += ((y - p) @ x[:, 4]) / ((p * (1 - p)) @ x[:, 4] ** 2)
+    return *change[:4], change[4] + float(more)
 
 
 def correct(rows: pl.DataFrame, change: Change) -> np.ndarray:
@@ -214,20 +216,15 @@ def calibration(rows: pl.DataFrame, chance: np.ndarray) -> dict[str, dict[str, f
     return out
 
 
-def unasked(rows: pl.DataFrame, change: Change) -> dict:
-    """Learns another change on half of the games and tests it on the other half."""
-    first = rows["game_id"].hash(seed=3) % 2 == 0
-    learn, test = rows.filter(first), rows.filter(~first)
-    before = ratio(learn, correct(learn, change))
-    clear = before["low"] > 1 or before["high"] < 1
-    whole = both(change, fit(learn, change)) if clear else change
+def unasked(learn: pl.DataFrame, test: pl.DataFrame, change: Change) -> dict:
+    """Games that nobody had analysed: the last part of the change, then the test on new ones."""
+    whole = hurry_alone(learn, change)
     return {
-        "games": rows["game_id"].n_unique(),
-        "first half before": before,
-        "shift is clearly not zero": bool(clear),
+        "learned on": learn["game_id"].n_unique(),
+        "games": test["game_id"].n_unique(),
         "change": whole,
-        "test half without it": calibration(test, correct(test, change)),
-        "test half": calibration(test, correct(test, whole)),
+        "without it": calibration(test, correct(test, change)),
+        "test": calibration(test, correct(test, whole)),
     }
 
 
@@ -270,6 +267,7 @@ def main() -> None:
     parser.add_argument("step", choices=["pick", "learn", "test", "unasked"])
     parser.add_argument("--lichess", type=Path, nargs="+")
     parser.add_argument("--own", type=Path, nargs="+")
+    parser.add_argument("--learn", type=Path, help="unasked: other games, to learn from")
     parser.add_argument("--games", type=Path, help="pick: games of many players")
     parser.add_argument("--players", type=Path, help="pick: numbers of the players to pick from")
     parser.add_argument("--count", type=int, default=400, help="pick: how many players")
@@ -324,7 +322,8 @@ def main() -> None:
             "players": players(same, own, change),
         }
     else:
-        found = unasked(own, tuple(json.loads(change_file.read_text())))
+        found = unasked(load(args.learn), own, tuple(json.loads(change_file.read_text())))
+        change_file.write_text(json.dumps([round(part, 3) for part in found["change"]]) + "\n")
     text = json.dumps(found, indent=2)
     print(text)
     (args.out / f"{args.name or args.step}.json").write_text(text + "\n")

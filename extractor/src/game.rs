@@ -9,6 +9,7 @@ use shakmaty::{CastlingMode, Chess, Move, Position};
 use crate::annotation::Annotation;
 use crate::features::{self, Features};
 use crate::fen_of;
+use crate::outlook::{self, Outlook};
 use crate::score::{Scale, Score, win_probability};
 use crate::themes;
 
@@ -71,6 +72,16 @@ pub struct Row {
     /// Ratings on chess.com mean something else, see ratings.rs.
     pub chess_com: bool,
     pub features: Features,
+    pub outlook: Outlook,
+    /// Moves of this game that lost 10 points or more so far, and everything lost added up. Counted
+    /// from `min_ply` on, because the app's own engine does not look at the moves before.
+    pub own_slips: u8,
+    pub opp_slips: u8,
+    pub own_lost: f32,
+    pub opp_lost: f32,
+    /// Seconds the enemy took for the move just played, and the mover for their own last one.
+    pub opp_last_spent_s: u16,
+    pub own_last_spent_s: u16,
     pub after_win: f32,
     pub after_drop: f32,
     /// Lichess's own verdict as a PGN glyph number: 4 blunder, 2 mistake, 6 inaccuracy, 0 none.
@@ -418,6 +429,9 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
     // Index 0 is White, 1 is Black.
     let mut clocks = [u32::from(base_s); 2];
     let mut drops = [0f32; 2];
+    let mut slips = [0u8; 2];
+    let mut lost = [0f32; 2];
+    let mut spent = [0i64; 2];
     let mut before: Option<Score> = None;
     let mut out = Vec::with_capacity(plies.len());
 
@@ -429,9 +443,12 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
             break;
         };
 
+        let used = i64::from(clocks[me]) + i64::from(inc_s) - i64::from(clock_after);
+
         let Some(after_win_white) = win_after(after_pos, me, ply.note.eval) else {
             if before.is_none() {
                 // The app's own engine leaves out the opening moves, which give no rows anyway.
+                spent[me] = used;
                 clocks[me] = clock_after;
                 continue;
             }
@@ -482,23 +499,32 @@ pub fn rows(text: Movetext, options: &Options) -> Vec<Row> {
                     own_scores: tags.own_scores,
                     chess_com: tags.chess_com,
                     features: features::extract(&ply.pos),
+                    outlook: outlook::look(&ply.pos, index.checked_sub(1).map(|i| plies[i].chosen)),
+                    own_slips: slips[me],
+                    opp_slips: slips[them],
+                    own_lost: lost[me],
+                    opp_lost: lost[them],
+                    opp_last_spent_s: spent[them].clamp(0, 65_535) as u16,
+                    own_last_spent_s: spent[me].clamp(0, 65_535) as u16,
                     after_win,
                     after_drop: drop,
                     after_mark: ply.mark,
                     played_from: u8::from(features::orient(from, turn)),
                     played_to: u8::from(features::orient(ply.chosen.to(), turn)),
-                    spent_s: (i64::from(clocks[me]) + i64::from(inc_s) - i64::from(clock_after))
-                        .clamp(0, i64::from(i16::MAX)) as i16,
+                    spent_s: used.clamp(0, i64::from(i16::MAX)) as i16,
                     situations,
                     after_ways,
                     pos: ply.pos.clone(),
                     chosen: ply.chosen,
                 });
+                slips[me] += u8::from(drop >= themes::LOST_SOMETHING && slips[me] < u8::MAX);
+                lost[me] += drop;
             }
             drops[me] = drop;
         }
 
         before = ply.note.eval;
+        spent[me] = used;
         clocks[me] = clock_after;
     }
     out

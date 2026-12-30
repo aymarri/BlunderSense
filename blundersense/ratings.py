@@ -7,14 +7,14 @@ The rules and pass marks are in reports/chess-com/PROTOCOL.md, written before an
     python -m blundersense.ratings fit  --single t --whole t --who who.csv --out reports/chess-com
     python -m blundersense.ratings curve --single t --whole t --who who.csv --out reports/chess-com
     python -m blundersense.ratings pick --games new.pgn --sampled new.txt --used who.csv \\
-        --speed blitz --per-speed 3000 --players 0 --out data/study-2
+        --per-speed 3000 --players 0 --out data/study-2
     python -m blundersense.ratings again --single n --who new.csv --out reports/chess-com
 
 `pick` chooses the games. `move` writes the same games with other ratings, so that the model can
 say what it would expect of players that much stronger. `fit` reads one table for each move, named
-like t+200.parquet, learns the conversion on half of the players and tests it on the rest. `curve`
-and `again` are the second round for blitz: the first learns a curve from all players of round one,
-the second tests it on new ones.
+like t+200.parquet, learns a straight line on half of the players and tests it on the rest. `curve`
+and `again` are the second round: the first learns a curve for each speed from all players of round
+one, the second tests it on new ones.
 """
 
 from __future__ import annotations
@@ -134,12 +134,12 @@ def moved(text: str, by: int) -> str:
     return re.sub(r'^\[(WhiteElo|BlackElo) "(\d+)"\]$', other, text, flags=re.M)
 
 
-def tables(stem: str, change: Change) -> tuple[pl.DataFrame, np.ndarray]:
+def tables(stems: Sequence[str], change: Change) -> tuple[pl.DataFrame, np.ndarray]:
     """The decisions, and what the model expects of each after every move of the ratings."""
     rows, columns = None, []
     for by in MOVES:
         # Only the ratings differ, but the order of games may too.
-        table = load(Path(f"{stem}{by:+}.parquet")).sort("game_id", "ply")
+        table = load([Path(f"{stem}{by:+}.parquet") for stem in stems]).sort("game_id", "ply")
         columns.append(inputs(table, change)[:, 1])
         if by == 0:
             rows = table
@@ -274,11 +274,11 @@ def study(single, whole, who: pl.DataFrame, tries: int = 300) -> dict:
     return out
 
 
-def curve(single, whole, who: pl.DataFrame, tries: int = 300) -> dict:
-    """Blitz once more, with three numbers and with all players of the first round."""
+def curve(single, whole, who: pl.DataFrame, name: str, tries: int = 300) -> dict:
+    """One speed with three numbers, learned from all players of the first round."""
     of = single[0].select("game_id").join(who, on="game_id", how="left", maintain_order="left")
     parts = [(*single, of["player"].to_numpy()), theirs(*whole, who)[:3]]
-    chosen = [(rows, speeds_of(rows) == "blitz", z, person) for rows, z, person in parts]
+    chosen = [(rows, speeds_of(rows) == name, z, person) for rows, z, person in parts]
     rating, y = (
         np.concatenate([arrays(rows)[i][mask] for rows, mask, _, _ in chosen]) for i in (0, 1)
     )
@@ -288,15 +288,30 @@ def curve(single, whole, who: pl.DataFrame, tries: int = 300) -> dict:
     return {"learned on": len(y), "line": [round(float(v), 1) for v in line], "lichess": there}
 
 
-def again(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame, line, tries: int = 300) -> dict:
-    """The curve on players that no conversion has ever seen."""
+# How unsure a conversion may be, in points of rating to either side.
+WIDEST = 150
+
+
+def again(single, who: pl.DataFrame, found: dict, tries: int = 300) -> dict:
+    """The curves on players that no conversion has ever seen."""
+    rows, z = single
     of = rows.select("game_id").join(who, on="game_id", how="left", maintain_order="left")
-    person = of["player"].to_numpy()
-    now = between(z, points(line, arrays(rows)[0]))[0]
-    return {
-        "test": judged(rows, now, person, tries),
-        "bands": by_band(rows, now, person, tries),
-    }
+    person, speed, rating = of["player"].to_numpy(), speeds_of(rows), arrays(rows)[0]
+    final = np.zeros(len(rows))
+    speeds = {}
+    for name, learned_there in found["speeds"].items():
+        mask = speed == name
+        final[mask] = between(z[mask], points(learned_there["line"], rating[mask]))[0]
+        here = rows.filter(mask), final[mask], person[mask], tries
+        test, bands = judged(*here), by_band(*here)
+        said = learned_there["lichess"].values()
+        wide = max(max(at["high"] - at["rating"], at["rating"] - at["low"]) for at in said)
+        off = max(abs(band["points off"]) for band in bands.values())
+        fine = wide <= WIDEST and abs(test["ratio"] - 1) <= 0.05 and off <= 1
+        speeds[name] = learned_there | {"test": test, "bands": bands, "passes": fine}
+    known = np.isin(speed, list(speeds))
+    whole = judged(rows.filter(known), final[known], person[known], tries)
+    return found | {"speeds": speeds, "test": whole}
 
 
 def theirs(rows: pl.DataFrame, z: np.ndarray, who: pl.DataFrame) -> tuple:
@@ -341,9 +356,9 @@ def main() -> None:
     parser.add_argument("--per-speed", type=int, default=1600)
     parser.add_argument("--players", type=int, default=250)
     parser.add_argument("--by", type=int, help="move: points to add to every rating")
-    parser.add_argument("--single", help="fit: start of the names of the tables")
+    parser.add_argument("--single", nargs="+", help="fit: start of the names of the tables")
     parser.add_argument("--whole", help="fit: start of the names of the tables")
-    parser.add_argument("--who", type=Path)
+    parser.add_argument("--who", type=Path, nargs="+")
     parser.add_argument("--change", type=Path, default=Path("reports/own-scores/change.json"))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -377,14 +392,19 @@ def main() -> None:
         (args.out / "whole.pgn.sides").write_text("\n".join(lines.to_series()) + "\n")
         return
     change = tuple(json.loads(args.change.read_text()))
-    who = read_who(args.who)
-    name = "conversion.json" if args.step == "fit" else "blitz.json"
+    who = pl.concat([read_who(path) for path in args.who])
+    name = "conversion.json" if args.step == "fit" else "curves.json"
+    single = tables(args.single, change)
     if args.step == "again":
-        found = json.loads((args.out / name).read_text())
-        found |= again(*tables(args.single, change), who, found["line"])
+        found = again(single, who, json.loads((args.out / name).read_text()))
     else:
-        step = study if args.step == "fit" else curve
-        found = step(tables(args.single, change), tables(args.whole, change), who)
+        whole = tables([args.whole], change)
+        if args.step == "fit":
+            found = study(single, whole, who)
+        else:
+            curves = {speed: curve(single, whole, who, speed) for speed in args.speed}
+            lines = {speed: one["line"] for speed, one in curves.items()}
+            found = {"speeds": curves, "players": ranges(*whole, who, lines)}
     text = json.dumps(found, indent=2)
     print(text)
     (args.out / name).write_text(text + "\n")

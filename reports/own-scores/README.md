@@ -18,8 +18,8 @@ between 8 and 40 points of winning chances gets a second look with 60,000. The c
 not the time, so a slow phone takes longer but finds the same blunders. A game takes about 10 seconds.
 
 This engine's numbers are smaller than those on Lichess, so they are multiplied by 1.17. A small correction to
-the chances, learned on other games, takes care of what is left. It depends on the rating and on whether it is
-bullet.
+the chances, learned on other games, takes care of what is left. It depends on the rating, on whether it is
+bullet, and on whether there are less than 30 seconds left.
 
 ## Three tests
 
@@ -92,18 +92,18 @@ This was not planned. We looked at it after the study, because its games allow i
 same for every year, so it can say whether players with the same rating blundered as often in the past as
 those of 2026.
 
-| Played from | Real over expected blunders | 95% range |
-|---|---:|---|
-| April 2017 | 1.02 | 0.99 to 1.05 |
-| January 2019 | 1.03 | 1.00 to 1.06 |
-| December 2020 | 1.08 | 1.05 to 1.11 |
-| June 2021 | 1.09 | 1.06 to 1.12 |
-| 5 December 2022 | 1.03 | 1.00 to 1.06 |
-| March 2024 | 1.00 | 0.97 to 1.02 |
-| 26 July 2026 | 0.98 | 0.95 to 1.00 |
-| 6 September 2026 | 1.02 | 0.95 to 1.08 |
+| Played from | First model | 95% range | [New model](../better-model/README.md) |
+|---|---:|---|---:|
+| April 2017 | 1.02 | 0.99 to 1.05 | 1.03 |
+| January 2019 | 1.03 | 1.00 to 1.06 | 1.04 |
+| December 2020 | 1.08 | 1.05 to 1.11 | 1.07 |
+| June 2021 | 1.09 | 1.06 to 1.12 | 1.08 |
+| 5 December 2022 | 1.03 | 1.00 to 1.06 | 1.04 |
+| March 2024 | 1.00 | 0.97 to 1.02 | 1.01 |
+| 26 July 2026 | 0.98 | 0.95 to 1.00 | 0.99 |
+| 6 September 2026 | 1.02 | 0.95 to 1.08 | 1.04 |
 
-Not much. The exception is 2021 and 2022, when they blundered about 8% more often than players with the same
+Not much. The exception is 2021 and 2022, when they blundered about 7% more often than players with the same
 rating do now. The app does not correct this. It says so in the report of everybody who has games from those
 two years.
 
@@ -118,6 +118,30 @@ number, with a mark of 0.97 to 1.03. In every band of rating, speed and time lef
 points of what happened. The mark was 1. The numbers are in [unasked-2.json](unasked-2.json). An earlier
 version of the correction, without the part for bullet, was 5% off on the same games and needed a second one
 on top, see [unasked.json](unasked.json).
+
+## Again, with a new model
+
+The app has a [new model](../better-model/README.md) since stage 16. Its chances are not those of the first one, so the
+correction was learned again on the same games and everything above was tested again.
+
+**One mark failed at first.** For games without an analysis and with under 10 seconds left, the chances were 1.3 points too
+high, and 1 is allowed. With the first model it was 0.9, so it had only just passed. The correction got a part for
+short time, and because those games were used up, it was [tested on 6,000 new ones](PROTOCOL.md#a-new-model-and-a-part-for-the-clock-30-december-2026):
+
+| | First model | New model | Mark |
+|---|---|---|---|
+| Blunders over expected, app against Lichess, 600 players | 0.993 | 1.009 | 0.97 to 1.03 |
+| The worst speed or rating band | 0.97 | 1.03 | 0.93 to 1.07 |
+| Players whose two levels are close | 96% | 96% | 95% |
+| The 90% range holds | 91% | 92% | 87% |
+| Games without an analysis, blunders over expected | 1.02 | 1.02, on new games | 0.97 to 1.03 |
+| The worst band of rating, speed or time left, in points | 0.9 | 0.5, on new games | 1 |
+| Older scores, the worst period | 0.94 | 0.94 | 0.93 to 1.07 |
+| Older scores, all periods together | 0.98 | 0.97 | 0.97 to 1.03 |
+
+Everything passes, the last line only just: 0.973. The factors for older scores were kept. The numbers are in
+[model-2-test.json](model-2-test.json), [model-2-unasked.json](model-2-unasked.json) and
+[model-2-scale.json](model-2-scale.json).
 
 ## What it can't do
 

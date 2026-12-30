@@ -15,9 +15,9 @@ const FINDINGS: Finding[] = [
     state: "holds",
     title: "The percentages are right",
     text:
-      "When the model says 20 in 100, about 20 in 100 go wrong. Tested on 1.6 million decisions from a " +
-      "month it had never seen, it was within half a point for every rating and every clock.",
-    source: "first-results",
+      "When the model says 20 in 100, about 20 in 100 go wrong. Tested on 11.8 million decisions from a " +
+      "month it had never seen, it was within 0.6 points for every rating and every clock.",
+    source: "better-model",
   },
   {
     state: "holds",

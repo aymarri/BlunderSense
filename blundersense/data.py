@@ -89,7 +89,7 @@ def unpack_boards(packed: np.ndarray) -> np.ndarray:
     return boards
 
 
-def boards_of(frame: pl.DataFrame) -> np.ndarray:
-    """The packed board column as a `(n, 32)` byte array."""
-    joined = b"".join(frame["board"].to_list())
+def boards_of(frame: pl.DataFrame, column: str = "board") -> np.ndarray:
+    """The packed board column, or another one like it, as a `(n, 32)` byte array."""
+    joined = b"".join(frame[column].to_list())
     return np.frombuffer(joined, dtype=np.uint8).reshape(-1, 32)

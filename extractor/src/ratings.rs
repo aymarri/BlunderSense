@@ -14,16 +14,18 @@ pub fn chess_com_speed(base_s: u16, inc_s: u16) -> &'static str {
 /// `None` is for a speed that does not pass there, because then nobody knows what a rating means for
 /// the model.
 const TO_LICHESS: [(&str, Option<[f64; 3]>); 3] = [
-    ("bullet", Some([223.9, -59.4, 0.0])),
-    ("blitz", Some([326.0, -74.7, -23.4])),
-    ("rapid", Some([230.8, -86.9, 0.0])),
+    ("bullet", None),
+    ("blitz", Some([333.5, -63.2, -36.4])),
+    ("rapid", Some([309.5, -67.7, -34.0])),
 ];
+/// The curves turn down again far above everybody who was in the study.
+const TOP: u16 = 3000;
 
 /// The Lichess rating of players who blunder as often.
 pub fn on_lichess(rating: u16, speed: &str) -> Option<u16> {
     let line = TO_LICHESS.iter().find(|(name, _)| *name == speed);
     let [a, b, c] = line.expect("every speed has a line").1?;
-    let rating = f64::from(rating);
+    let rating = f64::from(rating.min(TOP));
     let x = (rating - 1200.0) / 400.0;
     // Lichess has nobody below 400, and the model has seen nobody above 3000.
     let there = rating + a + b * x + c * x * x;
@@ -55,8 +57,8 @@ mod tests {
     #[test]
     fn ratings_mean_what_the_study_found() {
         let there = |speed| [600, 1000, 1400, 1800].map(|r| on_lichess(r, speed).unwrap());
-        assert_eq!(there("bullet"), [913, 1254, 1594, 1935]);
-        assert_eq!(there("blitz"), [985, 1358, 1683, 1961]);
-        assert_eq!(there("rapid"), [961, 1274, 1587, 1900]);
+        assert_eq!(on_lichess(1200, "bullet"), None);
+        assert_eq!(there("blitz"), [946, 1356, 1693, 1957]);
+        assert_eq!(there("rapid"), [935, 1335, 1667, 1931]);
     }
 }
