@@ -17,7 +17,7 @@ how each could fail are in [plan.md](plan.md).
 | 14 | More explanations, just as true | done, at the second try |
 | 15 | Second study: when do people go wrong? | done |
 | 16 | A better model | done |
-| 17 | Finish it properly | |
+| 17 | Finish it properly | done |
 
 ## Rules that hold for every stage
 
@@ -227,3 +227,20 @@ Choices:
 - **Your own level repeats a little less well** with the new model, 0.48 against 0.51 between two halves of a player's games. That is
   the price for chances that are closer to the truth, and the ranges in the report allow for it.
 - **Results kept from before are judged again** when you open the app, so nobody mixes numbers of two models.
+
+## Stage 17: finished properly
+
+- **A page of findings** in the app: what holds up and what failed, with charts drawn from the files the studies wrote.
+- **A picture of your result** to save or share. It is drawn on the device, and has a name on it only if you type one.
+- **It works without a connection** after the first visit and can be put on the home screen. A new version is fetched as soon as
+  there is one, so nobody stays on an old one.
+- **README with pictures**, and docs that match the code.
+- **Four players walked through the app** on a phone size: with no games, 5, 50 and 1,000. With 1,000 it takes about 20 seconds in
+  all on this machine, 25 with a page slowed down four times, and 30 MB of memory. Coming back takes one to two seconds. A real phone will
+  be slower.
+
+Choices:
+
+- **The findings say what failed as loudly as what worked.** That is what makes the rest worth believing.
+- **The app tells players under 800 with 200 games or more that their range is too narrow.** The test of stage 16 showed it.
+- **The picture is never sent anywhere by the app.** Sharing goes through the menu of the phone.

@@ -22,7 +22,7 @@ import { DRILLS, trainedOnce } from "./trial.ts";
 import { trialBox } from "./trialbox.ts";
 import { isBlunder } from "./types.ts";
 
-export interface Visitor {
+interface Visitor {
   /** Nobody for the example, and for those who have never read their games. */
   who?: Who;
   /** Only given when a report is open. Otherwise the games come from the last visit. */

@@ -1,5 +1,5 @@
 /** Every game with its blunders, next to the number a typical player would have made. */
-import { count, day, make } from "./dom.ts";
+import { count, day, make, whole } from "./dom.ts";
 import { outcome, tally } from "./gamepage.ts";
 import { kindOf } from "./level.ts";
 import { type Entry, isFair, type Result } from "./library.ts";
@@ -102,7 +102,7 @@ export function gamesPage(entries: Entry[], ...rest: (HTMLElement | false)[]): H
 function total(some: Entry[]): string {
   const blunders = (of: Entry[]) => of.reduce((all, e) => all + e.blunders.length, 0);
   const fair = some.filter(isFair);
-  const typical = Math.round(fair.reduce((all, e) => all + e.expected, 0));
+  const typical = whole(fair.reduce((all, e) => all + e.expected, 0));
   const start = `${count(some.length, "game")} with ${count(blunders(some), "blunder")}.`;
   const others = "a typical player at your level would have made about";
   if (!fair.length) return start;
@@ -110,7 +110,7 @@ function total(some: Entry[]): string {
     return `${start} A${others.slice(1)} ${typical} in the same positions.`;
   }
   return (
-    `${start} ${count(fair.length, "game")} of them can be compared: you made ${blunders(fair)}, and ` +
+    `${start} ${count(fair.length, "game")} of them can be compared: you made ${whole(blunders(fair))}, and ` +
     `${others} ${typical}.`
   );
 }

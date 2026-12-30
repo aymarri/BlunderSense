@@ -17,7 +17,7 @@ const missed = (games: number): string =>
       ? "With this many games, a change by a fifth would be missed about nine times in ten."
       : "Even now, a change by a fifth can be missed.";
 
-export interface Trend {
+interface Trend {
   short: string;
   inside: HTMLElement[];
 }
@@ -50,7 +50,7 @@ export function trend(all: Entry[]): Trend {
   return {
     short: { fewer: "Fewer blunders", more: "More blunders", same: "No clear change" }[way],
     inside: [
-      make("p", {}, `${count(entries.length, "game")} from ${first} to ${last}. ${text}`),
+      make("p", {}, `${count(entries.length, "game")} ${first === last ? `on ${first}` : `from ${first} to ${last}`}. ${text}`),
       picture(found, first, last),
       ...others(entries),
       make(

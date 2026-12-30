@@ -3,7 +3,7 @@ import type { Engine } from "./engine.ts";
 import type { Claim, Explained, Legal } from "./types.ts";
 import type { Rust } from "./wasm.ts";
 
-export interface Reason {
+interface Reason {
   /** Winning chances of the player with the best move, and after the move played. 0 to 1. */
   before: number;
   after: number;

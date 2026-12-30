@@ -3,6 +3,7 @@
  * the same positions (reports/narrow-themes, numbers from blundersense/habits.py). One is about when:
  * right after a mistake of the opponent (reports/when, numbers from blundersense/gifts.py).
  */
+import { whole } from "./dom.ts";
 import { chance, CLUSTER as GAMES, compare, NINETY, odds, SPREAD as LEVELS } from "./level.ts";
 import type { Blunder, Decision } from "./types.ts";
 
@@ -58,8 +59,8 @@ export function habits(blunders: Blunder[]): Habit[] {
       CLUSTER,
     );
     const text =
-      `${times} of your ${known.length} blunders ${kind.what}. In the same positions, about ` +
-      `${Math.round(expected)} would be typical.`;
+      `${whole(times)} of your ${whole(known.length)} blunders ${kind.what}. In the same positions, about ` +
+      `${whole(expected)} would be typical.`;
     return { ...kind, text, ratio, low, high };
   });
 }
@@ -73,7 +74,7 @@ export function sideOf({ low, high, ratio }: Habit): string {
 }
 
 /** Blunders right after a mistake of the opponent, beyond how often somebody blunders otherwise. */
-export const GIFTS = {
+const GIFTS = {
   /** How much players really differ, in log odds, beside their general level. */
   spread: 0.135,
   /** How much more or less of the general level shows up there. Only 60% of it does. */
@@ -82,7 +83,7 @@ export const GIFTS = {
   cluster: 1.02,
 };
 
-export interface AfterGifts {
+interface AfterGifts {
   /** Blunders right after a mistake of the opponent, and how many would be typical. */
   times: number;
   expected: number;
@@ -150,8 +151,8 @@ export function giftHabit(decisions: Decision[]): Habit | null {
     name: "Right after your opponent's mistake",
     note: "When a move surprises you, look at what it gives you before you go on with your plan.",
     text:
-      `${times} of your ${all} blunders came right after your opponent had gone wrong. For somebody who ` +
-      `blunders as often as you do at other times, about ${Math.round(expected)} would be typical.`,
+      `${whole(times)} of your ${whole(all)} blunders came right after your opponent had gone wrong. For ` +
+      `somebody who blunders as often as you do at other times, about ${whole(expected)} would be typical.`,
     ratio,
     low,
     high,

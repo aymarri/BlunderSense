@@ -49,13 +49,3 @@ def test_spread_is_near_zero_when_everyone_is_equal():
     varied = weakness.excess(players(rng.normal(0, 0.02, 300)), ["mover_id"])
     assert weakness.spread(luck_only) < 0.1
     assert 2 < weakness.spread(varied) < 6, "true variance is 4"
-
-
-def test_shrinking_reduces_error():
-    rng = np.random.default_rng(3)
-    truth = rng.normal(0, 0.01, 400)
-    table = weakness.excess(players(truth, decisions=300), ["mover_id"])
-    table = weakness.shrink(table, weakness.spread(table))
-    raw = np.mean((table["excess"].to_numpy() - 100 * truth) ** 2)
-    shrunk = np.mean((table["estimate"].to_numpy() - 100 * truth) ** 2)
-    assert shrunk < 0.7 * raw

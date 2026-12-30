@@ -72,7 +72,7 @@ export class Job {
 }
 
 /** "about 3 minutes left", never to the second, because nobody can know that. */
-export function timeLeft(seconds: number | null): string {
+function timeLeft(seconds: number | null): string {
   if (seconds === null) return "working out how long it takes";
   if (seconds < 50) return "less than a minute left";
   const minutes = Math.round(seconds / 60);

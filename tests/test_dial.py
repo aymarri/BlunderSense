@@ -4,6 +4,15 @@ import pytest
 
 from blundersense import dial
 
+# The network's dial taken at its word: no toning down.
+NETWORK_ALONE = {
+    "size": 1.0,
+    "where": 1.0,
+    "harder": 0.0,
+    "centre": 0.0,
+    "average": {str(p): 0.0 for p in dial.LEVELS[:-1]},
+}
+
 
 def chance(frame: pl.DataFrame, matters: str = "matters") -> np.ndarray:
     """The true blunder chance in a simulated world, for whatever rating the row now has."""
@@ -105,7 +114,7 @@ def misled(simulated):
 
 
 def test_sharpness_exposes_a_dial_that_singles_out_the_wrong_positions(misled):
-    found = dial.sharpness(dial.pair_up(misled, dial.NETWORK_ALONE), rounds=20)
+    found = dial.sharpness(dial.pair_up(misled, NETWORK_ALONE), rounds=20)
     assert abs(found["where"]["value"]) < 0.15
     assert found["where"]["low"] < 0.05
 

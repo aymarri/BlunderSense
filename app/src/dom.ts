@@ -42,5 +42,8 @@ export function day(date: number): string {
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+/** 1838.7 as "1,839" */
+export const whole = (n: number): string => Math.round(n).toLocaleString("en-GB");
+
 export const count = (n: number, one: string, many = `${one}s`): string =>
-  `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+  `${whole(n)} ${n === 1 ? one : many}`;

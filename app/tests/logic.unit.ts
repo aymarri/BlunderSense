@@ -10,7 +10,8 @@ import { beganAt, BrokeOff, colourOf, secondsToWait, Splitter } from "../src/gam
 import { giftHabit, habits, NEEDED, sideOf } from "../src/habits.ts";
 import { inHundred, level, rare, strength, usualRating, verdict } from "../src/level.ts";
 import { address, batches, gamesOf } from "../src/lichess.ts";
-import { EDGES, pileOf, typical } from "../src/pile.ts";
+import { headline, wrapped } from "../src/picture.ts";
+import { EDGES, heap, pileOf, typical } from "../src/pile.ts";
 import { rangeWords, shortRange } from "../src/report.ts";
 import { CHESS_COM, LICHESS, readWho, valid, whoIn, written } from "../src/sites.ts";
 import type { Blunder, Decision } from "../src/types.ts";
@@ -364,4 +365,28 @@ test("at least one pawn falls, and never more than all", () => {
 test("the short range has signs", () => {
   assert.equal(shortRange({ low: 0.95, high: 1.12 }), "\u22125% to +12%");
   assert.equal(shortRange({ low: 1, high: 1.3 }), "0% to +30%");
+});
+
+test("dots in a pile never touch the next pile or leave the room", () => {
+  for (const n of [1, 40, 400, 4000]) {
+    const chances = Array.from({ length: n }, (_, i) => (i % 40) / 100);
+    const room = { width: 900, tallest: 500, gap: 18, radii: [17, 3] as [number, number] };
+    const { dots, each, radius, height } = heap(chances, [n / 8], room);
+    assert.equal(dots.length, n);
+    assert.ok(height <= 500 + 1e-9);
+    for (const { x, y, column } of dots) {
+      const left = column * (each + 18);
+      assert.ok(x - radius >= left - 1 && x + radius <= left + each + 1, `${n}: ${x} in ${column}`);
+      assert.ok(y <= 0 && y - radius >= -500 - 2 * radius);
+    }
+  }
+});
+
+test("a picture speaks for whoever shows it", () => {
+  const found = { ...level([], 0), ratio: 0.77, low: 0.6, high: 0.95 };
+  assert.equal(headline(found), "I blunder about 23% less often than others at my level.");
+  assert.match(headline(found, "Anna"), /^Anna blunders about 23% less often than others at this/);
+  assert.match(headline({ ...found, high: 1.1 }), /about as often as/);
+  const lines = wrapped("one two three four", 9, (text) => text.length);
+  assert.deepEqual(lines, ["one two", "three", "four"]);
 });

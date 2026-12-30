@@ -56,7 +56,6 @@ SURE = {
     chess.PAWN: 1,
     chess.KING: 99,
 }
-BAD_SQUARE = 1  # the first bit of `after_ways`
 
 
 # ---------------------------------------------------------------------------------- candidates

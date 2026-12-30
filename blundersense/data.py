@@ -14,8 +14,6 @@ import polars as pl
 # as a blunder even though the game is still won. Of the round thresholds, 20 points agrees best
 # with "??", and most of the disagreements are in games that were already decided.
 BLUNDER = 0.20
-# The Maia papers use 10 points, so results at this threshold can be compared with theirs.
-MAIA_BLUNDER = 0.10
 
 SPEEDS = ["ultrabullet", "bullet", "blitz", "rapid", "classical"]
 

@@ -1,5 +1,6 @@
 /** What the studies found, and what they did not. The numbers are from the pages in reports/. */
 import { make } from "./dom.ts";
+import { elsewhere, occasions, rightChances, weaknesses, years } from "./studies.ts";
 
 const REPORTS = "https://github.com/aymarri/BlunderSense/blob/main/reports";
 
@@ -8,6 +9,7 @@ interface Finding {
   title: string;
   text: string;
   source?: string;
+  chart?: () => HTMLElement;
 }
 
 const FINDINGS: Finding[] = [
@@ -17,6 +19,16 @@ const FINDINGS: Finding[] = [
     text:
       "When the model says 20 in 100, about 20 in 100 go wrong. Tested on 11.8 million decisions from a " +
       "month it had never seen, it was within 0.6 points for every rating and every clock.",
+    source: "better-model",
+    chart: rightChances,
+  },
+  {
+    state: "holds",
+    title: "Most blunders can't be seen coming",
+    text:
+      "The model in this app is the second one. It learned from seven months and from players of 600 to " +
+      "2600, and clearly beat the first. Still, it removes only 22% of the doubt about who goes wrong. " +
+      "The rest is up to you.",
     source: "better-model",
   },
   {
@@ -35,6 +47,7 @@ const FINDINGS: Finding[] = [
       "each. For forks, pins, back ranks and endgames, nothing could be shown. That is why no report " +
       "here mentions them.",
     source: "narrow-themes",
+    chart: weaknesses,
   },
   {
     state: "holds",
@@ -62,6 +75,7 @@ const FINDINGS: Finding[] = [
       "of these moments. But even with 200 games, nobody can tell from them that one player suffers more " +
       "from it than the next.",
     source: "when",
+    chart: occasions,
   },
   {
     state: "holds",
@@ -89,14 +103,41 @@ const FINDINGS: Finding[] = [
     source: "explanations",
   },
   {
+    state: "fails",
+    title: "“40 in 100 players go wrong here”",
+    text:
+      "The practice positions were meant to say that. But for players around 2000 the number was 10 points " +
+      "off, and 8 were allowed. So the app tells you what happened in the real game instead.",
+    source: "practice",
+  },
+  {
+    state: "fails",
+    title: "“A blunder is a blunder, whatever the year”",
+    text:
+      "Lichess has changed its engine and its units several times. The same moves gave half as many " +
+      "blunders again in 2022 as in 2024. We only noticed because a test failed. Now older scores are " +
+      "converted before anything is counted.",
+    source: "own-scores",
+    chart: years,
+  },
+  {
     state: "holds",
     title: "Your phone can score games as well as Lichess",
     text:
       "Most games have no engine scores, so Stockfish works them out on your device. On 600 new players, " +
-      "both gave the same number of blunders over expected, within 1%. Two earlier tests failed. The " +
-      "first one showed that Lichess has changed the size of its scores over the years, and the app now " +
-      "makes up for that.",
+      "both gave the same number of blunders over expected, within 1%. That was the third test. The first " +
+      "two failed: one because of the changes above, the other because of bullet.",
     source: "own-scores",
+  },
+  {
+    state: "fails",
+    title: "“1000 is 1000 on every site”",
+    text:
+      "Players rated 1000 in rapid on chess.com blunder about as often as 1340s on Lichess. That comes " +
+      "from 16,800 public games, and your report allows for it. Blitz and rapid passed their test on new " +
+      "players. Bullet failed, so bullet games from chess.com are shown without a comparison.",
+    source: "chess-com",
+    chart: elsewhere,
   },
   {
     state: "open",
@@ -125,7 +166,7 @@ export function findings(kept: HTMLElement): HTMLElement[] {
     make(
       "ul",
       { class: "findings" },
-      ...FINDINGS.map(({ state, title, text, source }) =>
+      ...FINDINGS.map(({ state, title, text, source, chart }) =>
         make(
           "li",
           { class: state },
@@ -137,6 +178,7 @@ export function findings(kept: HTMLElement): HTMLElement[] {
             `${text} `,
             source && outside(`${REPORTS}/${source}/README.md`, "How it was tested"),
           ),
+          chart?.(),
         ),
       ),
     ),

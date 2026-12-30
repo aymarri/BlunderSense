@@ -1,4 +1,5 @@
 /** Where the practice positions come from: files that are only loaded when somebody wants them. */
+import { at } from "./files.ts";
 import { Problem } from "./games.ts";
 import type { Ask, Find } from "./memory.ts";
 import type { Blunder } from "./types.ts";
@@ -16,7 +17,7 @@ const files = new Map<string, Promise<unknown>>();
 function load<T>(name: string): Promise<T> {
   const known = files.get(name);
   if (known) return known as Promise<T>;
-  const loading = fetch(`practice/${name}.json`)
+  const loading = fetch(at(`practice/${name}.json`))
     .then((answer) => {
       if (!answer.ok) throw new Error(String(answer.status));
       return answer.json() as Promise<T>;

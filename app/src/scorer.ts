@@ -24,7 +24,7 @@ export interface Progress {
 class Stopped extends Error {}
 
 /** Leaves room for the page and the rest of the phone. Every engine takes about 60 MB of memory. */
-export function lanes(cores = navigator.hardwareConcurrency || 2): number {
+function lanes(cores = navigator.hardwareConcurrency || 2): number {
   const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
   return deviceMemory <= 2 ? 1 : Math.max(1, Math.min(3, cores - 2));
 }

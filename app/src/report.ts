@@ -1,6 +1,6 @@
 import { Board } from "./board.ts";
 import { Crowd } from "./crowd.ts";
-import { clock, count, day, make } from "./dom.ts";
+import { clock, count, day, make, whole } from "./dom.ts";
 import { giftHabit, type Habit, habits, NEEDED, sideOf } from "./habits.ts";
 import {
   commonly,
@@ -102,7 +102,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       more(
         "How sure is this?",
         found.enough ? shortRange(found) : "Not yet",
-        ...(found.enough ? [scale(found), range(found)] : [notYet(found)]),
+        ...(found.enough ? [scale(found), range(found, strength(judged.decisions))] : [notYet(found)]),
         found.enough &&
           (grow || older) &&
           make("p", { class: "next" }, readOlder, scoreMore("plain")),
@@ -111,7 +111,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       blunders.length > 0 &&
         more(
           "Rare or common?",
-          `${mine} rare, ${blunders.length - mine} common`,
+          `${whole(mine)} rare, ${whole(blunders.length - mine)} common`,
           sides(judged),
           make(
             "p",
@@ -129,6 +129,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       blunders.length > 0 &&
         more("Where they happen", "Openings and stages", ...patterns(entries)),
       more("What this is based on", count(games, "game"), ...basis(judged, who), leftOut(every)),
+      found.enough && who && picture(decisions, found, who.name),
     ),
     ...(blunders.length ? [panel.element] : []),
   ];
@@ -213,12 +214,28 @@ const more = (
     make("div", {}, ...inside),
   );
 
+/** Only drawn when somebody opens it. */
+function picture(decisions: Decision[], found: Level, name: string): HTMLElement {
+  const box = more("A picture of this", "To save or share");
+  const inside = box.lastElementChild!;
+  box.addEventListener("toggle", async () => {
+    if (inside.childElementCount) return;
+    try {
+      const { sharing } = await import("./picture.ts");
+      inside.replaceChildren(await sharing(decisions, found, name));
+    } catch {
+      inside.replaceChildren(make("p", {}, "The picture could not be drawn here."));
+    }
+  });
+  return box;
+}
+
 function summary(found: Level, player: Who | undefined, rating: number | null): string {
   const who = player ? player.name : "The example player";
   const where = `${who} made ${count(found.blunders, "blunder")} in ${count(found.games, "game")}`;
   return (
     `${where}. The lines mark a typical ${rating && Math.round(rating / 10) * 10} player in the same ` +
-    `positions: about ${Math.round(found.expected)}.`
+    `positions: about ${whole(found.expected)}.`
   );
 }
 
@@ -366,12 +383,19 @@ export function shortRange({ low, high }: Pick<Range, "low" | "high">): string {
   return `${say(low)} to ${say(high)}`;
 }
 
-const range = (found: Level): HTMLElement =>
+/** With many games the model's own error counts, and it is larger for low ratings. */
+const tooNarrow = (rating: number | null, { games }: Level): boolean =>
+  rating !== null && rating < 800 && games >= 200;
+
+const range = (found: Level, rating: number | null): HTMLElement =>
   make(
     "p",
     { class: "soft" },
-    `${rangeWords(found)}: that is the range these games allow, and it is right 9 times out of 10. ` +
-      "More games make it narrower.",
+    `${rangeWords(found)}: that is the range these games allow, ` +
+      (tooNarrow(rating, found)
+        ? "but for you it is too narrow. Under a rating of 800 the model expects a little too few blunders, " +
+          "and with this many games that shows. A few percent more than typical mean nothing."
+        : "and it is right 9 times out of 10. More games make it narrower."),
   );
 
 const notYet = (found: Level): HTMLElement =>
@@ -385,7 +409,7 @@ const notYet = (found: Level): HTMLElement =>
 function sides({ decisions }: Judged): HTMLElement {
   const blunders = decisions.filter(isBlunder);
   const typical = (few: boolean) =>
-    Math.round(decisions.filter((d) => rare(d) === few).reduce((sum, d) => sum + d.chance, 0));
+    whole(decisions.filter((d) => rare(d) === few).reduce((sum, d) => sum + d.chance, 0));
   const mine = blunders.filter(rare).length;
   return make(
     "div",
@@ -393,13 +417,13 @@ function sides({ decisions }: Judged): HTMLElement {
     make(
       "p",
       { class: "yours" },
-      make("strong", {}, mine),
+      make("strong", {}, whole(mine)),
       `where fewer than 10 in 100 players at your level go wrong. Typical: about ${typical(true)}.`,
     ),
     make(
       "p",
       { class: "shared" },
-      make("strong", {}, blunders.length - mine),
+      make("strong", {}, whole(blunders.length - mine)),
       `where 10 in 100 or more do. Typical: about ${typical(false)}.`,
     ),
   );
@@ -457,7 +481,7 @@ function blunderPanel(tools: Tools, [before, after] = ["Rarer", "More common"]):
       for (const known of [crowd.element, common]) known.toggleAttribute("hidden", !!blunder.apart);
       crowd.show(blunder.chance);
       title.textContent = blunder.san;
-      place.textContent = `${day(blunder.date)}, blunder ${at + 1} of ${of}`;
+      place.textContent = `${day(blunder.date)}, blunder ${whole(at + 1)} of ${whole(of)}`;
       common.textContent = commonly(blunder);
       facts.replaceChildren(
         `You had ${clock(blunder.clock)} left. ${fell(blunder)} `,

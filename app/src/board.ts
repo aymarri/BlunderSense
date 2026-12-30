@@ -77,7 +77,7 @@ const picture = (letter: string): SVGElement => {
 };
 
 /** The board colours a visitor can choose. The first one is the usual one. */
-export const COLOURS = { ink: "Ink", club: "Club green", wood: "Wood", print: "Old print" };
+const COLOURS = { ink: "Ink", club: "Club green", wood: "Wood", print: "Old print" };
 const CHOSEN = "blundersense-board";
 
 /** Uses the remembered colour, or remembers a new one. */

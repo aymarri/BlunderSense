@@ -28,10 +28,10 @@ Each goal has a test that can fail. If it fails, the result still gets published
 | # | Goal | How we will know | So far |
 |---|---|---|---|
 | 1 | **An honest probability.** Predict blunders from position, rating and clock across bullet, blitz and rapid. | On a later month: beats every simple baseline on log loss, and predicted rates match real ones within 1 point in every rating and clock band. | **Met.** Within 0.4 points. [Results](../reports/first-results/README.md) |
-| 2 | **Prove weaknesses exist.** Measure blunders over expected in half of a player's games and see if it predicts the other half. | Split-half correlation clearly above zero, and better than plain mistake counting. If a theme does not last, the app must not report it. | **Half met.** The general level lasts. Broad themes do not at 27 games per half. Of 24 narrow ones, two last with 200 games. [Broad](../reports/persistence/README.md), [narrow](../reports/narrow-themes/README.md) |
+| 2 | **Prove weaknesses exist.** Measure blunders over expected in half of a player's games and see if it predicts the other half. | Split-half correlation clearly above zero, and better than plain mistake counting. If a theme does not last, the app must not report it. | **Half met.** The general level lasts. Broad themes do not at 27 games per half. Of 24 narrow ones, two last with 200 games, and so does one of 13 about *when* people go wrong. [Broad](../reports/persistence/README.md), [narrow](../reports/narrow-themes/README.md), [when](../reports/when/README.md) |
 | 3 | **Find what is worth training.** Pick positions you are likely to get wrong but someone 200 points higher gets right. | The predicted gap matches the real gap between rating groups on held out games. | **Met, on the second try.** Within 0.2 points in every group of positions. The gaps are real but small. [Results](../reports/trainable-positions/README.md) |
 | 4 | **Beat a 2250.** Shown two positions, which one is a 1500 more likely to blunder in? Ammar answers blind, then the model does. | At least 200 pairs, scored the same way for both. Whoever wins, it is a great result. | **Dropped.** The test is built and the model's answers are fixed, but nobody has played it and nobody is asked to. So there is no claim that the model beats a person. [The test](../duel/README.md) |
-| 5 | **Explain it.** Say what went wrong in plain English, building on Explain My Move. | Every claim is checked against an engine line, so a "fork" that wins nothing is never called a fork. | **Met.** 98% of claims are true, and two blunders in three get no claim. [Results](../reports/explanations/README.md) |
+| 5 | **Explain it.** Say what went wrong in plain English, building on Explain My Move. | Every claim is checked against an engine line, so a "fork" that wins nothing is never called a fork. | **Met.** 96% of claims are true, and three blunders in five get no claim. [Results](../reports/explanations/README.md) |
 | 6 | **Make it usable.** Type a Lichess name, get a report and a training set. Runs in the browser, so hosting costs nothing. | A stranger gets a useful report in under two minutes. | **Built, not proven.** 312 games are judged in 5 to 15 seconds, but the live download from Lichess has never been tried, and no stranger has either. [Results](../reports/app/README.md) |
 
 Later, if goals 1 to 3 hold: test whether training on these puzzles actually helps, by comparing a
@@ -85,7 +85,7 @@ few. Three changes follow:
 | 14 | More explanations, just as true | [done](../reports/explanations/README.md), at the second try: two blunders in five, not one in two |
 | 15 | Second study: *when* do people go wrong? | [done](../reports/when/README.md), 1 of 13 passed |
 | 16 | A better model, only if it clearly wins | [done](../reports/better-model/README.md), it did |
-| 17 | Findings in the app, sharing, offline use, and a last full review | planned |
+| 17 | Findings in the app, sharing, offline use, and a last full review | done |
 
 What is done, what is next and why things were decided is in [progress.md](progress.md).
 

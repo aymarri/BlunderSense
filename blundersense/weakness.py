@@ -59,9 +59,3 @@ def spread(table: pl.DataFrame) -> float:
     chi2 = (weight * (table["excess"] - centre) ** 2).sum()
     scale = weight.sum() - (weight**2).sum() / weight.sum()
     return max(0.0, float((chi2 - (len(table) - 1)) / scale))
-
-
-def shrink(table: pl.DataFrame, true_variance: float) -> pl.DataFrame:
-    """Pulls each estimate toward zero by the share of it that is probably luck."""
-    trust = true_variance / (true_variance + pl.col("noise") ** 2)
-    return table.with_columns(trust.alias("trust"), (pl.col("excess") * trust).alias("estimate"))

@@ -70,7 +70,7 @@ const rowsOf = (name: string) =>
   JSON.parse(readFileSync(new URL(`../public/practice/${name}.json`, import.meta.url), "utf8"));
 /** Only these positions, so that a test knows what it will see. */
 const serve = (page: Page, name: string, rows: unknown[]) =>
-  page.route(`**/practice/${name}.json`, (route) => route.fulfill({ json: rows }));
+  page.route(`**/practice/${name}.json*`, (route) => route.fulfill({ json: rows }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -408,6 +408,7 @@ test("every game can be found, filtered and looked through", async ({ page }) =>
   await accessible(page);
   const row = page.locator(".games li", { hasText: /[2-9] blunders/ }).nth(3);
   await row.scrollIntoViewIfNeeded();
+  await stands(page);
   const down = await page.evaluate(() => scrollY);
   await row.getByRole("link").click();
 
@@ -574,7 +575,7 @@ test("scoring can be paused, looked at half way and stopped", async ({ page }) =
 });
 
 test("an engine that does not load leaves the analysed games", async ({ page }) => {
-  await page.route("**/stockfish-19-lite-single.wasm", (route) => route.abort());
+  await page.route("**/stockfish-19-lite-single.wasm*", (route) => route.abort());
   await partly(page, games(4), plain(8));
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(" in 3 games");
@@ -643,6 +644,19 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await expect(page.getByLabel("Your chess.com name")).toHaveValue("Tester");
   expect(await fits(page)).toBe(true);
   await accessible(page);
+});
+
+test("with a low rating and many games, the range says that it is too narrow", async ({ page }) => {
+  const low = games(105).replace(/^\[(White|Black)Elo .*$/gm, '[$1Elo "700"]');
+  // The same games on two more days, to get past 200.
+  const later = (day: number) =>
+    low
+      .replace(/^\[Site "(.*)"\]$/gm, `[Site "$1${day}"]`)
+      .replace(/^\[(UTC)?Date .*$/gm, `[$1Date "2017.07.0${day}"]`);
+  await answer(page, [later(1), later(2), later(3)].join("\n\n"));
+  await ask(page, "Tester");
+  await page.getByText("How sure is this?").click();
+  await expect(page.locator("#report")).toContainText("but for you it is too narrow");
 });
 
 test("bullet on chess.com is shown without a comparison", async ({ page }) => {
@@ -866,7 +880,7 @@ on(390, 660)("the self check tries every part, on one screen and without the nam
 
 test("the self check says what is broken, and can be run again", async ({ page }) => {
   await sites(page, 429, 503);
-  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.route("**/engine/*.wasm*", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("link", { name: "Findings" }).click();
   await page.getByRole("link", { name: "Does it work here?" }).click();
@@ -876,7 +890,7 @@ test("the self check says what is broken, and can be run again", async ({ page }
   await expect(page.locator("#check")).toContainText("It answered with error 503.");
   await page.unroute("https://lichess.org/**");
   await page.unroute("https://api.chess.com/**");
-  await page.unroute("**/engine/*.wasm");
+  await page.unroute("**/engine/*.wasm*");
   await sites(page, 200, 200);
   await page.getByRole("button", { name: "Run it again" }).click();
   await expect(page.locator("#check .lead")).toHaveText("All 6 parts work.");
@@ -932,7 +946,7 @@ test("a pasted link to a profile is understood", async ({ page }) => {
 });
 
 test("the example can be stopped too", async ({ page }) => {
-  await page.route("**/model.bin", async (route) => {
+  await page.route("**/model.bin*", async (route) => {
     await new Promise((done) => setTimeout(done, 3000));
     await route.continue().catch(() => {});
   });
@@ -1022,11 +1036,11 @@ test("three hundred games of blunders stay inside the picture", async ({ page })
 });
 
 test("an engine that does not load is said out loud, and tried again", async ({ page }) => {
-  await page.route("**/engine/*.wasm", (route) => route.abort());
+  await page.route("**/engine/*.wasm*", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("link", { name: "See an example report" }).click();
   await expect(page.locator(".told")).toContainText("The engine could not start here.");
-  await page.unroute("**/engine/*.wasm");
+  await page.unroute("**/engine/*.wasm*");
   await page.getByRole("button", { name: "More common" }).click();
   await expect(page.locator(".told")).toContainText(/This allows|The engine prefers|You /);
 });
@@ -1093,4 +1107,19 @@ test("every page passes the accessibility rules", async ({ page }) => {
   await page.goto("/#check");
   await expect(page.locator("#check .lead")).toHaveText("1 of 6 parts has a problem.");
   await accessible(page);
+});
+
+test("a picture of the report, with the name only for those who want it", async ({ page }) => {
+  await answer(page, games(105));
+  await ask(page, "Tester");
+  await page.getByText("A picture of this").click();
+  const picture = page.locator(".sharing img");
+  await expect(picture).toHaveAttribute("alt", /^I blunder about .* others at my level\.$/);
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Save the picture" }).click();
+  const file = readFileSync(await (await saved).path());
+  // The size stands in the first bytes of a PNG file.
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await page.getByLabel(/Put my name on it/).check();
+  await expect(picture).toHaveAttribute("alt", /^Tester blunders about /);
 });

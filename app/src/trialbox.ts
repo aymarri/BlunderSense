@@ -8,7 +8,7 @@ import { AFTER, BEFORE, DRILLS, type Effect, outcome, SESSIONS, type Trial } fro
 const FEWEST = 50;
 
 const TITLES = { safe: "Is this piece safe there?", take: "Should you take?" };
-export const titleOf = (trial: Trial): string => `"${TITLES[DRILLS[trial.drill]]}"`;
+const titleOf = (trial: Trial): string => `"${TITLES[DRILLS[trial.drill]]}"`;
 
 interface Box {
   diary: Diary;

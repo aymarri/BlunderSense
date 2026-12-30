@@ -1,129 +1,79 @@
 # BlunderSense
 
-**Which of your chess mistakes are really yours, and can you prove it?**
+**Which of your chess mistakes are really yours?**
 
-Chess tools count your mistakes. That is unfair: a player who loves sharp positions will always
-look worse than one who trades queens on move ten. BlunderSense asks a better question. *Would a
-typical player of your rating, in the same position, with the same seconds left, have gone wrong
-too?* Whatever is left over is yours, and that is what is worth training.
+Chess tools count your mistakes. That is unfair: a player who loves sharp positions will always look worse
+than one who trades queens on move ten. BlunderSense asks a better question. *Would a typical player of your
+rating, in the same position, with the same time left, have gone wrong too?* What is left over is yours.
 
 It is the idea behind expected goals in football, applied to blunders.
 
-> **Status:** the model, the studies and the app are built. The live download from Lichess could not be
-> tried from the machine where the app is built, because Lichess refuses it. What is done and what is
-> next is in [progress.md](docs/progress.md).
+**Try it on your phone: https://aymarri.github.io/BlunderSense/**
 
-## The app
+<p>
+  <img src="docs/screenshots/report.png" width="32%" alt="A report: blunders as dots, from rare to common, against a typical player">
+  <img src="docs/screenshots/blunder.png" width="32%" alt="A blunder on the board, with the reason in one sentence">
+  <img src="docs/screenshots/practice.png" width="32%" alt="A practice position">
+</p>
 
-Type a Lichess or chess.com name and see which of your blunders are unusual for your level, why they were
-blunders, and which positions to practise. Every game has its own page, and with 60 games or more you
-see whether you are getting better. Everything runs in your browser, on a phone too. There is no server
-and no account, and your games are only kept on your device.
+## What it does
 
-**Try it: https://aymarri.github.io/BlunderSense/**
+- **Reads your games** from Lichess or chess.com and compares every blunder with players of your rating.
+- **Works out missing engine scores** on your device, with Stockfish.
+- **Says in one sentence why a move was a blunder**, and only when an engine line proves it.
+- **Shows every game** with its winning chances, and whether you are getting better.
+- **Gives you something to practise:** your own rarest blunders and 3,050 checked positions, which come back
+  after a day, three days, a week and so on.
 
-Something not working? [This page](https://aymarri.github.io/BlunderSense/#check) tries every part on
-your device and says what is wrong. It does not show your name.
+There is no server, no account and no tracking. Your games stay on your device. After the first visit the
+app also opens without a connection.
 
-It only says what the studies below support. How its numbers were checked is
-[written up here](reports/app/README.md).
+Something not working? [This page](https://aymarri.github.io/BlunderSense/#check) tries every part on your
+device and says what is wrong. It does not show your name.
 
-## First results
+## What we found
 
-**1. Blunders can be predicted, and the percentages can be trusted.** Tested on 1.6 million
-decisions from a month the model had never seen. When it says 20%, a blunder happens about 20% of
-the time, and it stays within 0.4 points in every rating and clock band. A [second
-model](reports/better-model/README.md), from seven months and with more to look at, was clearly better on 11.8 million
-decisions (AUC 0.840 against 0.821), so the app uses that one.
+Every claim in the app comes from a study with a pass mark that was written down before anybody looked at a
+result. Tests that failed are published too.
 
-| Model | AUC (0.5 = coin toss, 1 = perfect) |
-|---|---|
-| Rating and clock only | 0.624 |
-| Position only | 0.757 |
-| **Position, rating, clock and recent mistakes** | **0.820** |
-
-**2. Your general level is real. Most "weaknesses" are not proven.** Across 3,500 players, blundering
-more than expected in one half of your games says a lot about the other half. But single themes,
-such as "bad at endgames", were close to noise after about 27 games per half.
-
-![Agreement between two halves of a player's games](reports/persistence/themes.png)
-
-Then came 24 narrower themes, such as missed forks and weak back ranks, on 1,177 players with at least
-200 analysed games. Two passed: putting a piece where it can be taken, and blundering with a capture.
-Three were real but too faint to tell one person about. The rest could not be shown.
+| Question | Answer | |
+|---|---|---|
+| Can blunders be predicted? | Yes. When the model says 20 in 100, about 20 in 100 go wrong, for every rating and every clock. | [study](reports/first-results/README.md) |
+| Does blundering more than your level last? | Yes, and about 14 games are enough for a first answer. | [study](reports/persistence/README.md) |
+| "You are weak in endgames"? | Not shown. Of 24 narrow themes only two last: putting pieces where they can be taken, and blundering with captures. Both held again on new months. | [study](reports/narrow-themes/README.md) |
+| *When* do people go wrong? | One of 13 themes lasts: going wrong right after the opponent did. Tilt, tiredness and haste could not be shown for one person. | [study](reports/when/README.md) |
+| Would a stronger player have seen it? | Less often than you think. In the best chosen positions, 200 rating points save 3 or 4 blunders in 100. | [study](reports/trainable-positions/README.md) |
+| Are the explanations true? | 96% of 1,320 are. That was the second try, the first failed at 94.5%. Three blunders in five get no explanation, because none could be proven. | [study](reports/explanations/README.md) |
+| Can a phone score games as well as Lichess? | Yes, at the third try. The first failed because Lichess had changed its scores over the years. | [study](reports/own-scores/README.md) |
+| Is 1000 the same everywhere? | No. A 1000 in rapid on chess.com blunders like a 1340 on Lichess. Bullet failed its test, so the app doesn't compare it. | [study](reports/chess-com/README.md) |
+| Are you getting better? | The app says so only when it is more than luck. With 100 games it rarely is. | [study](reports/progress/README.md) |
+| Does practising help? | **Nobody has shown that**, so the app doesn't promise it. It has a fair test for one person. | [study](reports/training-test/README.md) |
+| Does a better model exist? | Yes. It learned from seven months of 2026 and players from 600 to 2600, and removes 22% of the uncertainty. The first one removed 19%. | [study](reports/better-model/README.md) |
 
 ![Agreement between two halves for 24 narrow themes](reports/narrow-themes/themes.png)
 
-A second study asked *when* people go wrong: after a loss, late in a session, by moving too fast and ten more. One
-of 13 lasted: going wrong [right after the opponent did](reports/when/README.md). It held on two fresh months, and so did
-the two habits above.
-
-So BlunderSense will not tell you that you have a weakness until it has enough games to back it up.
-
-**3. The model knows where rating helps, but it helps less than you would think.** It can point to
-positions that players 200 points higher handle better, and on 3.1 million new decisions the gaps it
-predicted were real. Even in the best chosen positions, though, those 200 points only take away 3 or
-4 blunders in 100. You can [try 120 of these positions](reports/trainable-positions/positions.md).
-
-![Predicted against real gap between players 200 points apart](reports/trainable-positions/gaps.png)
-
-**4. Explanations can be checked too.** BlunderSense says in plain English what went wrong, such as
-"This allows Nxc7+, a fork", and only when an engine line proves it. On 3,000 random blunders it spoke
-up for two in five, and 96% of its claims were true. A first version that said more failed its test, and
-stayed out of the app.
-
-**5. The app can score games itself, and that test found a mistake.** Most games on Lichess were never
-analysed, so Stockfish runs on your device and fills the gap. The first test failed: Lichess has changed
-the size of its scores several times, and the app had been comparing old and new ones. Now every score is
-converted by its date. A second test failed too, because of bullet. In the third, on 600 new players, the
-app's scores and Lichess's gave the same number of blunders over expected, within 1%.
-
-![Blunders in 100 moves since 2017, by Lichess's scores](reports/own-scores/scores.png)
-
-**6. The same rating means more on chess.com.** Players rated 1000 in rapid there blunder about as often as 1340s on
-Lichess. That was [measured](reports/chess-com/README.md) on 16,800 public games. Blitz and rapid passed their test on new
-players. Bullet failed, so the app doesn't compare it.
-
-![What a rating on chess.com means on Lichess](reports/chess-com/conversion.png)
-
-Full write ups: [predicting blunders](reports/first-results/README.md),
-[do weaknesses last?](reports/persistence/README.md),
-[do narrow themes last?](reports/narrow-themes/README.md),
-[when do people go wrong?](reports/when/README.md),
-[which positions are worth training?](reports/trainable-positions/README.md),
-[are the explanations true?](reports/explanations/README.md),
-[can the app score games itself?](reports/own-scores/README.md),
-[what does a chess.com rating mean?](reports/chess-com/README.md),
-[are you getting better?](reports/progress/README.md) and
-[is there a better model?](reports/better-model/README.md)
-
-## Beat a 2250
-
-Two real positions, both played by a 1500. In which one did they blunder? The model has already
-answered 240 of these. The test was dropped before anybody played it, so there is no result, but you
-can still [play the same rounds](duel/README.md).
+*Each dot is a theme. Only a theme that agrees between two halves of somebody's games says anything about that
+person.*
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Lichess archive] --> B[Rust extractor]
+    A[Your games] --> B[Rust, in the browser]
     B --> C[One row per decision]
-    C --> D[Chance a typical player blunders]
-    C --> E[What you actually did]
-    D --> F[Blunders over expected]
+    C --> D[Model: chance that a typical player blunders]
+    C --> E[What you did]
+    D --> F[Your blunders against the expected ones, with a range]
     E --> F
-    F --> G[Does it last? Then train it]
 ```
 
-1. The **extractor** reads Lichess's public games and writes one row for every decision a player
-   made: the board, both ratings, both clocks and the engine's view, all as they were *before* the
-   move.
-2. The **model** learns how often people blunder in each kind of situation.
-3. **Blunders over expected** compares a player with the model and works out how much of the
-   difference could be luck.
-
-A blunder here is a move that throws away at least 20 percentage points of winning chances.
+1. **Learning.** A Rust program reads Lichess's public games and writes one row for every decision: the board, both
+   ratings, both clocks and the engine's view, all as they were *before* the move. The model learns from millions
+   of them how often people go wrong.
+2. **Judging.** The same Rust code runs in the browser as WebAssembly, and gives the same chance as the Python
+   that trained the model. A blunder is a move that throws away at least 20 points of winning chances.
+3. **Saying only what is proven.** Every number comes with a range, and every kind of statement had to pass a test
+   first.
 
 ## Run it yourself
 
@@ -136,9 +86,10 @@ pip install -e ".[dev]"
 cargo build --release --manifest-path extractor/Cargo.toml
 ```
 
-Get a sample spread across a month (about 250 MB, not the full 30 GB):
+Get samples spread across three months (about 250 MB for each 32 chunks, not the full 30 GB):
 
 ```bash
+python -m blundersense.download 2026-09 --chunks 8 --out data/raw/2026-09
 python -m blundersense.download 2026-10 --chunks 32 --out data/raw/2026-10
 python -m blundersense.download 2026-11 --chunks 16 --out data/raw/2026-11
 ```
@@ -146,16 +97,18 @@ python -m blundersense.download 2026-11 --chunks 16 --out data/raw/2026-11
 Turn it into tables. On Windows the program is `extractor\target\release\blundersense-extractor.exe`.
 
 ```bash
+extractor/target/release/blundersense-extractor data/raw/2026-09 --out data/rows/2026-09.parquet
 extractor/target/release/blundersense-extractor data/raw/2026-10 --out data/rows/2026-10.parquet
 extractor/target/release/blundersense-extractor data/raw/2026-11 --out data/rows/2026-11.parquet
 ```
 
-Train the trees, then the network, which takes longest, then the blend of the two on other games of the month:
+Train the trees on October, then the network, which takes longest. The blend of the two is learned on games that neither has
+seen, here from September:
 
 ```bash
 python -m blundersense.train trees --rows data/rows/2026-10.parquet --out models/next
 python -m blundersense.train net --rows data/rows/2026-10.parquet --out models/next --epochs 2
-python -m blundersense.judge --folder models/next --rows data/rows/2026-10-more.parquet
+python -m blundersense.judge --folder models/next --rows data/rows/2026-09.parquet
 ```
 
 The model in the app learned from seven months, which took two hours on four CPU cores. How it was chosen and tested is in
@@ -169,26 +122,30 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 
 | Path | What it does |
 |---|---|
-| `extractor/` | Rust program that turns Lichess archives into tables |
-| `blundersense/net.py`, `train.py` | The PyTorch model and its training |
-| `blundersense/baselines.py`, `evaluate.py` | Simpler models, and a fair comparison on a later month |
-| `blundersense/weakness.py` | Blunders over expected |
-| `blundersense/persistence.py` | The test of whether weaknesses last |
-| `blundersense/narrow.py` | The test of 24 narrow themes |
-| `blundersense/habits.py` | The two themes that passed, made ready for the app |
-| `blundersense/when.py`, `gifts.py` | The study of when people go wrong, and the theme that passed it |
-| `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
-| `blundersense/better.py` | The test that a new model has to pass before it goes in |
-| `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
-| `blundersense/picks.py` | Training positions, checked by Stockfish |
-| `blundersense/duel.py`, `duel/` | The "beat a 2250" test |
+| `extractor/` | Rust program that turns archives into tables. The same code runs in the browser |
 | `extractor/src/explain.rs` | Says what went wrong, from two engine lines |
-| `blundersense/explain.py`, `explained/` | Measures how often that is true, and a page to judge examples |
-| `app/` | The browser app, see [its own page](app/README.md) |
-| `blundersense/export.py`, `level.py` | Hands the model to the app, and checks the app's range |
-| `docs/research.md` | What others have already done, with sources |
-| `docs/plan.md` | Goals, how each one could fail, and the roadmap |
-| `docs/progress.md` | What is done, what is next, and the choices made on the way |
+| `app/` | The browser app, see [its own page](app/README.md). Its `tools/` hold the tests of "you are getting better" and of the drills |
+| `reports/` | Every study, with its rules and its numbers |
+| `docs/` | [Goals](docs/plan.md), [progress and choices](docs/progress.md), and [what others have done](docs/research.md) |
+| `scripts/` | Second checks of the board features and the positions, with other libraries |
+
+The Python side, in `blundersense/`:
+
+| File | What it does |
+|---|---|
+| `download.py`, `data.py`, `columns.py` | Get the games, label them, and keep anything out of the model that would be cheating |
+| `net.py`, `train.py`, `judge.py` | The network, the training, and trees and network together |
+| `better.py` | The test that a new model has to pass before it goes in |
+| `baselines.py`, `evaluate.py` | Simpler models, and a fair comparison on a later month |
+| `export.py`, `level.py` | Hand the model to the app, and check the range it shows |
+| `weakness.py`, `persistence.py` | Blunders over expected, and the test of whether that lasts |
+| `narrow.py`, `habits.py` | The test of 24 narrow themes, and the two that passed |
+| `when.py`, `gifts.py` | When people go wrong, and the theme that passed |
+| `own.py`, `scale.py` | The app's own engine scores against Lichess's, and how those changed over the years |
+| `ratings.py` | What a chess.com rating means on Lichess |
+| `practice.py`, `picks.py`, `dial.py`, `reasons.py` | Practice positions, and the study of where 200 more points help |
+| `explain.py`, `explained/` | How often the explanations are true, and a page to judge examples |
+| `duel.py`, `duel/` | The "beat a 2250" test |
 
 ## Tests
 

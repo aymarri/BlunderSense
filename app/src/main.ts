@@ -5,7 +5,6 @@ import { boardColour } from "./board.ts";
 import { checkPage } from "./check.ts";
 import { byId, count, make } from "./dom.ts";
 import { Engine } from "./engine.ts";
-import { findings } from "./findings.ts";
 import { gamePage } from "./gamepage.ts";
 import { colourOf, idOf, MOST_GAMES, Problem, type Wait } from "./games.ts";
 import { gamesPage } from "./gamespage.ts";
@@ -36,6 +35,7 @@ import {
 } from "./sites.ts";
 import { forgetAll, lastVisit, save, savedGames, visited } from "./store.ts";
 import type { Tools } from "./told.ts";
+import { keepUp, stock } from "./version.ts";
 import { canRun, Rust } from "./wasm.ts";
 
 const TOO_OLD =
@@ -166,6 +166,7 @@ function home(): void {
 /** Makes a new report the one on show, on whichever of its pages the visitor is. */
 function display(found: Report, with_: Tools): void {
   latest = found;
+  void stock();
   const { who } = found;
   byId("report").replaceChildren(...report(found, with_));
   byId("games").replaceChildren(...gamesPage(entriesOf(found).reverse(), keeping(forget, renewed)));
@@ -466,6 +467,18 @@ async function practise(what: string | null): Promise<void> {
   }
 }
 
+/** What the studies found, with charts that nobody else has to load. */
+async function found(): Promise<void> {
+  try {
+    const { findings } = await import("./findings.ts");
+    if (location.hash !== "#findings") return;
+    byId("findings").replaceChildren(...findings(keeping(forget, renewed)));
+    show("findings");
+  } catch (error) {
+    if (location.hash === "#findings") sorry(error, "This page could not be loaded. Try again.");
+  }
+}
+
 const chosenSite = (): Site =>
   SITES.find(({ key }) => byId<HTMLInputElement>(`site-${key}`).checked) ?? LICHESS;
 
@@ -497,10 +510,7 @@ function route(): void {
   if (page === "example") return latest && !latest.who ? show("report") : void example();
   if (page === "practice") return void practise(value);
   if (page === "games" || page === "game") return void lookAt(value);
-  if (page === "findings") {
-    byId(page).replaceChildren(...findings(keeping(forget, renewed)));
-    return show(page);
-  }
+  if (page === "findings") return void found();
   if (page === "check") {
     byId(page).replaceChildren(...checkPage());
     return show(page);
@@ -528,5 +538,7 @@ byId("ask").addEventListener("submit", (event) => {
 });
 for (const site of SITES) byId(`site-${site.key}`).addEventListener("change", () => askFor(site));
 fill(remembered() ?? { site: LICHESS, name: "" });
+// While games are read or scored, a new version has to wait.
+keepUp(() => (!!job && !job.over) || !byId("reading").hidden);
 addEventListener("hashchange", route);
 route();

@@ -28,7 +28,7 @@ export function readScore(line: string): Score | null {
 }
 
 /** Scores the position after these moves, from the side to move. */
-export type Search = (moves: string[], nodes: number) => Promise<Score>;
+type Search = (moves: string[], nodes: number) => Promise<Score>;
 
 export interface Setting {
   /** Nodes for every position. */
