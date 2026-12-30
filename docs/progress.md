@@ -40,9 +40,9 @@ how each could fail are in [plan.md](plan.md).
   not go on. 40 repeats of that test and 5 of the whole Firefox run (165 tests) went well. The test
   changed the window size half way, and Firefox's renderer without a window complains about that. Tests
   now get their size from the start. That this was the cause is likely but not proven.
-- **Firefox still crashes in CI now and then**: three more times in about 55 runs, each time in another test, and always while the
-  test left or loaded a page. The last time only text had changed. It has been seen only in Firefox without a window.
-  Whether it can happen in a normal Firefox is not known.
+- **Firefox without a window can crash when a page is left while the engine still loads.** It stopped two CI runs in a row, at the
+  same line of one test. Measured there: 8 crashes in 160 tries at that line, and none in 160 when the test waits for the
+  engine first. So the test waits now. Whether a normal Firefox can crash like that is not known.
 
 ## Stage 8: solid ground
 
