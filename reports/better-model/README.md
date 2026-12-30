@@ -67,13 +67,50 @@ removes, compared with always answering "8%, the average".
 The new model is not better everywhere. Under 800 and with less than five seconds left it is further off than the old one,
 though within the mark. Nearly everywhere both expect slightly too few blunders. That is the next part.
 
-[RANGE]
+## How far the model itself is off
+
+A made-up player, mixed from random games of random people, is typical by definition. The app has to say so. With 300 or
+more games it often didn't: the range around the level becomes so narrow that a small error of the model is blamed
+on the player. So the range now has a third part, next to the spread between players and the luck of the games.
+
+It was measured on the second half of the October sample, in 28 groups by rating and speed: 0.025 in log odds, which is
+about 2 to 3% more or fewer blunders. Then came made-up players from the November test:
+
+| The 90% range holds for | 300 games | 1,000 games |
+|---|---|---|
+| without the third part | 86% | 74% |
+| **with it** | **91%** | **87%** |
+| asked for | 87% | 87% |
+
+It passes, for 1,000 games only just. **It does not hold for players rated 600 to 799:** with 1,000 games it is right for only
+54% of them, because the model expects 4% too few blunders there. In all other steps of ratings it is 82% or more.
 
 ## Done again with the new model
 
 Everything that rests on the model was repeated before it went in.
 
-[AGAIN]
+| | Before | Now | |
+|---|---|---|---|
+| The level's range holds, 2,109 players of July 2017 | 90% and 88% (June, 2,293 players) | 91% and 90% | [report](../app/README.md) |
+| Right after the opponent's mistake: range, typical, phone | all passed | all pass | [report](../when/README.md#into-the-app) |
+| Scores from the phone against Lichess's, 600 players | 0.99 | [OWN] | [report](../own-scores/README.md) |
+| Games without an analysis | passed | [UNASKED] | [report](../own-scores/README.md) |
+| What a chess.com rating means | passed | [CHESS] | [report](../chess-com/README.md) |
+| Python and the browser give the same chances | yes | yes | tests, on every change |
+
+Two things did not need it. The two older habits have small models of their own, which never saw this one. And the
+practice positions show no chance at all, because [that test failed](../practice/README.md) with the old model. The positions
+themselves were chosen by Stockfish.
+
+## What it costs
+
+**A player's own level repeats a little less well.** Split everybody's games in two halves, and blundering more than expected in
+one half says something about the other. On the same 2,109 players that agreement is 0.48 with the new model and 0.51 with
+the old one, and the difference is not luck (0.02 to 0.04). To be equally sure about somebody takes about one game in eight more.
+
+Two reasons are likely, and how much each of them does was not measured. The new model knows better which positions are hard, so players
+with difficult games no longer look careless. That is what it is for. But it also sees how much somebody has already lost in
+this game, and that explains away a little of what makes this player different.
 
 [BIG]
 
