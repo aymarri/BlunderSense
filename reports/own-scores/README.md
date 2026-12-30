@@ -92,18 +92,18 @@ This was not planned. We looked at it after the study, because its games allow i
 same for every year, so it can say whether players with the same rating blundered as often in the past as
 those of 2026.
 
-| Played from | Real over expected blunders | 95% range |
-|---|---:|---|
-| April 2017 | 1.02 | 0.99 to 1.05 |
-| January 2019 | 1.03 | 1.00 to 1.06 |
-| December 2020 | 1.08 | 1.05 to 1.11 |
-| June 2021 | 1.09 | 1.06 to 1.12 |
-| 5 December 2022 | 1.03 | 1.00 to 1.06 |
-| March 2024 | 1.00 | 0.97 to 1.02 |
-| 26 July 2026 | 0.98 | 0.95 to 1.00 |
-| 6 September 2026 | 1.02 | 0.95 to 1.08 |
+| Played from | First model | 95% range | [New model](../better-model/README.md) |
+|---|---:|---|---:|
+| April 2017 | 1.02 | 0.99 to 1.05 | 1.03 |
+| January 2019 | 1.03 | 1.00 to 1.06 | 1.04 |
+| December 2020 | 1.08 | 1.05 to 1.11 | 1.07 |
+| June 2021 | 1.09 | 1.06 to 1.12 | 1.08 |
+| 5 December 2022 | 1.03 | 1.00 to 1.06 | 1.04 |
+| March 2024 | 1.00 | 0.97 to 1.02 | 1.01 |
+| 26 July 2026 | 0.98 | 0.95 to 1.00 | 0.99 |
+| 6 September 2026 | 1.02 | 0.95 to 1.08 | 1.04 |
 
-Not much. The exception is 2021 and 2022, when they blundered about 8% more often than players with the same
+Not much. The exception is 2021 and 2022, when they blundered about 7% more often than players with the same
 rating do now. The app does not correct this. It says so in the report of everybody who has games from those
 two years.
 

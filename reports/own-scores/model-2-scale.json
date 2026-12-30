@@ -5,80 +5,56 @@
       "games in the test": 595,
       "blunders": 1050,
       "converted against own": 0.9652765011160135,
-      "passes": true,
-      "players against those of 2026": 1.028754172513358,
-      "low": 0.9743129427703757,
-      "high": 1.0823204623932778
+      "passes": true
     },
     {
       "from": 20190101,
       "games in the test": 586,
       "blunders": 1034,
       "converted against own": 0.9633576101032538,
-      "passes": true,
-      "players against those of 2026": 1.030138546384095,
-      "low": 0.9739407099041735,
-      "high": 1.0869832938143382
+      "passes": true
     },
     {
       "from": 20201201,
       "games in the test": 597,
       "blunders": 1046,
       "converted against own": 1.0152555155787788,
-      "passes": true,
-      "players against those of 2026": 1.057841937045947,
-      "low": 0.9967304483440055,
-      "high": 1.1175881628131024
+      "passes": true
     },
     {
       "from": 20210601,
       "games in the test": 602,
       "blunders": 1048,
       "converted against own": 0.9394015720408847,
-      "passes": true,
-      "players against those of 2026": 1.0703674033200534,
-      "low": 1.0019050138540704,
-      "high": 1.131688371597131
+      "passes": true
     },
     {
       "from": 20221205,
       "games in the test": 562,
       "blunders": 983,
       "converted against own": 1.0028491761905847,
-      "passes": true,
-      "players against those of 2026": 1.0545694588338084,
-      "low": 0.9989413769421611,
-      "high": 1.1046761399459115
+      "passes": true
     },
     {
       "from": 20240301,
       "games in the test": 612,
       "blunders": 1072,
       "converted against own": 0.9915564285083057,
-      "passes": true,
-      "players against those of 2026": 1.0314439401157773,
-      "low": 0.9758254029035339,
-      "high": 1.0861109418932036
+      "passes": true
     },
     {
       "from": 20260726,
       "games in the test": 613,
       "blunders": 1012,
       "converted against own": 0.9494542432924787,
-      "passes": true,
-      "players against those of 2026": 0.9962451184645987,
-      "low": 0.945014114075815,
-      "high": 1.0504888379464155
+      "passes": true
     },
     {
       "from": 20260906,
       "games in the test": 300,
       "blunders": 506,
       "converted against own": 0.9460290335264515,
-      "passes": true,
-      "players against those of 2026": 1.1018053130493253,
-      "low": 1.0246820638630763,
-      "high": 1.1815765538737586
+      "passes": true
     }
   ],
   "all": 0.9726758618920816,

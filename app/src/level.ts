@@ -166,7 +166,7 @@ export const strength = (decisions: Decision[]): number | null =>
  * From the first day to the last, players with the same rating blundered this many percent more
  * often than those the model learned from. Measured in reports/own-scores.
  */
-export const EARLIER = { first: 20201201, last: 20221204, more: 8 };
+export const EARLIER = { first: 20201201, last: 20221204, more: 7 };
 
 /** Whether the same is true on chess.com is not known. */
 export const isEarlier = ({ date, strength }: Decision): boolean =>
