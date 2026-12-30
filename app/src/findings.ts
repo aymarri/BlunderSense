@@ -95,6 +95,14 @@ const FINDINGS: Finding[] = [
   },
   {
     state: "fails",
+    title: "“40 in 100 players go wrong here”",
+    text:
+      "The practice positions were meant to say that. But for players around 2000 the number was 10 points " +
+      "off, and 8 were allowed. So the app tells you what happened in the real game instead.",
+    source: "practice",
+  },
+  {
+    state: "fails",
     title: "“A blunder is a blunder, whatever the year”",
     text:
       "Lichess has changed its engine and its units several times. The same moves gave half as many " +
