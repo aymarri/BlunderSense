@@ -4,9 +4,9 @@ The app compares a visitor with players of the same rating. The model behind it 
 the same number means something else on chess.com. So before chess.com names were allowed in, this study
 measured the difference.
 
-**Short answer:** add about 310 to 390 points at 600 and about 100 to 160 at 1800. In bullet and rapid that
-held in the first test. **Blitz failed the first test by a hair.** It got one more try, with a curve in place
-of a line and with new players, and passed. The app uses all three.
+**Short answer:** in blitz and rapid, add about 340 points at 600 and 130 to 160 at 1800. **For bullet, the app
+makes no comparison.** Its conversion passed with the first model, but failed twice with the
+[new one](../better-model/README.md), always for players under 600.
 
 The rules and pass marks were [written down first](PROTOCOL.md).
 
@@ -27,19 +27,20 @@ That Lichess rating is the answer.
 
 ## The result
 
+With the model that is in the app now, and after the third round:
+
 ![What a rating on chess.com means on Lichess](conversion.png)
 
-| chess.com | Bullet | Blitz | Rapid |
-|---|---|---|---|
-| 600 | 910 (850 to 960) | 990 (950 to 1020) | 960 (920 to 1000) |
-| 1000 | 1250 (1200 to 1310) | 1360 (1320 to 1400) | 1270 (1240 to 1310) |
-| 1400 | 1590 (1540 to 1670) | 1680 (1650 to 1730) | 1590 (1550 to 1630) |
-| 1800 | 1930 (1860 to 2040) | 1960 (1930 to 2000) | 1900 (1840 to 1960) |
+| chess.com | Blitz | Rapid |
+|---|---|---|
+| 600 | 950 (910 to 980) | 930 (900 to 960) |
+| 1000 | 1360 (1320 to 1400) | 1340 (1300 to 1370) |
+| 1400 | 1690 (1660 to 1740) | 1670 (1630 to 1700) |
+| 1800 | 1960 (1920 to 2000) | 1930 (1890 to 1970) |
 
-The range is where the true number is with 95% certainty, because of luck in the sample. Blitz is from the
-second round.
+The range is where the true number is with 95% certainty, because of luck in the sample.
 
-## The first test
+## The first test, with the first model
 
 | | Bullet | Blitz, first try | Rapid |
 |---|---|---|---|
@@ -82,16 +83,40 @@ were in no game before, at most two for each, with 141,799 decisions.
 **It passes.** At 1000 the curve gives 85 points more than the first line. A line through the same 106,754
 decisions gives only 15 more, so most of it comes from the shape.
 
-Bullet and rapid keep their lines, because those are the ones that were tested. They were off in the same way, so a
-curve would probably raise them in the middle too. Until somebody tests that, don't read much into blitz being about
-100 points higher at 1000 in the table above.
+## The third round, with a new model
+
+The [new model](../better-model/README.md) has other chances, so everything was learned and tested again on the same
+games. Blitz passed again. Bullet and rapid, with their straight lines, did not: under 600, 1.6 and 1.4 more blunders
+happened in 100 decisions than expected. So both got what blitz had got, a curve and new players, by
+[rules written before](PROTOCOL.md#a-new-model-second-round-for-bullet-and-rapid-30-december-2026) the games were
+fetched. 4,968 new games of 2,102 players came in, at most two for each player and speed.
+
+| | Bullet | Blitz | Rapid | Allowed |
+|---|---|---|---|---|
+| Decisions | 84,707 | 141,799 | 127,531 | |
+| Real blunders for each expected one | 0.99 (0.97 to 1.01) | 1.01 (0.99 to 1.02) | 1.00 (0.99 to 1.02) | 0.95 to 1.05 |
+| Off in 100 decisions, under 600 | **−1.16** | +0.09 | +0.18 | 1 |
+| Off in 100 decisions, 600 to 1000 | −0.46 | −0.48 | −0.21 | 1 |
+| Off in 100 decisions, 1000 to 1400 | +0.22 | +0.05 | −0.29 | 1 |
+| Off in 100 decisions, 1400 to 1800 | +0.25 | +0.44 | +0.39 | 1 |
+| Off in 100 decisions, over 1800 | +0.21 | +0.05 | −0.19 | 1 |
+
+**Blitz and rapid pass. Bullet fails**, this time because the weakest players blunder less than the curve says. From 600 up it
+would have been fine, but the rules knew no such exception, and one made up afterwards would be worth nothing. There is no
+further try. So in bullet the app shows the blunders of a chess.com player and their reasons, and says that it
+can't compare them.
+
+All three speeds together are at 1.00, and the range from one half of a player's games held for the other half in
+94% of the 250 players.
+
+The numbers of this round are in [model-2/curves.json](model-2/curves.json), and those of the straight lines in
+[model-2/conversion.json](model-2/conversion.json).
 
 ## What it can't do
 
 - **It is about blunders, not about strength.** If two players of the same strength blunder differently on the two sites,
   this says who blunders as often, not who would win.
-- **The ends are less sure.** Below 600 and above 1800 there are fewer games. The curve for blitz still fitted
-  between 2000 and 2400. Above that there are too few games to tell.
+- **The ends are less sure.** Above 1800 there are fewer games, and above 2400 too few to tell.
 - **It is a snapshot.** Both sites change their ratings from time to time. This is 2026.
 - **Two large countries are missing.** The United States and India have no public player list there. Players
   from them are only in the sample as opponents.

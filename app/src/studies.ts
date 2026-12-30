@@ -139,7 +139,7 @@ export const occasions = () =>
 
 /** The same number means more on chess.com. */
 export function elsewhere(): HTMLElement {
-  const { bullet, blitz, rapid } = ratings.speeds;
+  const { blitz, rapid } = ratings.speeds;
   const rows = Object.entries(rapid.lichess).map(([there, { rating }]) => ({
     there: Number(there),
     here: Math.round(rating / 10) * 10,
@@ -159,7 +159,7 @@ export function elsewhere(): HTMLElement {
       );
     }
   });
-  const asked = Object.entries({ Rapid: rapid, Blitz: blitz, Bullet: bullet });
+  const asked = Object.entries({ Rapid: rapid, Blitz: blitz });
   return figure(
     "Players who blunder equally often in rapid",
     element,

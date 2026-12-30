@@ -45,7 +45,7 @@ result. Tests that failed are published too.
 | Would a stronger player have seen it? | Less often than you think. In the best chosen positions, 200 rating points save 3 or 4 blunders in 100. | [study](reports/trainable-positions/README.md) |
 | Are the explanations true? | 96% of 1,320 are. That was the second try, the first failed at 94.5%. Three blunders in five get no explanation, because none could be proven. | [study](reports/explanations/README.md) |
 | Can a phone score games as well as Lichess? | Yes, at the third try. The first failed because Lichess had changed its scores over the years. | [study](reports/own-scores/README.md) |
-| Is 1000 the same everywhere? | No. A 1000 in rapid on chess.com blunders like a 1270 on Lichess. | [study](reports/chess-com/README.md) |
+| Is 1000 the same everywhere? | No. A 1000 in rapid on chess.com blunders like a 1340 on Lichess. Bullet failed its test, so the app doesn't compare it. | [study](reports/chess-com/README.md) |
 | Are you getting better? | The app says so only when it is more than luck. With 100 games it rarely is. | [study](reports/progress/README.md) |
 | Does practising help? | **Nobody has shown that**, so the app doesn't promise it. It has a fair test for one person. | [study](reports/training-test/README.md) |
 | Does a better model exist? | Yes. It learned from seven months of 2026 and players from 600 to 2600, and removes 22% of the uncertainty. The first one removed 19%. | [study](reports/better-model/README.md) |

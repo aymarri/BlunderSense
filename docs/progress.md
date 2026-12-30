@@ -16,7 +16,7 @@ how each could fail are in [plan.md](plan.md).
 | 13 | Training that is worth doing | done |
 | 14 | More explanations, just as true | done, at the second try |
 | 15 | Second study: when do people go wrong? | done |
-| 16 | A better model | |
+| 16 | A better model | done |
 | 17 | Finish it properly | |
 
 ## Rules that hold for every stage
@@ -109,7 +109,8 @@ Choices:
 - The app takes chess.com names. It reads the monthly archives from the newest one back and scores the games
   on the device, because chess.com hands out no engine scores.
 - A rating there means something else, so it was [measured](../reports/chess-com/README.md) on 8,800 public games
-  of 2,072 players. A 1000 in rapid on chess.com blunders about as often as a 1270 on Lichess.
+  of 2,072 players. A 1000 in rapid on chess.com blunders about as often as a 1270 on Lichess
+  (1340 with the model of stage 16).
 - **Bullet and rapid passed. Blitz failed at first**: between 600 and 1000 it was off by 1.07 blunders in 100
   decisions, and 1 was allowed. For a few hours the app showed blitz games from there without a comparison.
 - **Blitz passed the second and last try**, with a curve in place of a line, on 3,000 games of 1,552 new players. It
@@ -203,3 +204,26 @@ Choices:
   answer whether one person can be told.
 - **No drill for the third habit.** A drill asks about one position, and this habit is about noticing that there is a question.
   Your own blunders in practice do that already.
+
+## Stage 16: a better model
+
+- **The new model clearly beats the first one**, tested once on 11.8 million decisions of November 2026. It removes 22.3% of the
+  uncertainty instead of 19.3%, is within 0.6 points in every rating and clock band, takes 2.5 MB and is a bit faster on a phone.
+  [Results](../reports/better-model/README.md).
+- **It learned from seven months and from ratings 600 to 2600**, and looks at 23 more things in each position.
+- **Everything that rests on it was tested again.** Two of these tests failed at first, and both got one new try on
+  games that nobody had used:
+  - Games without an analysis, with under 10 seconds left: the correction has a part for short time now.
+  - chess.com ratings in bullet and rapid: both got a curve. Rapid passed on new players. Bullet failed for ratings under 600, so the app
+    shows chess.com bullet without a comparison now.
+- **The range of your level has a third part**, for how far the model itself can be off. Without it, somebody with 1,000 games
+  would be blamed for the model's own small error.
+
+Choices:
+
+- **Trees and a network together**, because that was the best of four on a separate part of the data. Most of the gain comes from the new
+  inputs.
+- **A bigger network was ruled out before the training**: it takes 2.6 times as long, and 1.5 was the limit.
+- **Your own level repeats a little less well** with the new model, 0.48 against 0.51 between two halves of a player's games. That is
+  the price for chances that are closer to the truth, and the ranges in the report allow for it.
+- **Results kept from before are judged again** when you open the app, so nobody mixes numbers of two models.
