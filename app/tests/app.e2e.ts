@@ -645,6 +645,19 @@ test("games from chess.com are scored on this device", async ({ page }) => {
   await accessible(page);
 });
 
+test("with a low rating and many games, the range says that it is too narrow", async ({ page }) => {
+  const low = games(105).replace(/^\[(White|Black)Elo .*$/gm, '[$1Elo "700"]');
+  // The same games on two more days, to get past 200.
+  const later = (day: number) =>
+    low
+      .replace(/^\[Site "(.*)"\]$/gm, `[Site "$1${day}"]`)
+      .replace(/^\[(UTC)?Date .*$/gm, `[$1Date "2017.07.0${day}"]`);
+  await answer(page, [later(1), later(2), later(3)].join("\n\n"));
+  await ask(page, "Tester");
+  await page.getByText("How sure is this?").click();
+  await expect(page.locator("#report")).toContainText("but for you it is too narrow");
+});
+
 test("bullet on chess.com is shown without a comparison", async ({ page }) => {
   await onChessCom(page, month(4, 60));
   await expect(page.locator("#report h1")).toHaveText(/^\d+ blunders in 3 games\.$/, { timeout: 50_000 });

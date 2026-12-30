@@ -85,7 +85,7 @@ few. Three changes follow:
 | 14 | More explanations, just as true | [done](../reports/explanations/README.md), at the second try: two blunders in five, not one in two |
 | 15 | Second study: *when* do people go wrong? | [done](../reports/when/README.md), 1 of 13 passed |
 | 16 | A better model, only if it clearly wins | [done](../reports/better-model/README.md), it did |
-| 17 | Findings in the app, sharing, offline use, and a last full review | planned |
+| 17 | Findings in the app, sharing, offline use, and a last full review | done |
 
 What is done, what is next and why things were decided is in [progress.md](progress.md).
 

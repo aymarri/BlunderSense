@@ -102,7 +102,7 @@ export function report(shown: Report, tools: Tools): HTMLElement[] {
       more(
         "How sure is this?",
         found.enough ? shortRange(found) : "Not yet",
-        ...(found.enough ? [scale(found), range(found)] : [notYet(found)]),
+        ...(found.enough ? [scale(found), range(found, strength(judged.decisions))] : [notYet(found)]),
         found.enough &&
           (grow || older) &&
           make("p", { class: "next" }, readOlder, scoreMore("plain")),
@@ -383,12 +383,19 @@ export function shortRange({ low, high }: Pick<Range, "low" | "high">): string {
   return `${say(low)} to ${say(high)}`;
 }
 
-const range = (found: Level): HTMLElement =>
+/** With many games the model's own error counts, and it is larger for low ratings. */
+const tooNarrow = (rating: number | null, { games }: Level): boolean =>
+  rating !== null && rating < 800 && games >= 200;
+
+const range = (found: Level, rating: number | null): HTMLElement =>
   make(
     "p",
     { class: "soft" },
-    `${rangeWords(found)}: that is the range these games allow, and it is right 9 times out of 10. ` +
-      "More games make it narrower.",
+    `${rangeWords(found)}: that is the range these games allow, ` +
+      (tooNarrow(rating, found)
+        ? "but for you it is too narrow. Under a rating of 800 the model expects a little too few blunders, " +
+          "and with this many games that shows. A few percent more than typical mean nothing."
+        : "and it is right 9 times out of 10. More games make it narrower."),
   );
 
 const notYet = (found: Level): HTMLElement =>
