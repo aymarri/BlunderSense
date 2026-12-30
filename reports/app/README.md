@@ -4,7 +4,7 @@ The app has to say the same things as the studies, and its range has to be hones
 both.
 
 **Short answer: yes. The browser gives the same chances as Python, and the range for a player's
-general level is right 88 to 90% of the time, against a promise of 90%.**
+general level is right about 90% of the time, against a promise of 90%.**
 
 ## The same model
 
@@ -14,23 +14,28 @@ games, the two agree to six digits. A test repeats this on every change.
 ## The range
 
 The app says something like "between 5% less and 12% more often than typical" and claims to be right
-9 times out of 10. To check, 2,293 players with at least 16 analysed games were taken from the first
-week of June 2017, 1.9 million decisions. Half of each player's games gave the range. The other half
+9 times out of 10. To check, 2,109 players with at least 16 analysed games were taken from the first
+week of July 2017, 1.5 million decisions. Half of each player's games gave the range. The other half
 showed whether it held.
 
 | Players | Games dealt alternately | Later games |
 |---|---|---|
-| All | 89.5% | 88.3% |
-| Up to 25 games | 90.1% | 87.9% |
-| Over 60 games | 89.3% | 87.3% |
+| All | 91.5% | 89.8% |
+| Up to 25 games | 91.0% | 89.7% |
+| Over 60 games | 91.0% | 88.0% |
 
-Later games are slightly harder, because people change. The app says "9 times out of 10" for both.
+Later games are slightly harder, because people change. The app says "9 times out of 10" for both. The first model had
+the same check on 2,293 players of June 2017, with 89.5% and 88.3%.
 
-Two numbers go into the range, and both were measured on the same players:
+Three numbers go into the range:
 
-- **Players of one rating differ by 0.27 in log odds.** [Stage 2](../persistence/README.md) found
-  0.245 on other players. That is why the app needs about 14 analysed games before it says anything.
-- **Blunders come in clusters.** They make a game worth 1.14 times less than independent moves.
+- **Players of one rating differ by 0.27 in log odds.** That was measured with the first model. With the
+  [new one](../better-model/README.md) it is 0.22, because it explains more by the positions. The larger number was kept, so the
+  ranges are a little wider than they have to be.
+- **Blunders come in clusters.** They made a game worth 1.14 times less than independent moves. With the new model
+  there is next to nothing left of that, and it was kept for the same reason.
+- **The model itself can be off**, by 0.025 in log odds. That only matters with several hundred games, and it has
+  [a check of its own](../better-model/README.md#how-far-the-model-itself-is-off).
 
 ## The two habits
 
@@ -71,11 +76,11 @@ them. Downloading the games from Lichess comes on top.
 ## Run it again
 
 ```bash
-extractor/target/release/blundersense-extractor data/raw/2017-06 --out data/rows/2017-06.parquet
+extractor/target/release/blundersense-extractor data/raw/2017-07 --out data/rows/2017-07.parquet
 ```
 
 ```bash
-python -m blundersense.level --rows data/rows/2017-06.parquet --out reports/app
+python -m blundersense.level --rows data/rows/2017-07.parquet --out reports/app
 ```
 
 The numbers are in [`level.json`](level.json).

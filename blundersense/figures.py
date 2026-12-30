@@ -302,7 +302,9 @@ def main() -> None:
         score_sizes(months, scale, args.scores / "scores.png")
     if args.ratings:
         found = json.loads((args.ratings / "curves.json").read_text())["speeds"]
-        conversions({k: v for k, v in found.items() if v["passes"]}, args.ratings / "conversion.png")
+        conversions(
+            {k: v for k, v in found.items() if v["passes"]}, args.ratings.parent / "conversion.png"
+        )
 
 
 if __name__ == "__main__":

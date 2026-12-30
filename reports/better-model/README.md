@@ -96,7 +96,7 @@ Everything that rests on the model was repeated before it went in.
 | Scores from the phone against Lichess's, 600 players | 0.99 | 1.01 | [report](../own-scores/README.md) |
 | Games without an analysis, blunders over expected | 1.02 | 1.02, with a new part for short time, on 6,000 new games | [report](../own-scores/README.md) |
 | Scores from older years, all together | 0.98 | 0.97 | [report](../own-scores/README.md) |
-| What a chess.com rating means | passed | [CHESS] | [report](../chess-com/README.md) |
+| What a chess.com rating means | all three speeds passed | blitz and rapid pass, **bullet fails** and is no longer compared | [report](../chess-com/README.md) |
 | Python and the browser give the same chances | yes | yes | tests, on every change |
 
 Two things did not need it. The two older habits have small models of their own, which never saw this one. And the
@@ -113,7 +113,12 @@ Two reasons are likely, and how much each of them does was not measured. The new
 with difficult games no longer look careless. That is what it is for. But it also sees how much somebody has already lost in
 this game, and that explains away a little of what makes this player different.
 
-[BIG]
+**chess.com players lose the comparison for bullet**, see the table above.
+
+## Still running
+
+The bigger network that was too slow for a phone is being trained anyway, only to see what the speed limit costs. The
+result will be added here.
 
 ## What it can't do
 

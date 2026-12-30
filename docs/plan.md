@@ -79,7 +79,7 @@ few. Three changes follow:
 | 8 | Solid ground: more browsers, a self check, clear errors | done |
 | 9 | Redesign, phone first | done |
 | 10 | Any game, not only analysed ones: Stockfish in the browser, checked against Lichess | [done](../reports/own-scores/README.md), at the third try |
-| 11 | chess.com names, with a rating conversion that is measured first | [done](../reports/chess-com/README.md), blitz at the second try |
+| 11 | chess.com names, with a rating conversion that is measured first | [done](../reports/chess-com/README.md), blitz at the second try. Bullet failed with the model of stage 16 |
 | 12 | Saved games, a page for every game, and progress over time | [done](../reports/progress/README.md) |
 | 13 | Training: at least 3,000 checked positions, spaced repetition, two drills | [done](../reports/practice/README.md), one of six marks missed |
 | 14 | More explanations, just as true | [done](../reports/explanations/README.md), at the second try: two blunders in five, not one in two |

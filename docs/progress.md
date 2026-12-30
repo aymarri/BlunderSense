@@ -109,7 +109,8 @@ Choices:
 - The app takes chess.com names. It reads the monthly archives from the newest one back and scores the games
   on the device, because chess.com hands out no engine scores.
 - A rating there means something else, so it was [measured](../reports/chess-com/README.md) on 8,800 public games
-  of 2,072 players. A 1000 in rapid on chess.com blunders about as often as a 1270 on Lichess.
+  of 2,072 players. A 1000 in rapid on chess.com blunders about as often as a 1270 on Lichess
+  (1340 with the model of stage 16).
 - **Bullet and rapid passed. Blitz failed at first**: between 600 and 1000 it was off by 1.07 blunders in 100
   decisions, and 1 was allowed. For a few hours the app showed blitz games from there without a comparison.
 - **Blitz passed the second and last try**, with a curve in place of a line, on 3,000 games of 1,552 new players. It
@@ -213,7 +214,8 @@ Choices:
 - **Everything that rests on it was tested again.** Two of these tests failed at first, and both got one new try on
   games that nobody had used:
   - Games without an analysis, with under 10 seconds left: the correction has a part for short time now.
-  - chess.com ratings in bullet and rapid: [CHESSDOC]
+  - chess.com ratings in bullet and rapid: both got a curve. Rapid passed on new players. Bullet failed for ratings under 600, so the app
+    shows chess.com bullet without a comparison now.
 - **The range of your level has a third part**, for how far the model itself can be off. Without it, somebody with 1,000 games
   would be blamed for the model's own small error.
 
