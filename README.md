@@ -73,9 +73,7 @@ This is the main result. 1,177 players with at least 200 analysed games each had
 should show up in both. Of 24 themes, only two did: blundering with a capture, and putting a piece where it can be taken. For
 rook endgames, pins, back ranks and most forks, nothing could be shown. (Queen endgames were too rare to draw.)
 
-**What held up**
-
-| | |
+| What held up | |
 |---|---|
 | Blundering more or less than your level **lasts**. About 14 analysed games are enough for a first answer. | [Study](reports/persistence/README.md) |
 | **Three habits** last too: bad squares, wrong captures, and going wrong right after the opponent did. | [How](reports/narrow-themes/README.md), [when](reports/when/README.md) |
@@ -83,9 +81,7 @@ rook endgames, pins, back ranks and most forks, nothing could be shown. (Queen e
 | **A phone scores games as well as Lichess**, at the third try. | [Study](reports/own-scores/README.md) |
 | **1000 is not 1000 everywhere.** In rapid, a 1000 on chess.com blunders about as often as a 1340 on Lichess. | [Study](reports/chess-com/README.md) |
 
-**What did not**
-
-| | |
+| What did not hold up | |
 |---|---|
 | **"You are weak in endgames."** Not shown for any kind of endgame. | [Study](reports/narrow-themes/README.md) |
 | **"You tilt after a loss."** It could not be shown that this is worse for one person than for others. | [Study](reports/when/README.md) |
