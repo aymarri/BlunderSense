@@ -29,7 +29,7 @@ On 1.1 million decisions from the second half of the October sample:
 | **Trees and network together** | **0.2126** | **0.839** |
 
 The new inputs do most of it. A bigger network, 96 numbers wide in place of 64, was ruled out before the training: it takes
-2.6 times as long as the old model, and 1.5 was the limit.
+2.6 times as long as the old model, and 1.5 was the limit. [What that costs](#what-the-speed-limit-costs) is further down.
 
 ## The test
 
@@ -115,10 +115,21 @@ this game, and that explains away a little of what makes this player different.
 
 **chess.com players lose the comparison for bullet**, see the table above.
 
-## Still running
+## What the speed limit costs
 
-The bigger network that was too slow for a phone is being trained anyway, only to see what the speed limit costs. The
-result will be added here.
+The bigger network was too slow for a phone, so it could not go into the app. It was trained afterwards anyway, to see what the
+limit costs. The answer is: very little. These are the same 1.1 million decisions as in the choice above.
+
+| Candidate | Log loss | AUC |
+|---|---|---|
+| Network, 64 wide | 0.2134 | 0.838 |
+| Network, 96 wide | 0.2130 | 0.838 |
+| Trees and the 64 wide network, as in the app | 0.2126 | 0.839 |
+| Trees and the 96 wide network | 0.2122 | 0.840 |
+
+The bigger one is really better: with the trees, the gain is 0.00036, and its 95% interval goes from 0.00027 to 0.00045. But
+that is small next to the 0.0097 that the model in the app gained over the trees with the old inputs. For it, the network needs 2.6
+times as many numbers. The bigger network was not run on the November test, because the choice was already made.
 
 ## What it can't do
 
@@ -127,7 +138,7 @@ result will be added here.
   with its own test.
 - **It knows 2026.** Ratings drift, so in some years it will need new games.
 
-The numbers are in [choose.json](choose.json), [test.json](test.json), [range.json](range.json) and
+The numbers are in [choose.json](choose.json), [choose-bigger.json](choose-bigger.json), [test.json](test.json), [range.json](range.json) and
 [speed.json](speed.json).
 
 ## Run it again

@@ -53,7 +53,10 @@ const answer = (page: Page, body: string, status = 200) =>
     route.fulfill({ status, headers, contentType: "application/x-chess-pgn", body }),
   );
 
-/** Waits for the engine. What it says moves everything below, and leaving would cut its download. */
+/**
+ * Waits for the engine. What it says moves everything below, and leaving would cut its download. In 160 tries,
+ * that crashed Firefox without a window 8 times. Only works while the report is on show.
+ */
 async function explained(page: Page) {
   const looking = page.getByText("Stockfish is looking for the reason.").filter({ visible: true });
   await expect(looking).toHaveCount(0);
@@ -377,15 +380,16 @@ test("games without an analysis are scored on this device, once", async ({ page 
   await expect(page.locator("#job")).toBeHidden();
   await page.getByText("What this is based on").click();
   await expect(page.locator("#report")).toContainText("Stockfish scored them on this device.");
+  await explained(page);
   // The scores are still there the next time.
   await ask(page, "Tester");
   await expect(page.locator("#report .summary")).toContainText(/ in 3 games/, { timeout: 5000 });
+  await explained(page);
   // Until the visitor deletes them.
   await page.getByRole("link", { name: "Findings" }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
   await expect(page.locator("#findings")).toContainText("Nothing is kept here any more.");
-  await explained(page);
   await page.goto("/");
   await expect(page.getByLabel("Your Lichess name")).toHaveValue("");
   await ask(page, "Tester");

@@ -40,6 +40,9 @@ how each could fail are in [plan.md](plan.md).
   not go on. 40 repeats of that test and 5 of the whole Firefox run (165 tests) went well. The test
   changed the window size half way, and Firefox's renderer without a window complains about that. Tests
   now get their size from the start. That this was the cause is likely but not proven.
+- **Firefox without a window can crash when a page is left while the engine still loads.** It stopped two CI runs in a row, at the
+  same line of one test. Measured there: 8 crashes in 160 tries at that line, and none in 160 when the test waits for the
+  engine first. So the test waits now. Whether a normal Firefox can crash like that is not known.
 
 ## Stage 8: solid ground
 
@@ -223,7 +226,8 @@ Choices:
 
 - **Trees and a network together**, because that was the best of four on a separate part of the data. Most of the gain comes from the new
   inputs.
-- **A bigger network was ruled out before the training**: it takes 2.6 times as long, and 1.5 was the limit.
+- **A bigger network was ruled out before the training**: it takes 2.6 times as long, and 1.5 was the limit. It was trained later
+  just to compare, and is only a little better: log loss 0.2122 against 0.2126.
 - **Your own level repeats a little less well** with the new model, 0.48 against 0.51 between two halves of a player's games. That is
   the price for chances that are closer to the truth, and the ranges in the report allow for it.
 - **Results kept from before are judged again** when you open the app, so nobody mixes numbers of two models.
