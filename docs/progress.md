@@ -223,7 +223,8 @@ Choices:
 
 - **Trees and a network together**, because that was the best of four on a separate part of the data. Most of the gain comes from the new
   inputs.
-- **A bigger network was ruled out before the training**: it takes 2.6 times as long, and 1.5 was the limit.
+- **A bigger network was ruled out before the training**: it takes 2.6 times as long, and 1.5 was the limit. It was trained later
+  just to compare, and is only a little better: log loss 0.2122 against 0.2126.
 - **Your own level repeats a little less well** with the new model, 0.48 against 0.51 between two halves of a player's games. That is
   the price for chances that are closer to the truth, and the ranges in the report allow for it.
 - **Results kept from before are judged again** when you open the app, so nobody mixes numbers of two models.
