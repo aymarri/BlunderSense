@@ -93,8 +93,9 @@ Everything that rests on the model was repeated before it went in.
 |---|---|---|---|
 | The level's range holds, 2,109 players of July 2017 | 90% and 88% (June, 2,293 players) | 91% and 90% | [report](../app/README.md) |
 | Right after the opponent's mistake: range, typical, phone | all passed | all pass | [report](../when/README.md#into-the-app) |
-| Scores from the phone against Lichess's, 600 players | 0.99 | [OWN] | [report](../own-scores/README.md) |
-| Games without an analysis | passed | [UNASKED] | [report](../own-scores/README.md) |
+| Scores from the phone against Lichess's, 600 players | 0.99 | 1.01 | [report](../own-scores/README.md) |
+| Games without an analysis, blunders over expected | 1.02 | 1.02, with a new part for short time, on 6,000 new games | [report](../own-scores/README.md) |
+| Scores from older years, all together | 0.98 | 0.97 | [report](../own-scores/README.md) |
 | What a chess.com rating means | passed | [CHESS] | [report](../chess-com/README.md) |
 | Python and the browser give the same chances | yes | yes | tests, on every change |
 
