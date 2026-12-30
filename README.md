@@ -32,7 +32,9 @@ It only says what the studies below support. How its numbers were checked is
 
 **1. Blunders can be predicted, and the percentages can be trusted.** Tested on 1.6 million
 decisions from a month the model had never seen. When it says 20%, a blunder happens about 20% of
-the time, and it stays within 0.4 points in every rating and clock band.
+the time, and it stays within 0.4 points in every rating and clock band. A [second
+model](reports/better-model/README.md), from seven months and with more to look at, was clearly better on 11.8 million
+decisions (AUC 0.840 against 0.821), so the app uses that one.
 
 | Model | AUC (0.5 = coin toss, 1 = perfect) |
 |---|---|
@@ -91,8 +93,9 @@ Full write ups: [predicting blunders](reports/first-results/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md),
 [are the explanations true?](reports/explanations/README.md),
 [can the app score games itself?](reports/own-scores/README.md),
-[what does a chess.com rating mean?](reports/chess-com/README.md) and
-[are you getting better?](reports/progress/README.md)
+[what does a chess.com rating mean?](reports/chess-com/README.md),
+[are you getting better?](reports/progress/README.md) and
+[is there a better model?](reports/better-model/README.md)
 
 ## Beat a 2250
 
@@ -147,11 +150,19 @@ extractor/target/release/blundersense-extractor data/raw/2026-10 --out data/rows
 extractor/target/release/blundersense-extractor data/raw/2026-11 --out data/rows/2026-11.parquet
 ```
 
-Train the network (about 25 minutes on four CPU cores), then compare every model on November:
+Train the trees, then the network, which takes longest, then the blend of the two on other games of the month:
 
 ```bash
-python -m blundersense.train --train data/rows/2026-10.parquet --out models/net.pt --epochs 2
-python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/rows/2026-11.parquet --net models/net.pt --out reports/first-results
+python -m blundersense.train trees --rows data/rows/2026-10.parquet --out models/next
+python -m blundersense.train net --rows data/rows/2026-10.parquet --out models/next --epochs 2
+python -m blundersense.judge --folder models/next --rows data/rows/2026-10-more.parquet
+```
+
+The model in the app learned from seven months, which took two hours on four CPU cores. How it was chosen and tested is in
+[its own report](reports/better-model/README.md). To compare simple models on a later month:
+
+```bash
+python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/rows/2026-11.parquet --out reports/first-results
 ```
 
 ## What is where
@@ -167,6 +178,7 @@ python -m blundersense.evaluate --train data/rows/2026-10.parquet --test data/ro
 | `blundersense/habits.py` | The two themes that passed, made ready for the app |
 | `blundersense/when.py`, `gifts.py` | The study of when people go wrong, and the theme that passed it |
 | `blundersense/judge.py` | The best model, trees and network together, saved for reuse |
+| `blundersense/better.py` | The test that a new model has to pass before it goes in |
 | `blundersense/dial.py`, `reasons.py` | Where 200 more rating points help, and the test of whether that is true |
 | `blundersense/picks.py` | Training positions, checked by Stockfish |
 | `blundersense/duel.py`, `duel/` | The "beat a 2250" test |

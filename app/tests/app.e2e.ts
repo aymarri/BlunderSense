@@ -354,7 +354,7 @@ test("games from 2021 and 2022 come with a warning", async ({ page }) => {
   await answer(page, then.replaceAll('"2017.', '"2022.') + now.replaceAll('"2017.06', '"2026.10'));
   await ask(page, "Tester");
   await page.getByText("What this is based on").click();
-  await expect(page.locator("#report")).toContainText(/about 8% more often, so \d+ games from then may look/);
+  await expect(page.locator("#report")).toContainText(/about 7% more often, so \d+ games from then may look/);
   await page.getByText("Are you getting better?").click();
   await expect(page.locator("#report")).toContainText("so that much of a change may not be yours");
 });

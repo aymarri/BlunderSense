@@ -1,0 +1,62 @@
+{
+  "periods": [
+    {
+      "from": 0,
+      "games in the test": 595,
+      "blunders": 1050,
+      "converted against own": 0.9652765011160135,
+      "passes": true
+    },
+    {
+      "from": 20190101,
+      "games in the test": 586,
+      "blunders": 1034,
+      "converted against own": 0.9633576101032538,
+      "passes": true
+    },
+    {
+      "from": 20201201,
+      "games in the test": 597,
+      "blunders": 1046,
+      "converted against own": 1.0152555155787788,
+      "passes": true
+    },
+    {
+      "from": 20210601,
+      "games in the test": 602,
+      "blunders": 1048,
+      "converted against own": 0.9394015720408847,
+      "passes": true
+    },
+    {
+      "from": 20221205,
+      "games in the test": 562,
+      "blunders": 983,
+      "converted against own": 1.0028491761905847,
+      "passes": true
+    },
+    {
+      "from": 20240301,
+      "games in the test": 612,
+      "blunders": 1072,
+      "converted against own": 0.9915564285083057,
+      "passes": true
+    },
+    {
+      "from": 20260726,
+      "games in the test": 613,
+      "blunders": 1012,
+      "converted against own": 0.9494542432924787,
+      "passes": true
+    },
+    {
+      "from": 20260906,
+      "games in the test": 300,
+      "blunders": 506,
+      "converted against own": 0.9460290335264515,
+      "passes": true
+    }
+  ],
+  "all": 0.9726758618920816,
+  "passes": true
+}

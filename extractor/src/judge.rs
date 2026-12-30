@@ -4,20 +4,25 @@
 //! same answers as `blundersense/judge.py`, straight from the extractor's rows, so that the browser
 //! cannot disagree with the studies about what a position looked like.
 
-use crate::features::NO_FILE;
 use crate::game::Row;
 
-const MAGIC: &[u8; 4] = b"BSM1";
+const MAGIC: &[u8; 4] = b"BSM2";
 const HABITS_MAGIC: &[u8; 4] = b"BSH1";
 /// How many habits `blundersense/habits.py` knows: a bad square, and a wrong capture.
 pub const HABITS: usize = 2;
 const WIDTH: usize = 64;
 const BLOCKS: usize = 5;
 const SQUARES: usize = 64;
-const CONTEXT: usize = 15;
 const PIECES: usize = 13;
-/// Inputs of the trees, in the order of `columns.features()` in Python.
-pub const INPUTS: usize = 24;
+const ATTACKS: usize = 16;
+const MARKS: usize = 3;
+/// Inputs of the trees, in the order of `columns.everything()` in Python. The small models for the
+/// habits only use the first 24.
+pub const INPUTS: usize = 47;
+/// The network sees the same, and the four castling rights.
+const CONTEXT: usize = INPUTS + 4;
+/// Where the seconds are among the inputs. The network gets them on a log scale.
+const LOGGED: [usize; 6] = [2, 3, 5, 6, 24, 25];
 
 type Channels = [f32; WIDTH];
 
@@ -40,9 +45,27 @@ impl Reader<'_> {
             .collect()
     }
 
+    /// Numbers of the network come with 16 bits, which is exact enough and half the download.
+    fn halves(&mut self, n: usize) -> Option<Vec<f32>> {
+        (0..n)
+            .map(|_| self.take().map(|b| half(u16::from_le_bytes(b))))
+            .collect()
+    }
+
     fn rows(&mut self, n: usize) -> Option<Vec<Channels>> {
-        let row = |r: &mut Self| r.floats(WIDTH)?.try_into().ok();
+        let row = |r: &mut Self| r.halves(WIDTH)?.try_into().ok();
         (0..n).map(|_| row(self)).collect()
+    }
+}
+
+/// A number with 16 bits as one with 32. Neither infinities nor tiny ones below 2^-14 matter here,
+/// but the tiny ones are read correctly anyway.
+fn half(bits: u16) -> f32 {
+    let sign = if bits >> 15 == 1 { -1.0 } else { 1.0 };
+    let (exponent, fraction) = (i32::from(bits >> 10 & 31), f32::from(bits & 1023));
+    sign * match exponent {
+        0 => fraction * 2f32.powi(-24),
+        e => (1.0 + fraction / 1024.0) * 2f32.powi(e - 15),
     }
 }
 
@@ -99,9 +122,9 @@ impl Dense {
     fn read(r: &mut Reader, inputs: usize, outputs: usize) -> Option<Dense> {
         Some(Dense {
             weights: (0..inputs)
-                .map(|_| r.floats(outputs))
+                .map(|_| r.halves(outputs))
                 .collect::<Option<_>>()?,
-            bias: r.floats(outputs)?,
+            bias: r.halves(outputs)?,
         })
     }
 
@@ -162,7 +185,12 @@ struct Block {
 }
 
 struct Net {
+    /// Middle and size of every number of the situation.
+    middle: Vec<f32>,
+    scale: Vec<f32>,
     pieces: Vec<Channels>,
+    attacks: Vec<Channels>,
+    marks: Vec<Channels>,
     squares: Vec<Channels>,
     situation: [Dense; 2],
     blocks: Vec<Block>,
@@ -178,7 +206,11 @@ fn relu(values: &mut [f32]) {
 impl Net {
     fn read(r: &mut Reader) -> Option<Net> {
         Some(Net {
+            middle: r.floats(CONTEXT)?,
+            scale: r.floats(CONTEXT)?,
             pieces: r.rows(PIECES)?,
+            attacks: r.rows(ATTACKS)?,
+            marks: r.rows(MARKS)?,
             squares: r.rows(SQUARES)?,
             situation: [
                 Dense::read(r, CONTEXT, WIDTH)?,
@@ -198,17 +230,35 @@ impl Net {
     }
 
     /// Log odds of a blunder.
-    fn run(&self, board: &[u8; SQUARES], context: &[f32; CONTEXT]) -> f32 {
-        let mut situation = self.situation[0].run(context);
+    fn run(&self, row: &Row, inputs: &[f32; INPUTS]) -> f32 {
+        let mut context = context(row, inputs);
+        for ((x, middle), scale) in context.iter_mut().zip(&self.middle).zip(&self.scale) {
+            *x = ((*x - middle) * scale).clamp(-5.0, 5.0);
+        }
+        let mut situation = self.situation[0].run(&context);
         relu(&mut situation);
         situation = self.situation[1].run(&situation);
         relu(&mut situation);
 
+        let board = unpack(&row.features.board);
+        let attacks = unpack(&row.outlook.attacks);
         let mut x = [[0f32; WIDTH]; SQUARES];
         for (square, x) in x.iter_mut().enumerate() {
-            let piece = &self.pieces[usize::from(board[square])];
-            for (c, x) in x.iter_mut().enumerate() {
-                *x = piece[c] + self.squares[square][c];
+            let mark = match square as u8 {
+                to if to == row.outlook.last_to => 2,
+                from if from == row.outlook.last_from => 1,
+                _ => 0,
+            };
+            let parts = [
+                &self.pieces[usize::from(board[square])],
+                &self.attacks[usize::from(attacks[square])],
+                &self.marks[mark],
+                &self.squares[square],
+            ];
+            for part in parts {
+                for (x, p) in x.iter_mut().zip(part) {
+                    *x += p;
+                }
             }
         }
         let mut half = [[0f32; WIDTH]; SQUARES];
@@ -242,8 +292,6 @@ impl Net {
 pub struct Judge {
     trees: Vec<Tree>,
     net: Net,
-    /// Undoes the thinning of easy examples in the network's training.
-    shift: f32,
     /// Start, weight of the trees, weight of the network, all in log odds.
     blend: [f32; 3],
     habits: Option<[Vec<Tree>; HABITS]>,
@@ -286,14 +334,12 @@ impl Judge {
         if &r.take::<4>()? != MAGIC {
             return None;
         }
-        let shift = r.floats(1)?[0];
         let blend = r.floats(3)?.try_into().ok()?;
         let trees = forest(&mut r)?;
         let net = Net::read(&mut r)?;
         r.0.is_empty().then_some(Judge {
             trees,
             net,
-            shift,
             blend,
             habits: None,
         })
@@ -303,7 +349,7 @@ impl Judge {
     pub fn chance(&self, row: &Row) -> f64 {
         let inputs = inputs(row);
         let trees = sum(&self.trees, &inputs);
-        let net = f64::from(self.net.run(&unpack(&row.features.board), &context(row)) + self.shift);
+        let net = f64::from(self.net.run(row, &inputs));
         // Python clips both to one in a million before mixing them.
         let edge = (1e6f64 - 1.0).ln();
         let [start, a, b] = self.blend.map(f64::from);
@@ -321,7 +367,7 @@ fn clock_share(row: &Row) -> f32 {
 }
 
 fn inputs(row: &Row) -> [f32; INPUTS] {
-    let f = &row.features;
+    let (f, o) = (&row.features, &row.outlook);
     let flag = |b: bool| f32::from(u8::from(b));
     [
         row.mover_rating.into(),
@@ -348,32 +394,43 @@ fn inputs(row: &Row) -> [f32; INPUTS] {
         flag(f.has_mate_in_1),
         flag(f.faces_mate_in_1),
         f.castling.into(),
+        row.opp_last_spent_s.into(),
+        row.own_last_spent_s.into(),
+        row.own_slips.into(),
+        row.opp_slips.into(),
+        row.own_lost,
+        row.opp_lost,
+        o.last_took.into(),
+        o.take_back.into(),
+        o.best_gain.into(),
+        o.next_gain.into(),
+        o.average_loss,
+        o.best_moves.into(),
+        o.bad_moves.into(),
+        o.threat.into(),
+        o.threats.into(),
+        o.own_pinned.into(),
+        o.opp_pinned.into(),
+        o.own_king_attacks.into(),
+        o.opp_king_attacks.into(),
+        o.own_passed.into(),
+        o.opp_passed.into(),
+        flag(o.own_boxed_in),
+        flag(o.opp_boxed_in),
     ]
 }
 
-/// The same scaling as `context_of` in blundersense/net.py.
-fn context(row: &Row) -> [f32; CONTEXT] {
-    let log_seconds = |s: u16| f32::from(s).ln_1p() / 4.0 - 1.0;
-    let (own, other) = (f32::from(row.mover_rating), f32::from(row.opp_rating));
-    let right = |bit: u8| f32::from(row.features.castling >> bit & 1);
-    debug_assert!(row.features.ep_file == NO_FILE || row.features.ep_file < 8);
-    [
-        (own - 1600.0) / 400.0,
-        (other - own) / 200.0,
-        log_seconds(row.clock_s),
-        log_seconds(row.opp_clock_s),
-        log_seconds(row.base_s),
-        f32::from(row.inc_s).ln_1p() / 2.0,
-        clock_share(row).clamp(0.0, 2.0) - 0.5,
-        row.win_before * 2.0 - 1.0,
-        row.prev_opp_drop * 4.0,
-        row.prev_own_drop * 4.0,
-        f32::from(row.ply) / 60.0 - 1.0,
-        right(0),
-        right(1),
-        right(2),
-        right(3),
-    ]
+/// The same numbers as `context_of` in blundersense/net.py.
+fn context(row: &Row, inputs: &[f32; INPUTS]) -> [f32; CONTEXT] {
+    let mut out = [0f32; CONTEXT];
+    out[..INPUTS].copy_from_slice(inputs);
+    for at in LOGGED {
+        out[at] = out[at].ln_1p();
+    }
+    for (bit, right) in out[INPUTS..].iter_mut().enumerate() {
+        *right = f32::from(row.features.castling >> bit & 1);
+    }
+    out
 }
 
 #[cfg(test)]

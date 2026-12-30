@@ -5,6 +5,8 @@ import pytest
 from blundersense import ratings
 from blundersense.persistence import player_id, probability
 
+SOME = ["bullet", "blitz"]
+
 
 def players(count: int, games: int, seed: int = 0, gap: float = 300.0, tilt: float = 60.0):
     """Players of a site where a rating means `gap` points more, and more so for strong players."""
@@ -138,12 +140,15 @@ def test_a_second_round_with_a_curve():
     names = again["game_id"] + "w"
     whole = (whole[0].with_columns(names.gather(whole[0]["game_id"].cast(pl.Int64))), whole[1])
     again = again.with_columns(names.alias("game_id"), pl.col("player") + 100_000)
-    found = ratings.curve(single, whole, pl.concat([dealt, again]), tries=20)
-    assert len(found["line"]) == 3
-    assert found["lichess"]["1400"]["rating"] == pytest.approx(1730, abs=120)
-    rows, z = players(2500, 2, seed=9)[0]
-    blitz = ratings.speeds_of(rows) == "blitz"
-    rows, z = rows.filter(blitz), z[blitz]
-    fresh = ratings.again(rows, z, dealt, found["line"], tries=20)
+    dealers = pl.concat([dealt, again])
+    curves = {name: ratings.curve(single, whole, dealers, name, tries=20) for name in SOME}
+    assert all(len(one["line"]) == 3 for one in curves.values())
+    assert curves["blitz"]["lichess"]["1400"]["rating"] == pytest.approx(1730, abs=120)
+    # No curve was learned for rapid, so it is left out of what holds for all speeds together.
+    fresh = ratings.again(players(2500, 2, seed=9)[0], dealt, {"speeds": curves}, tries=20)
     assert fresh["test"]["ratio"] == pytest.approx(1, abs=0.06)
-    assert all(abs(band["points off"]) < 1.5 for band in fresh["bands"].values())
+    parts = [one["test"]["decisions"] for one in fresh["speeds"].values()]
+    assert fresh["test"]["decisions"] == sum(parts)
+    for one in fresh["speeds"].values():
+        assert one["test"]["ratio"] == pytest.approx(1, abs=0.08)
+        assert all(abs(band["points off"]) < 1.7 for band in one["bands"].values())

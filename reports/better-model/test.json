@@ -1,0 +1,328 @@
+{
+  "decisions": 11802282,
+  "games": 272528,
+  "present model": {
+    "n": 11802282,
+    "rate": 0.08002816743406063,
+    "log_loss": 0.22497647847628757,
+    "skill": 0.19316467428041528,
+    "brier": 0.06403379232173263,
+    "auc": 0.8207339837893138,
+    "average_precision": 0.2956269195611079,
+    "calibration_error": 0.0036879953816224293
+  },
+  "new model": {
+    "n": 11802282,
+    "rate": 0.08002816743406063,
+    "log_loss": 0.21676227867854853,
+    "skill": 0.22262333864489048,
+    "brier": 0.06229264406813762,
+    "auc": 0.8401962271500574,
+    "average_precision": 0.32847958254536896,
+    "calibration_error": 0.002225612846997172
+  },
+  "log loss lower by": {
+    "gain": 0.008214199797739075,
+    "low": 0.008131847155139963,
+    "high": 0.008293849500772435
+  },
+  "bands, new": {
+    "rating": [
+      {
+        "band": "600 to 799",
+        "decisions": 210070,
+        "expected": 14.501565356132057,
+        "happened": 15.08449564430904,
+        "points off": 0.5829302881769832
+      },
+      {
+        "band": "800 to 999",
+        "decisions": 657120,
+        "expected": 12.417077826983586,
+        "happened": 12.614438763087414,
+        "points off": 0.1973609361038256
+      },
+      {
+        "band": "1000 to 1199",
+        "decisions": 1188737,
+        "expected": 10.605365923469654,
+        "happened": 10.678139908154622,
+        "points off": 0.07277398468496787
+      },
+      {
+        "band": "1200 to 1399",
+        "decisions": 1610116,
+        "expected": 9.255093481714184,
+        "happened": 9.408949417309064,
+        "points off": 0.1538559355948793
+      },
+      {
+        "band": "1400 to 1599",
+        "decisions": 2013295,
+        "expected": 8.050643447279844,
+        "happened": 8.260091044779825,
+        "points off": 0.20944759749998154
+      },
+      {
+        "band": "1600 to 1799",
+        "decisions": 1996564,
+        "expected": 7.1539634470716695,
+        "happened": 7.327438539410708,
+        "points off": 0.17347509233903852
+      },
+      {
+        "band": "1800 to 1999",
+        "decisions": 1749961,
+        "expected": 6.3429555368890815,
+        "happened": 6.544260129225737,
+        "points off": 0.20130459233665549
+      },
+      {
+        "band": "2000 to 2199",
+        "decisions": 1220720,
+        "expected": 5.576399479184331,
+        "happened": 5.683694868602136,
+        "points off": 0.10729538941780525
+      },
+      {
+        "band": "2200 to 2399",
+        "decisions": 755388,
+        "expected": 4.883723557417765,
+        "happened": 4.9558637415473905,
+        "points off": 0.07214018412962514
+      },
+      {
+        "band": "2400 to 2599",
+        "decisions": 400311,
+        "expected": 4.292875993731327,
+        "happened": 4.388587872928798,
+        "points off": 0.09571187919747079
+      }
+    ],
+    "seconds left": [
+      {
+        "band": "0 to 4",
+        "decisions": 152150,
+        "expected": 12.547535357050688,
+        "happened": 12.043378245152809,
+        "points off": -0.504157111897878
+      },
+      {
+        "band": "5 to 9",
+        "decisions": 262889,
+        "expected": 10.93237847804272,
+        "happened": 10.766140842713085,
+        "points off": -0.16623763532963576
+      },
+      {
+        "band": "10 to 19",
+        "decisions": 449549,
+        "expected": 9.667442178696193,
+        "happened": 9.567143959835303,
+        "points off": -0.10029821886089196
+      },
+      {
+        "band": "20 to 39",
+        "decisions": 905849,
+        "expected": 9.297299745329381,
+        "happened": 9.391631497081743,
+        "points off": 0.09433175175236203
+      },
+      {
+        "band": "40 to 89",
+        "decisions": 1856966,
+        "expected": 7.7277611254330125,
+        "happened": 7.834715336737452,
+        "points off": 0.10695421130444
+      },
+      {
+        "band": "90 to 179",
+        "decisions": 2967683,
+        "expected": 6.987685598298686,
+        "happened": 7.234600191462498,
+        "points off": 0.24691459316381198
+      },
+      {
+        "band": "180 to 65535",
+        "decisions": 5207196,
+        "expected": 7.6591221612198375,
+        "happened": 7.866364162209373,
+        "points off": 0.20724200098953538
+      }
+    ],
+    "speed": [
+      {
+        "band": "bullet",
+        "decisions": 2315387,
+        "expected": 8.603265527815026,
+        "happened": 8.686496037163549,
+        "points off": 0.08323050934852388
+      },
+      {
+        "band": "blitz",
+        "decisions": 5571000,
+        "expected": 7.431973027256205,
+        "happened": 7.586806677436726,
+        "points off": 0.15483365018052198
+      },
+      {
+        "band": "rapid",
+        "decisions": 3915895,
+        "expected": 7.966917652969145,
+        "happened": 8.190413685760216,
+        "points off": 0.22349603279107066
+      }
+    ]
+  },
+  "bands, present": {
+    "rating": [
+      {
+        "band": "600 to 799",
+        "decisions": 210070,
+        "expected": 15.465168106674959,
+        "happened": 15.08449564430904,
+        "points off": -0.3806724623659191
+      },
+      {
+        "band": "800 to 999",
+        "decisions": 657120,
+        "expected": 12.642252287172425,
+        "happened": 12.614438763087414,
+        "points off": -0.02781352408501303
+      },
+      {
+        "band": "1000 to 1199",
+        "decisions": 1188737,
+        "expected": 10.516038246389922,
+        "happened": 10.678139908154622,
+        "points off": 0.1621016617646992
+      },
+      {
+        "band": "1200 to 1399",
+        "decisions": 1610116,
+        "expected": 9.193067808805099,
+        "happened": 9.408949417309064,
+        "points off": 0.21588160850396498
+      },
+      {
+        "band": "1400 to 1599",
+        "decisions": 2013295,
+        "expected": 8.027057435074477,
+        "happened": 8.260091044779825,
+        "points off": 0.23303360970534787
+      },
+      {
+        "band": "1600 to 1799",
+        "decisions": 1996564,
+        "expected": 7.1150754976914925,
+        "happened": 7.327438539410708,
+        "points off": 0.21236304171921572
+      },
+      {
+        "band": "1800 to 1999",
+        "decisions": 1749961,
+        "expected": 6.353727964199388,
+        "happened": 6.544260129225737,
+        "points off": 0.19053216502634973
+      },
+      {
+        "band": "2000 to 2199",
+        "decisions": 1220720,
+        "expected": 5.562823677527438,
+        "happened": 5.683694868602136,
+        "points off": 0.1208711910746986
+      },
+      {
+        "band": "2200 to 2399",
+        "decisions": 755388,
+        "expected": 4.770620804424904,
+        "happened": 4.9558637415473905,
+        "points off": 0.1852429371224866
+      },
+      {
+        "band": "2400 to 2599",
+        "decisions": 400311,
+        "expected": 4.121425837810743,
+        "happened": 4.388587872928798,
+        "points off": 0.2671620351180549
+      }
+    ],
+    "seconds left": [
+      {
+        "band": "0 to 4",
+        "decisions": 152150,
+        "expected": 12.20650100841768,
+        "happened": 12.043378245152809,
+        "points off": -0.16312276326487102
+      },
+      {
+        "band": "5 to 9",
+        "decisions": 262889,
+        "expected": 10.61773875308361,
+        "happened": 10.766140842713085,
+        "points off": 0.14840208962947354
+      },
+      {
+        "band": "10 to 19",
+        "decisions": 449549,
+        "expected": 9.406952360564198,
+        "happened": 9.567143959835303,
+        "points off": 0.16019159927110338
+      },
+      {
+        "band": "20 to 39",
+        "decisions": 905849,
+        "expected": 9.18012649172699,
+        "happened": 9.391631497081743,
+        "points off": 0.21150500535475347
+      },
+      {
+        "band": "40 to 89",
+        "decisions": 1856966,
+        "expected": 7.663911690535347,
+        "happened": 7.834715336737452,
+        "points off": 0.17080364620210564
+      },
+      {
+        "band": "90 to 179",
+        "decisions": 2967683,
+        "expected": 7.070059564320712,
+        "happened": 7.234600191462498,
+        "points off": 0.16454062714178624
+      },
+      {
+        "band": "180 to 65535",
+        "decisions": 5207196,
+        "expected": 7.678205502569504,
+        "happened": 7.866364162209373,
+        "points off": 0.1881586596398685
+      }
+    ],
+    "speed": [
+      {
+        "band": "bullet",
+        "decisions": 2315387,
+        "expected": 8.49728121551448,
+        "happened": 8.686496037163549,
+        "points off": 0.18921482164906828
+      },
+      {
+        "band": "blitz",
+        "decisions": 5571000,
+        "expected": 7.460569170484428,
+        "happened": 7.586806677436726,
+        "points off": 0.12623750695229807
+      },
+      {
+        "band": "rapid",
+        "decisions": 3915895,
+        "expected": 7.955043474001526,
+        "happened": 8.190413685760216,
+        "points off": 0.23537021175868977
+      }
+    ]
+  },
+  "clearly better": true,
+  "right in every band": true,
+  "most points off": 0.5829302881769832
+}

@@ -43,9 +43,10 @@ enum Request {
 }
 
 /// The app's own engine finds slightly other blunders than Lichess, which changes how likely one is.
-/// This is added to the log odds z of the model: `a + b * z + c * (rating - 1500) / 400 + d * bullet`.
+/// This is added to the log odds z of the model:
+/// `a + b * z + c * (rating - 1500) / 400 + d * bullet + e * max(0, 1 - seconds left / 30)`.
 /// Learned and tested in reports/own-scores.
-pub const OWN_CHANGE: [f64; 4] = [-0.095, -0.029, -0.035, 0.073];
+pub const OWN_CHANGE: [f64; 5] = [-0.113, -0.032, -0.039, 0.089, -0.233];
 
 /// Chance of a blunder for a typical player, whoever scored the game.
 fn chance(judge: &Judge, row: &Row) -> f64 {
@@ -58,11 +59,12 @@ fn chance(judge: &Judge, row: &Row) -> f64 {
 }
 
 fn corrected(chance: f64, row: &Row) -> f64 {
-    let [a, b, c, d] = OWN_CHANGE;
+    let [a, b, c, d, e] = OWN_CHANGE;
     let z = (chance / (1.0 - chance)).ln();
     let rating = (f64::from(row.mover_rating) - 1500.0) / 400.0;
     let bullet = f64::from(u8::from(speed(row.base_s, row.inc_s) == "bullet"));
-    let changed = z + a + b * z + c * rating + d * bullet;
+    let hurry = (1.0 - f64::from(row.clock_s) / 30.0).max(0.0);
+    let changed = z + a + b * z + c * rating + d * bullet + e * hurry;
     1.0 / (1.0 + (-changed).exp())
 }
 
@@ -305,7 +307,7 @@ mod tests {
 
     #[test]
     fn the_corrections_are_those_of_the_study() {
-        let study = include_str!("../../reports/own-scores/unasked-2.json");
+        let study = include_str!("../../reports/own-scores/model-2-unasked.json");
         let found: Value = serde_json::from_str(study).unwrap();
         let change = found["change"].as_array().unwrap();
         assert_eq!(change.len(), OWN_CHANGE.len());
@@ -315,7 +317,7 @@ mod tests {
     }
 
     #[test]
-    fn corrects_bullet_in_its_own_way() {
+    fn corrects_bullet_and_hurry_in_their_own_way() {
         let pgn = include_str!("../tests/data/sample.pgn");
         let options = Options {
             min_ply: 0,
@@ -329,8 +331,12 @@ mod tests {
         .unwrap();
         let mut row = rows.swap_remove(0);
         // The numbers are from `correct` in blundersense/own.py.
-        for (base, rating, expected) in [(60, 1900, 0.100606), (300, 1100, 0.100335)] {
-            (row.base_s, row.inc_s, row.mover_rating) = (base, 0, rating);
+        for (base, left, rating, expected) in [
+            (60, 45, 1900, 0.100660),
+            (300, 100, 1100, 0.099668),
+            (60, 6, 1500, 0.088079),
+        ] {
+            (row.base_s, row.inc_s, row.clock_s, row.mover_rating) = (base, 0, left, rating);
             assert!((corrected(0.1, &row) - expected).abs() < 1e-6);
         }
     }

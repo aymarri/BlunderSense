@@ -210,3 +210,22 @@ So there is a second one, written down before any of its games were drawn:
 - It is done again for **all** periods, not only for those that failed.
 - **Same marks:** 0.93 to 1.07 for every period, 0.97 to 1.03 for all together. A period that fails gets no levels from
   Lichess's scores. There is no third study.
+
+## A new model, and a part for the clock (30 December 2026)
+
+The app gets a [new model](../better-model/README.md), so the correction was learned again on the same games and every
+test was repeated. The third test passes again. **The marks for games that nobody had analysed fail in one band:** with under
+10 seconds left, the chances are 1.3 points too high on the test half, and 1 is allowed.
+
+That is no accident. The old model was 0.9 points off in the same place, and the learning games show it too. So, written
+before any new game was scored:
+
+- **The correction gets a fifth part:** `e * max(0, 1 - seconds left / 30)`. Its form was chosen after a look at the
+  learning games and the 5,904 games without an analysis, which are all used up now.
+- **Learning.** First all five parts on the learning games, as the difference between the app's scores and Lichess's. Then the
+  fifth part alone, once more, on all 5,904 games without an analysis.
+- **Test.** 6,000 new games without an analysis, drawn at random from the parts of November that only the test of the
+  new model has read, and it threw such games away. All of them count, once. The marks are the old ones: 0.97 to 1.03 for all
+  together, and within 1 point in every band of rating, speed and time left.
+- **The third test** is repeated with the new correction, on its old games, and has to pass all its marks again.
+- If either fails, the present model stays in the app.

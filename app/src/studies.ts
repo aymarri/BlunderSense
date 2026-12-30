@@ -1,7 +1,6 @@
 /** Charts of what the studies found. The numbers come straight from the files that the studies wrote. */
-import blitz from "../../reports/chess-com/blitz.json";
-import ratings from "../../reports/chess-com/conversion.json";
-import chances from "../../reports/first-results/results.json";
+import november from "../../reports/better-model/test.json";
+import ratings from "../../reports/chess-com/model-2/curves.json";
 import themes from "../../reports/narrow-themes/results.json";
 import months from "../../reports/own-scores/months.json";
 import moments from "../../reports/when/results.json";
@@ -36,14 +35,10 @@ const key = (...marks: [string, string][]): HTMLElement =>
 const across = (svg: SVGElement, y: number, from: number, to: number, name = "grid") =>
   svg.append(draw("line", { class: name, x1: from, x2: to, y1: y, y2: y }));
 
-/** What the model said against what happened, for each group of ratings. */
+/** What the model said against what happened, for every 200 points of rating. */
 export function rightChances(): HTMLElement {
-  const rows = chances.slices.rating_band.map(({ group, predicted, observed }) => ({
-    name: group.replace("1000-", "").replace(/(\d+)-\d+/, "$1").replace("1299", "1000"),
-    said: 100 * predicted,
-    happened: 100 * observed,
-  }));
-  const top = 15;
+  const rows = november["bands, new"].rating;
+  const top = 17;
   const { element } = plot(210, (svg, { width, height }) => {
     const [left, floor] = [26, height - 24];
     const each = (width - left) / rows.length;
@@ -52,13 +47,14 @@ export function rightChances(): HTMLElement {
       across(svg, y(n), left, width);
       svg.append(words(left - 8, y(n) + 4, String(n), "end"));
     }
-    for (const [i, { name, said, happened }] of rows.entries()) {
+    for (const [i, { band, expected, happened }] of rows.entries()) {
       const x = left + (i + 0.5) * each;
       svg.append(
-        draw("rect", { class: "bar", x: x - 11, y: y(happened), width: 22, height: floor - y(happened) }),
-        draw("line", { class: "model", x1: x - 17, x2: x + 17, y1: y(said), y2: y(said) }),
-        words(x, height - 6, name, "middle"),
+        draw("rect", { class: "bar", x: x - 9, y: y(happened), width: 18, height: floor - y(happened) }),
+        draw("line", { class: "model", x1: x - 13, x2: x + 13, y1: y(expected), y2: y(expected) }),
       );
+      // There is no room on a phone for all of them.
+      if (i % 2 === 0) svg.append(words(x, height - 6, band.split(" ")[0], "middle"));
     }
   });
   return figure(
@@ -66,11 +62,7 @@ export function rightChances(): HTMLElement {
     element,
     numbers(
       ["Rating", "The model said", "What happened"],
-      chances.slices.rating_band.map(({ group, predicted, observed }) => [
-        group.replace("-", " to "),
-        (100 * predicted).toFixed(1),
-        (100 * observed).toFixed(1),
-      ]),
+      rows.map(({ band, expected, happened }) => [band, expected.toFixed(1), happened.toFixed(1)]),
     ),
     key(["bar", "What happened"], ["model", "What the model said"]),
   );
@@ -147,7 +139,7 @@ export const occasions = () =>
 
 /** The same number means more on chess.com. */
 export function elsewhere(): HTMLElement {
-  const { bullet, rapid } = ratings.speeds;
+  const { bullet, blitz, rapid } = ratings.speeds;
   const rows = Object.entries(rapid.lichess).map(([there, { rating }]) => ({
     there: Number(there),
     here: Math.round(rating / 10) * 10,

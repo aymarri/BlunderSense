@@ -1,0 +1,69 @@
+{
+  "single moves": {
+    "moves": 114000,
+    "blunders by Lichess": 7242,
+    "blunders by the app": 7179,
+    "the same": 6252,
+    "ours that lose 10 points or more by Lichess": 0.9930352416771138,
+    "Lichess losses of 30 points or more that we call a blunder": 0.9805941542884523
+  },
+  "shift": {
+    "all": {
+      "blunders": 7261,
+      "lichess": 0.9382039280665024,
+      "own": 0.9463166355442921,
+      "own against lichess": 1.008647061939411
+    },
+    "blitz": {
+      "blunders": 3345,
+      "lichess": 0.9375207705616181,
+      "own": 0.9470937121588098,
+      "own against lichess": 1.010210911478214
+    },
+    "bullet": {
+      "blunders": 2630,
+      "lichess": 0.9585054087916147,
+      "own": 0.971370892016926,
+      "own against lichess": 1.0134224419677826
+    },
+    "rapid": {
+      "blunders": 1286,
+      "lichess": 0.9008885966967232,
+      "own": 0.896710625082401,
+      "own against lichess": 0.995362388169146
+    },
+    "rating 0 to 1200": {
+      "blunders": 1123,
+      "lichess": 0.8927908126912808,
+      "own": 0.907510639315154,
+      "own against lichess": 1.01648743066643
+    },
+    "rating 1200 to 1600": {
+      "blunders": 1711,
+      "lichess": 0.9167347758652388,
+      "own": 0.9429857598630212,
+      "own against lichess": 1.0286353094579685
+    },
+    "rating 1600 to 2000": {
+      "blunders": 2372,
+      "lichess": 0.9731421560947242,
+      "own": 0.9743060143026825,
+      "own against lichess": 1.0011959796425107
+    },
+    "rating 2000 to 4000": {
+      "blunders": 2055,
+      "lichess": 0.9437296857724304,
+      "own": 0.9412177197439943,
+      "own against lichess": 0.9973382568480081
+    }
+  },
+  "players": {
+    "players": 600,
+    "games scored by the app": 4766,
+    "levels closer than half the range": 0.96,
+    "range holds, app then Lichess": 0.9233333333333333,
+    "range holds, Lichess then Lichess": 0.9266666666666666,
+    "average level, app": -0.02795140265818416,
+    "average level, Lichess": -0.032511131379902365
+  }
+}

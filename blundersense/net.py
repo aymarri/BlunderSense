@@ -2,44 +2,64 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import numpy as np
 import polars as pl
 import torch
 from torch import nn
 from torch.nn import functional as F
 
+from blundersense import columns
 from blundersense.data import boards_of, unpack_boards
 
 PIECE_CODES = 13  # empty, six own pieces, six enemy pieces
-CONTEXT = 15
+ATTACK_CODES = 16  # up to three own attackers of a square, and four times up to three enemy ones
+MARKS = 3  # nothing, or where the last move came from, or where it went
+NOWHERE = 64
+# Going from 5 to 10 seconds matters far more than 300 to 305.
+LOGGED = {"clock_s", "opp_clock_s", "base_s", "inc_s", "opp_last_spent_s", "own_last_spent_s"}
+CONTEXT = len(columns.everything()) + 4
+
+
+class Seen(NamedTuple):
+    """Everything the network looks at, one row for each decision."""
+
+    boards: torch.Tensor
+    attacks: torch.Tensor
+    marks: torch.Tensor
+    context: torch.Tensor
+
+    def take(self, rows) -> Seen:
+        return Seen(*(part[rows] for part in self))
 
 
 def context_of(frame: pl.DataFrame) -> np.ndarray:
-    """Situation inputs scaled to a range a network is comfortable with.
-
-    Clocks use a log scale: going from 5 to 10 seconds matters far more than 300 to 305.
-    """
-
-    def log_seconds(name: str) -> pl.Expr:
-        return pl.col(name).cast(pl.Float32).log1p() / 4 - 1
-
-    castling = pl.col("castling").cast(pl.Int32)
-    columns = [
-        (pl.col("mover_rating").cast(pl.Float32) - 1600) / 400,
-        (pl.col("opp_rating").cast(pl.Float32) - pl.col("mover_rating").cast(pl.Float32)) / 200,
-        log_seconds("clock_s"),
-        log_seconds("opp_clock_s"),
-        log_seconds("base_s"),
-        pl.col("inc_s").cast(pl.Float32).log1p() / 2,
-        pl.col("clock_share").clip(0, 2) - 0.5,
-        pl.col("win_before") * 2 - 1,
-        pl.col("prev_opp_drop") * 4,
-        pl.col("prev_own_drop") * 4,
-        pl.col("ply").cast(pl.Float32) / 60 - 1,
-        *[(castling // 2**bit) % 2 for bit in range(4)],
+    """The inputs of the trees, with seconds on a log scale, and the four castling rights."""
+    number = [
+        pl.col(name).cast(pl.Float32).log1p() if name in LOGGED else pl.col(name).cast(pl.Float32)
+        for name in columns.everything()
     ]
-    named = [c.cast(pl.Float32).alias(f"c{i}") for i, c in enumerate(columns)]
-    return np.ascontiguousarray(frame.select(named).to_numpy(), dtype=np.float32)
+    castling = pl.col("castling").cast(pl.Int32)
+    rights = [((castling // 2**bit) % 2).cast(pl.Float32).alias(f"right{bit}") for bit in range(4)]
+    return np.ascontiguousarray(frame.select(*number, *rights).to_numpy(), dtype=np.float32)
+
+
+def marks_of(frame: pl.DataFrame) -> np.ndarray:
+    marks = np.zeros((len(frame), 65), dtype=np.uint8)
+    rows = np.arange(len(frame))
+    marks[rows, frame["last_from"].to_numpy()] = 1
+    marks[rows, frame["last_to"].to_numpy()] = 2
+    return marks[:, :NOWHERE].copy()
+
+
+def seen_in(frame: pl.DataFrame) -> Seen:
+    return Seen(
+        torch.from_numpy(unpack_boards(boards_of(frame))),
+        torch.from_numpy(unpack_boards(boards_of(frame, "attacks"))),
+        torch.from_numpy(marks_of(frame)),
+        torch.from_numpy(context_of(frame)),
+    )
 
 
 class Block(nn.Module):
@@ -71,7 +91,11 @@ class BlunderNet(nn.Module):
 
     def __init__(self, width: int = 64, blocks: int = 5):
         super().__init__()
+        self.register_buffer("middle", torch.zeros(CONTEXT))
+        self.register_buffer("scale", torch.ones(CONTEXT))
         self.pieces = nn.Embedding(PIECE_CODES, width)
+        self.attacks = nn.Embedding(ATTACK_CODES, width)
+        self.marks = nn.Embedding(MARKS, width)
         self.squares = nn.Parameter(torch.zeros(1, width, 8, 8))
         self.situation = nn.Sequential(
             nn.Linear(CONTEXT, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU()
@@ -79,42 +103,42 @@ class BlunderNet(nn.Module):
         self.blocks = nn.ModuleList(Block(width) for _ in range(blocks))
         self.head = nn.Sequential(nn.Linear(3 * width, width), nn.ReLU(), nn.Linear(width, 1))
 
-    def forward(self, boards: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
-        x = self.pieces(boards.long()).transpose(1, 2).reshape(len(boards), -1, 8, 8)
+    def fit_scale(self, context: torch.Tensor) -> None:
+        """Brings every input to about the same size."""
+        self.middle.copy_(context.mean(0))
+        self.scale.copy_(1 / context.std(0).clamp(min=1e-3))
+
+    def forward(self, seen: Seen) -> torch.Tensor:
+        x = self.pieces(seen.boards.int())
+        x = x + self.attacks(seen.attacks.int()) + self.marks(seen.marks.int())
+        x = x.transpose(1, 2).reshape(len(seen.boards), -1, 8, 8)
         x = (x + self.squares).contiguous(memory_format=torch.channels_last)
-        situation = self.situation(context)
+        situation = self.situation(((seen.context - self.middle) * self.scale).clamp(-5, 5))
         for block in self.blocks:
             x = block(x, situation)
         pooled = torch.cat([x.mean((2, 3)), x.amax((2, 3)), situation], dim=1)
         return self.head(pooled).squeeze(1)
 
 
-def tensors(frame: pl.DataFrame) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    boards = torch.from_numpy(unpack_boards(boards_of(frame)))
-    context = torch.from_numpy(context_of(frame))
-    label = torch.from_numpy(frame["blunder"].to_numpy().astype(np.float32))
-    return boards, context, label
+def thin(frame: pl.DataFrame, chance: np.ndarray, seed: int = 0) -> tuple[pl.DataFrame, np.ndarray]:
+    """Drops most of the easy decisions where nothing went wrong, to save compute.
 
-
-def thin_negatives(frame: pl.DataFrame, keep: float, seed: int = 0) -> tuple[pl.DataFrame, float]:
-    """Drops most of the easy majority class to save compute.
-
-    Returns the smaller table and the amount to add to predicted log odds to undo the change.
-    For a model trained with log loss this correction is exact, so probabilities stay honest.
+    `chance` is what a simpler model says. Every decision without a blunder stays with a probability
+    of six times that, but at least a tenth. Also returns what this adds to the log odds of each
+    row that stays. A model trained with that added gives honest chances without it.
     """
+    keep = np.clip(6 * chance, 0.1, 1)
     rng = np.random.default_rng(seed)
     mask = frame["blunder"].to_numpy() | (rng.random(len(frame)) < keep)
-    return frame.filter(pl.Series(mask)), float(np.log(keep))
+    return frame.filter(pl.Series(mask)), -np.log(keep[mask]).astype(np.float32)
 
 
 @torch.no_grad()
-def predict(
-    model: BlunderNet, frame: pl.DataFrame, shift: float = 0.0, batch: int = 8192
-) -> np.ndarray:
+def predict(model: BlunderNet, frame: pl.DataFrame, batch: int = 8192) -> np.ndarray:
     model.eval()
-    boards, context, _ = tensors(frame)
-    out = [
-        torch.sigmoid(model(boards[i : i + batch], context[i : i + batch]) + shift)
-        for i in range(0, len(boards), batch)
-    ]
+    out = []
+    for part in frame.iter_slices(1_000_000):
+        seen = seen_in(part)
+        for i in range(0, len(part), batch):
+            out.append(torch.sigmoid(model(seen.take(slice(i, i + batch)))))
     return torch.cat(out).double().numpy()

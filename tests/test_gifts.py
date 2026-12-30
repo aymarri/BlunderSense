@@ -63,4 +63,5 @@ def test_the_numbers_the_app_has_to_reproduce():
         if side
     ]
     found = gifts.summary(*np.array(white).T)
-    assert found == pytest.approx(known["found"], abs=1e-5)
+    # The stored chances are rounded to six digits, and hundreds of them are added up here.
+    assert found == pytest.approx(known["found"], abs=1e-4)

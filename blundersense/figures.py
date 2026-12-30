@@ -4,6 +4,7 @@
         --test data/rows/2026-11.parquet --persistence reports/persistence \
         --gaps reports/trainable-positions --narrow reports/narrow-themes \
         --scores reports/own-scores --ratings reports/chess-com
+    python -m blundersense.figures --better reports/better-model --test new.parquet
 """
 
 from __future__ import annotations
@@ -273,6 +274,7 @@ def main() -> None:
     parser.add_argument("--narrow", type=Path)
     parser.add_argument("--scores", type=Path)
     parser.add_argument("--ratings", type=Path)
+    parser.add_argument("--better", type=Path, help="with --test: rows that better.py kept")
     args = parser.parse_args()
 
     if args.results and args.test:
@@ -281,6 +283,10 @@ def main() -> None:
         p = pl.read_parquet(args.results / "predictions.parquet")[report["best"]].to_numpy()
         calibration(test["blunder"].to_numpy(), p, args.results / "calibration.png")
         clock_and_rating(test, args.results / "clock-and-rating.png")
+    if args.better and args.test:
+        test = load(args.test)
+        y, p = test["blunder"].to_numpy(), test["typical"].to_numpy()
+        calibration(y, p, args.better / "calibration.png")
     if args.persistence:
         found = json.loads((args.persistence / "results.json").read_text())
         persistence(found, args.persistence / "themes.png")
@@ -295,8 +301,7 @@ def main() -> None:
         )
         score_sizes(months, scale, args.scores / "scores.png")
     if args.ratings:
-        found = json.loads((args.ratings / "conversion.json").read_text())["speeds"]
-        found["blitz"] = json.loads((args.ratings / "blitz.json").read_text())
+        found = json.loads((args.ratings / "curves.json").read_text())["speeds"]
         conversions(found, args.ratings / "conversion.png")
 
 
