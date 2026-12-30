@@ -288,6 +288,10 @@ def curve(single, whole, who: pl.DataFrame, name: str, tries: int = 300) -> dict
     return {"learned on": len(y), "line": [round(float(v), 1) for v in line], "lichess": there}
 
 
+# How unsure a conversion may be, in points of rating to either side.
+WIDEST = 150
+
+
 def again(single, who: pl.DataFrame, found: dict, tries: int = 300) -> dict:
     """The curves on players that no conversion has ever seen."""
     rows, z = single
@@ -299,7 +303,12 @@ def again(single, who: pl.DataFrame, found: dict, tries: int = 300) -> dict:
         mask = speed == name
         final[mask] = between(z[mask], points(learned_there["line"], rating[mask]))[0]
         here = rows.filter(mask), final[mask], person[mask], tries
-        speeds[name] = learned_there | {"test": judged(*here), "bands": by_band(*here)}
+        test, bands = judged(*here), by_band(*here)
+        said = learned_there["lichess"].values()
+        wide = max(max(at["high"] - at["rating"], at["rating"] - at["low"]) for at in said)
+        off = max(abs(band["points off"]) for band in bands.values())
+        fine = wide <= WIDEST and abs(test["ratio"] - 1) <= 0.05 and off <= 1
+        speeds[name] = learned_there | {"test": test, "bands": bands, "passes": fine}
     known = np.isin(speed, list(speeds))
     whole = judged(rows.filter(known), final[known], person[known], tries)
     return found | {"speeds": speeds, "test": whole}

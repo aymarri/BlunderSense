@@ -51,7 +51,10 @@ def test_the_test_knows_an_honest_model_from_a_boaster(monkeypatch, tmp_path):
     monkeypatch.setattr(better, "load", lambda path: pl.read_parquet(path))
     frame.write_parquet(tmp_path / "rows.parquet")
     args = SimpleNamespace(
-        rows=tmp_path / "rows.parquet", now=tmp_path / "now.parquet", folder=tmp_path
+        rows=tmp_path / "rows.parquet",
+        now=tmp_path / "now.parquet",
+        folder=tmp_path,
+        keep=None,
     )
 
     def judge(chance):
