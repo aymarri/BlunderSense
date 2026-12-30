@@ -24,6 +24,15 @@ const FINDINGS: Finding[] = [
   },
   {
     state: "holds",
+    title: "Most blunders can't be seen coming",
+    text:
+      "The model in this app is the second one. It learned from seven months and from players of 600 to " +
+      "2600, and clearly beat the first. Still, it removes only 22% of the doubt about who goes wrong. " +
+      "The rest is up to you.",
+    source: "better-model",
+  },
+  {
+    state: "holds",
     title: "How much you blunder, compared with your level, lasts",
     text:
       "3,500 players had their games split in two halves. Who blundered more than expected in one half " +
