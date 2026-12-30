@@ -30,7 +30,7 @@ SPREAD = 0.27
 CLUSTER = 1.14
 # How far the model itself is off for a whole group of players, in log odds. Measured in
 # reports/better-model.
-DOUBT = 0.0
+DOUBT = 0.025
 NINETY = 1.645
 
 

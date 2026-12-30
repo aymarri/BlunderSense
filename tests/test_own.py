@@ -35,7 +35,9 @@ def test_a_change_is_found_again():
     assert c == pytest.approx(0, abs=0.03)
     assert d == pytest.approx(0, abs=0.05)
     assert e == pytest.approx(0, abs=0.15)
-    assert own.correct(rows, (a, b, c, d, e)).sum() == pytest.approx(rows["blunder"].sum(), rel=1e-6)
+    assert own.correct(rows, (a, b, c, d, e)).sum() == pytest.approx(
+        rows["blunder"].sum(), rel=1e-6
+    )
 
 
 def test_ratings_below_1500_do_not_wrap_around():

@@ -16,7 +16,7 @@ export const CLUSTER = 1.14;
  * How far the model itself is off for a whole group of players, in log odds. Without it, somebody
  * with 1,000 games would get the blame for that. Measured in reports/better-model.
  */
-const DOUBT = 0;
+const DOUBT = 0.025;
 /** Half the width of a 90% range, in standard deviations. */
 export const NINETY = 1.645;
 

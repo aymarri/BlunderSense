@@ -301,8 +301,7 @@ def main() -> None:
         )
         score_sizes(months, scale, args.scores / "scores.png")
     if args.ratings:
-        found = json.loads((args.ratings / "conversion.json").read_text())["speeds"]
-        found["blitz"] = json.loads((args.ratings / "blitz.json").read_text())
+        found = json.loads((args.ratings / "curves.json").read_text())["speeds"]
         conversions(found, args.ratings / "conversion.png")
 
 

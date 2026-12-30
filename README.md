@@ -32,7 +32,9 @@ It only says what the studies below support. How its numbers were checked is
 
 **1. Blunders can be predicted, and the percentages can be trusted.** Tested on 1.6 million
 decisions from a month the model had never seen. When it says 20%, a blunder happens about 20% of
-the time, and it stays within 0.4 points in every rating and clock band.
+the time, and it stays within 0.4 points in every rating and clock band. A [second
+model](reports/better-model/README.md), from seven months and with more to look at, was clearly better on 11.8 million
+decisions (AUC 0.840 against 0.821), so the app uses that one.
 
 | Model | AUC (0.5 = coin toss, 1 = perfect) |
 |---|---|
@@ -91,8 +93,9 @@ Full write ups: [predicting blunders](reports/first-results/README.md),
 [which positions are worth training?](reports/trainable-positions/README.md),
 [are the explanations true?](reports/explanations/README.md),
 [can the app score games itself?](reports/own-scores/README.md),
-[what does a chess.com rating mean?](reports/chess-com/README.md) and
-[are you getting better?](reports/progress/README.md)
+[what does a chess.com rating mean?](reports/chess-com/README.md),
+[are you getting better?](reports/progress/README.md) and
+[is there a better model?](reports/better-model/README.md)
 
 ## Beat a 2250
 
